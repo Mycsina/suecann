@@ -2,6 +2,7 @@
 import subprocess
 from pathlib import Path
 
+
 def main():
     checkpoints_dir = Path("checkpoints")
     if not checkpoints_dir.is_dir():
@@ -14,19 +15,21 @@ def main():
 
     for run in runs:
         print(f"\nProcessing run: {run.name}")
-        
+
         # 1. Look for the best genome final JSON
         genome_path = run / "genomes" / "best_genome_final.json"
         if not genome_path.exists():
             genome_path = run / "best_genome_final.json"
-            
+
         if not genome_path.exists():
             # Let's try to look for any best_genome_*.json
             candidate_genomes = sorted(list(run.glob("**/best_genome_*.json")))
             if candidate_genomes:
                 genome_path = candidate_genomes[-1]
             else:
-                print(f"  [Warning] No genome file found for {run.name}. Skipping rule compilation and network plotting.")
+                print(
+                    f"  [Warning] No genome file found for {run.name}. Skipping rule compilation and network plotting."
+                )
                 genome_path = None
 
         if genome_path:
@@ -35,13 +38,17 @@ def main():
             cmd_rules = [
                 "./target/release/sueca_wann",
                 "compile-rules",
-                "--genome", str(genome_path),
-                "--output-dir", str(run)
+                "--genome",
+                str(genome_path),
+                "--output-dir",
+                str(run),
             ]
             print(f"  Running: {' '.join(cmd_rules)}")
             res = subprocess.run(cmd_rules, capture_output=True, text=True)
             if res.returncode == 0:
-                print(f"  Successfully compiled rules and topology graphs for {run.name}.")
+                print(
+                    f"  Successfully compiled rules and topology graphs for {run.name}."
+                )
             else:
                 print(f"  [Error] Failed to compile rules: {res.stderr}")
 
@@ -49,9 +56,14 @@ def main():
         stats_path = run / "training_stats.csv"
         if stats_path.exists():
             cmd_plot = [
-                "uv", "run", "python", "scripts/plot_training.py",
-                "--stats", str(stats_path),
-                "--out-dir", str(run)
+                "uv",
+                "run",
+                "python",
+                "scripts/plot_training.py",
+                "--stats",
+                str(stats_path),
+                "--out-dir",
+                str(run),
             ]
             print(f"  Running: {' '.join(cmd_plot)}")
             res = subprocess.run(cmd_plot, capture_output=True, text=True)
@@ -60,7 +72,9 @@ def main():
             else:
                 print(f"  [Error] Failed to plot training stats: {res.stderr}")
         else:
-            print(f"  No training_stats.csv found for {run.name}. Skipping training plots.")
+            print(
+                f"  No training_stats.csv found for {run.name}. Skipping training plots."
+            )
 
     # 3. Finally, run compare_runs.py to get the progression plot
     print("\nRunning compare_runs.py for all runs...")
@@ -71,6 +85,7 @@ def main():
         print(res.stdout)
     else:
         print(f"[Error] Failed to run compare_runs.py: {res.stderr}")
+
 
 if __name__ == "__main__":
     main()

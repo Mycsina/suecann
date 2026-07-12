@@ -1,6 +1,6 @@
 use crate::config::Config;
 use crate::dataset::ExpertDataset;
-use crate::genome::Genome;
+use crate::genome::{ConnGene, Genome, BIAS_ID, INPUT_START, OUTPUT_COUNT, OUTPUT_START};
 use crate::mutations::{apply_mutations, InnovationRegistry, MutationOutcome, TabuVetoList};
 use crate::species::{speciate, Species};
 use crate::wann_network::RustWannNetwork;
@@ -209,8 +209,8 @@ pub struct Population {
 impl Population {
     pub fn new<R: Rng>(
         config: Config,
-        _rng: &mut R,
-        _registry: &Mutex<InnovationRegistry>,
+        rng: &mut R,
+        registry: &Mutex<InnovationRegistry>,
     ) -> Self {
         let mut genomes = Vec::new();
         let mut fitnesses = Vec::new();
@@ -223,9 +223,22 @@ impl Population {
         )
         .unwrap_or_else(|e| panic!("invalid output_activation: {e}"));
         let base = Genome::initial_with_output_act(output_act);
+        let direct_prob = config.population.initial_direct_conn_prob.clamp(0.0, 1.0);
         let remaining_count = pop_size;
         for _ in 0..remaining_count {
-            genomes.push(base.copy());
+            let mut genome = base.copy();
+            if direct_prob > 0.0 {
+                for src in INPUT_START..=BIAS_ID {
+                    for dst in OUTPUT_START..OUTPUT_START + OUTPUT_COUNT {
+                        if rng.gen_bool(direct_prob) {
+                            let sign = if rng.gen_bool(0.5) { 1 } else { -1 };
+                            let innovation = registry.lock().unwrap().get_or_create(src, dst);
+                            genome.add_connection(ConnGene::make(innovation, src, dst, sign, true));
+                        }
+                    }
+                }
+            }
+            genomes.push(genome);
             fitnesses.push(0.0);
         }
 
@@ -270,7 +283,7 @@ impl Population {
         current_phase: usize,
         bulking_gens: usize,
         tabu_list: &TabuVetoList,
-        phase0_eval_data: Option<(&ExpertDataset, &[f64])>,
+        phase0_eval_data: Option<(&ExpertDataset, &[f64], f64, f64, f64, &str)>,
         rng: &mut R,
         registry: &Mutex<InnovationRegistry>,
     ) {
@@ -347,7 +360,7 @@ impl Population {
         current_phase: usize,
         bulking_gens: usize,
         tabu_list: &TabuVetoList,
-        phase0_eval_data: Option<(&ExpertDataset, &[f64])>,
+        phase0_eval_data: Option<(&ExpertDataset, &[f64], f64, f64, f64, &str)>,
         rng: &mut R,
         registry: &Mutex<InnovationRegistry>,
     ) -> Vec<Genome> {
@@ -536,7 +549,7 @@ impl Population {
                         // Parameter tweaks (sign flip, act/agg change) are inherently
                         // incremental and rarely cause catastrophic accuracy loss.
                         if outcome == MutationOutcome::Structural && current_phase == 0 {
-                            if let Some((dataset, sweep_weights)) = phase0_eval_data {
+                            if let Some((dataset, sweep_weights, regret_weight, regret_scale, margin, objective)) = phase0_eval_data {
                                 let parent_net = parent_copy.to_rust_wann();
                                 let child_net = child.to_rust_wann();
                                 let pfs_k = self.config.curriculum.pfs_sample_size;
@@ -549,10 +562,12 @@ impl Population {
                                 let quick_k = 25.min(pfs_k);
                                 let parent_quick = evaluate_single_phase0_sample_scratchpad(
                                     &parent_net, dataset, sweep_weights, quick_k,
+                                    regret_weight, regret_scale, margin, objective,
                                     &mut pfs_scratchpad,
                                 );
                                 let child_quick = evaluate_single_phase0_sample_scratchpad(
                                     &child_net, dataset, sweep_weights, quick_k,
+                                    regret_weight, regret_scale, margin, objective,
                                     &mut pfs_scratchpad,
                                 );
 
@@ -562,6 +577,7 @@ impl Population {
                                 } else if diff.abs() <= 0.02 && pfs_k > quick_k {
                                     evaluate_single_phase0_sample_scratchpad(
                                         &child_net, dataset, sweep_weights, pfs_k,
+                                        regret_weight, regret_scale, margin, objective,
                                         &mut pfs_scratchpad,
                                     )
                                 } else {
@@ -571,6 +587,7 @@ impl Population {
                                 let parent_acc = if diff.abs() <= 0.02 && pfs_k > quick_k {
                                     evaluate_single_phase0_sample_scratchpad(
                                         &parent_net, dataset, sweep_weights, pfs_k,
+                                        regret_weight, regret_scale, margin, objective,
                                         &mut pfs_scratchpad,
                                     )
                                 } else {
@@ -719,10 +736,15 @@ pub fn evaluate_single_phase0_sample(
     dataset: &ExpertDataset,
     sweep_weights: &[f64],
     sample_size: usize,
+    regret_weight: f64,
+    regret_scale: f64,
+    margin: f64,
+    objective: &str,
 ) -> f64 {
     let mut scratchpad = vec![0.0f64; network.num_nodes * sweep_weights.len()];
     evaluate_single_phase0_sample_scratchpad(
-        network, dataset, sweep_weights, sample_size, &mut scratchpad,
+        network, dataset, sweep_weights, sample_size, regret_weight, regret_scale, margin, objective,
+        &mut scratchpad,
     )
 }
 
@@ -734,6 +756,10 @@ pub fn evaluate_single_phase0_sample_scratchpad(
     dataset: &ExpertDataset,
     sweep_weights: &[f64],
     sample_size: usize,
+    regret_weight: f64,
+    regret_scale: f64,
+    margin: f64,
+    objective: &str,
     scratchpad: &mut [f64],
 ) -> f64 {
     use crate::genome::{INPUT_COUNT, OUTPUT_COUNT, OUTPUT_START};
@@ -746,7 +772,7 @@ pub fn evaluate_single_phase0_sample_scratchpad(
     // Ensure scratchpad is large enough for weight-batched forward pass
     let n_weights = sweep_weights.len();
     debug_assert!(scratchpad.len() >= network.num_nodes * n_weights);
-    let mut correct: u32 = 0;
+    let mut total_score = 0.0f64;
 
     for idx in 0..n_states {
         // Zero-copy: read directly from flat array into stack array
@@ -767,15 +793,36 @@ pub fn evaluate_single_phase0_sample_scratchpad(
             mean_outputs[i] = s / (n_weights as f64);
         }
         let knobs = sueca_solver::heuristic::outputs_to_knobs(&mean_outputs);
-        let ctx = dataset.ctx(idx);
-        let card = sueca_solver::heuristic::resolve_card_phi_utility_ctx(&knobs, &ctx);
-
-        if (dataset.best_cards[idx] >> card) & 1 == 1 {
-            correct += 1;
+        if objective == "knob_distill" {
+            let target = dataset
+                .target_knobs_at(idx)
+                .expect("phase0_objective=knob_distill requires target_knobs.npy");
+            let mse = knobs
+                .iter()
+                .zip(target.iter())
+                .map(|(a, b)| {
+                    let d = *a - *b as f64;
+                    d * d
+                })
+                .sum::<f64>() / OUTPUT_COUNT as f64;
+            total_score += 1.0 - (mse / 4.0).clamp(0.0, 1.0);
+        } else if objective == "decision_margin" {
+            let ctx = dataset.ctx(idx);
+            total_score += dataset.phase0_decision_margin_score(
+                idx,
+                &knobs,
+                &ctx,
+                regret_scale,
+                margin,
+            );
+        } else {
+            let ctx = dataset.ctx(idx);
+            let card = sueca_solver::heuristic::resolve_card_phi_utility_ctx(&knobs, &ctx);
+            total_score += dataset.phase0_score(idx, card, regret_weight, regret_scale);
         }
     }
 
-    correct as f64 / n_states as f64
+    total_score / n_states as f64
 }
 
 pub fn speciate_and_evolve_joint(
@@ -1116,4 +1163,3 @@ pub fn breed_next_generation_joint(
 
     (new_lead_genomes, new_follow_genomes)
 }
-

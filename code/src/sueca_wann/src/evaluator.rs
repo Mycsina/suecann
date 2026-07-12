@@ -641,6 +641,7 @@ mod tests {
                 generations: 3,
                 elitism: 1,
                 pareto_complexity_prob: 0.80,
+                initial_direct_conn_prob: 0.0,
                 output_activation: "identity".to_string(),
             },
             evaluation: crate::config::EvaluationConfig {
@@ -674,9 +675,14 @@ mod tests {
                 adaptive_window: 10,
                 phase0_dataset: "expert_states_w20_d2.npz".to_string(),
                 pfs_sample_size: 100,
+                phase0_max_states_per_split: 0,
                 class_balance_target: 30000,
                 soft_balance_min_ratio: 0.20,
                 use_class_weighting: true,
+                phase0_regret_weight: 0.35,
+                phase0_regret_scale: 8.0,
+                phase0_margin: 0.05,
+                phase0_objective: "card_regret".to_string(),
             },
             hall_of_fame: crate::config::HallOfFameConfig {
                 hof_size: 5,
@@ -1313,7 +1319,7 @@ mod tests {
         let champ_path = std::env::var("CHAMP_GENOME")
             .unwrap_or_else(|_| "checkpoints/stageb/2026-06-24-1/genomes/best_genome_final.json".to_string());
         let ds_path = std::env::var("CHAMP_DATASET")
-            .unwrap_or_else(|_| "expert_states_v7.npz".to_string());
+            .unwrap_or_else(|_| "expert_states_v8.npz".to_string());
 
         let (lead_g, follow_g) = load_genome(&champ_path).expect("load champion");
         let (lead_g, follow_g) = (lead_g.expect("lead brain"), follow_g.expect("follow brain"));
@@ -1334,6 +1340,11 @@ mod tests {
         let mut hist = [[0usize; 8]; 6]; // 8 bins over [-1,1]
         let lead = crate::constants::BeliefFeature::AmILeading as usize;
         let mut n = 0usize;
+        let mut wann_hits = 0usize;
+        let mut wann_regret = 0.0f64;
+        let mut wann_miss_regret = 0.0f64;
+        let mut wann_misses = 0usize;
+        let mut hard_rows: Vec<(f64, String)> = Vec::new();
         for i in 0..ds.num_states {
             let base = i * INPUT_COUNT;
             let mut bel = [0.0f64; INPUT_COUNT];
@@ -1347,6 +1358,52 @@ mod tests {
                 mean[k] = s / nw as f64;
             }
             let knobs = outputs_to_knobs(&mean);
+            let ctx = ds.ctx(i);
+            let card = sueca_solver::heuristic::resolve_card_phi_utility_ctx(&knobs, &ctx);
+            let ev_base = i * 40;
+            let mut best_ev = f32::NEG_INFINITY;
+            let mut best_card = 0usize;
+            for (c, &ev) in ds.card_evs[ev_base..ev_base + 40].iter().enumerate() {
+                if ev.is_finite() && ev > best_ev {
+                    best_ev = ev;
+                    best_card = c;
+                }
+            }
+            let best_ev = best_ev as f64;
+            let chosen_ev = ds.card_evs[ev_base + card as usize] as f64;
+            let regret = best_ev - chosen_ev;
+            wann_regret += regret;
+            if (ds.best_cards[i] >> card) & 1 == 1 {
+                wann_hits += 1;
+            } else {
+                wann_misses += 1;
+                wann_miss_regret += regret;
+                let legal_count = ctx.legal().count_ones();
+                let best_count = ds.best_cards[i].count_ones();
+                let role = if (bel[lead] - 1.0).abs() < 1e-9 { "lead" } else { "follow" };
+                hard_rows.push((
+                    regret,
+                    format!(
+                        "{},{},{},{},{},{},{},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6}",
+                        i,
+                        role,
+                        ctx.trick_len,
+                        legal_count,
+                        best_count,
+                        card,
+                        best_card,
+                        chosen_ev,
+                        best_ev,
+                        regret,
+                        knobs[0],
+                        knobs[1],
+                        knobs[2],
+                        knobs[3],
+                        knobs[4],
+                        knobs[5]
+                    ),
+                ));
+            }
             for k in 0..6 {
                 sum[k] += knobs[k];
                 if knobs[k] < mn[k] { mn[k] = knobs[k]; }
@@ -1377,6 +1434,24 @@ mod tests {
         }
         println!(" card-match of the MEAN-knob constant: {:.3}  (cf. WANN ~0.45, best constant ~0.54)",
                  hit as f64 / ds.num_states as f64);
+        println!(
+            " WANN card-match/regret: {:.3}  mean_regret={:.3}  miss_regret={:.3}",
+            wann_hits as f64 / ds.num_states as f64,
+            wann_regret / ds.num_states as f64,
+            if wann_misses > 0 { wann_miss_regret / wann_misses as f64 } else { 0.0 }
+        );
+        if let Ok(path) = std::env::var("WANN_HARD_OUT") {
+            hard_rows.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+            let mut out = String::from(
+                "state_id,role,trick_len,legal_count,best_count,chosen_card,best_card,chosen_ev,best_ev,regret,knob_rank,knob_points,knob_trump,knob_wins,knob_captures,knob_void\n",
+            );
+            for (_, row) in &hard_rows {
+                out.push_str(row);
+                out.push('\n');
+            }
+            std::fs::write(&path, out).expect("write WANN_HARD_OUT");
+            println!(" wrote WANN hard misses: {} ({} rows)", path, hard_rows.len());
+        }
         println!(" (if mean-constant ≈ WANN, the WANN is barely using belief: its belief-conditioned");
         println!("  knobs resolve to roughly the same cards as one fixed average vector.)");
         println!("===========================================================\n");

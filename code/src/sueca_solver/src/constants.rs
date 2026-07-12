@@ -1,14 +1,14 @@
 pub const INPUT_START: usize = 0;
-pub const INPUT_COUNT: usize = 35;
-pub const BIAS_ID: usize = INPUT_START + INPUT_COUNT; // 35
-pub const OUTPUT_START: usize = BIAS_ID + 1; // 36
+pub const INPUT_COUNT: usize = 43;
+pub const BIAS_ID: usize = INPUT_START + INPUT_COUNT; // 43
+pub const OUTPUT_START: usize = BIAS_ID + 1; // 44
 /// Number of φ-utility knobs the WANN emits (one per card-utility feature).
 /// Stage B resolver overhaul (2026-06-19): the network output layer is no
 /// longer a 3-intent selector but a 6-dimensional continuous knob vector; the
 /// resolver picks `argmax_{legal} Σ_k knob_k · φ_k(card, state)`. See
 /// `heuristic::resolve_card_phi_utility`.
 pub const OUTPUT_COUNT: usize = PHI_FEATURE_COUNT;
-pub const FIRST_HIDDEN_ID: usize = OUTPUT_START + OUTPUT_COUNT; // 42
+pub const FIRST_HIDDEN_ID: usize = OUTPUT_START + OUTPUT_COUNT; // 50
 
 /// Number of hand-designed card-utility features φ(card, state). Must stay in
 /// sync with `compute_phi` in `heuristic.rs` and `PHI_FEATURE_NAMES`.

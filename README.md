@@ -2,15 +2,15 @@
 
 Evolves Weight-Agnostic Neural Networks (WANNs) to play Sueca, a Portuguese four-player partnership trick-taking card game. The system evolves discrete network topologies built from logical gates. You can compile the resulting networks into human-readable IF/THEN rules.
 
-> **Status (2026-06-15).** The canonical champion is **v6** (`checkpoints/production/2026-06-14-2`), which **beats the strong EliteHeuristic baseline 52.1% ± 1.8% (n=3000)** while compiling to a handful of human-readable IF/THEN rules. The benchmarks below are current. See `problems.md` (Chapters 1–3) for the full diagnosis and the strength↔interpretability analysis.
+> **Status (2026-06-26).** The canonical Stage-B champion is `checkpoints/stageb/2026-06-25-1`, which benchmarks at **55.2% ± 3.1% vs Elite** and **68.0% ± 2.9% vs OldHeuristic** (n=1000) with the THRESHOLD-output 6-φ resolver. The current 43-input belief expansion is experimental and has not improved WANN decision quality.
 
 ## Architecture
 
 ```
-Belief State (35 features) → WANN (Logical Gates) → φ-Utility Knobs (6 outputs) → φ-Resolver → Card
+Belief State (43 features) → WANN (Logical Gates) → φ-Utility Knobs (6 outputs) → φ-Resolver → Card
 ```
 
-**Belief State.** 35 normalized floats encoding hand composition, trick state, void tracking, tactical affordances (boss detection, "can I win?" evaluation), game progress, side-suit depletion, secured points, and meta features.
+**Belief State.** 43 normalized floats encoding hand composition, trick state, void tracking, tactical affordances (boss detection, "can I win?" evaluation), game progress, side-suit depletion, secured points, meta features, and an experimental tactical-interaction block.
 
 **WANN.** Weight-agnostic network with sign-only connections (±1), logical aggregations (SUM, MIN/AND, MAX/OR), and discrete activations (IDENTITY, NOT, THRESHOLD). No MEAN (float-precision issues at THRESHOLD boundary) and no SIGMOID. Output nodes use THRESHOLD so positive φ-knobs are reachable under the symmetric weight sweep (an IDENTITY output biases knobs ≤ 0 — see CLAUDE.md "Substrate decision"); `change_activation` may target output nodes. Topologies are evaluated across a weight sweep W ∈ {−2.0, −1.0, −0.5, 0.5, 1.0, 2.0}.
 
@@ -29,7 +29,7 @@ Belief State (35 features) → WANN (Logical Gates) → φ-Utility Knobs (6 outp
 
 **Why this design (Stage B, 2026-06-19).** A measured ceiling decomposition drove the overhaul: the prior 3-intent action vocabulary capped at ~57% vs Elite while the free-card ceiling is ~81%, and a continuous linear utility over these 6 features reaches ~81% (= free-card). The 3-intent vocabulary was the dominant ~24-point bottleneck; the φ-resolver recovers essentially all of it. (The prior 3-intent resolver `select_card_styled` / `resolve_intent` is retained only for the `OracleEnvelope` ceiling diagnostic.) Full spec: `docs/superpowers/specs/2026-06-19-resolver-overhaul-design.md`.
 
-### Belief State Layout (35 inputs, all in [0, 1])
+### Belief State Layout (43 inputs, all in [0, 1])
 
 | Index | Feature | Type | Description |
 |:---:|---|---|---|
@@ -68,13 +68,23 @@ Belief State (35 features) → WANN (Logical Gates) → φ-Utility Knobs (6 outp
 | 32 | `Points_Secured_Us` | Float | Our team's secured game points / 120.0 |
 | 33 | `Known_Void_Suits_Count` | Float | Suits where any player is known void / 4.0 |
 | 34 | `Depleted_Suits_Count` | Float | Fully-depleted suits / 4.0 |
+| 35 | `Partner_Winning_Can_Steal` | Bool | Partner is winning and ego can overtake the trick |
+| 36 | `Opponent_Winning_Can_Win` | Bool | Opponent is winning and ego can flip the trick |
+| 37 | `Opponent_Winning_High_Value` | Float | Trick value / 30 when opponent is winning and ego can win |
+| 38 | `Cheap_Win_Available` | Bool | Ego can win with a card worth <= 2 points |
+| 39 | `Expensive_Win_Cost` | Float | Cheapest winning-card points / 11.0 |
+| 40 | `Trump_Win_Available` | Bool | A winning legal card is trump |
+| 41 | `Lead_Point_Protection` | Float | Lead-state legal point spread / 11.0 |
+| 42 | `Lead_Boss_Or_Trump_Opening` | Bool | Lead has a boss-card or trump opening available |
+
+Inputs 35-42 are experimental. They were added as a WANN-capacity probe; the constrained HGB 6-knob ceiling stayed roughly flat, and WANN knob distillation regressed from 0.550 card-match / 1.866 regret on the 35-input dataset to 0.530 / 2.006 on the 43-input dataset.
 
 ### Dataset Pipeline (2026-06 Recovery)
 
 The dataset generator uses PIMC (Perfect Information Monte Carlo) with several quality filters:
 
 - **Mid-trick random walk**: plays 0-7 complete tricks + 0-3 extra cards, ending at a uniform random point within a trick (~25% lead, ~75% follow).
-- **Card-match labeling** (Stage B): for each state the rollout teacher returns an EV for every legal card; `best_cards` = the legal cards within one stderr of the max EV (statistical ties are multi-label — the resolver gets full credit for any tied-best card).
+- **Card-match labeling** (Stage B): for each state the rollout teacher returns an EV for every legal card; `best_cards` = the legal cards within one stderr of the max EV (statistical ties are multi-label — the resolver gets full credit for any tied-best card). Dataset v4 also stores per-card EV and stderr arrays for regret/ranking diagnostics; illegal cards are `NaN`.
 - **Signal-preserving pre-filters**: forced (single-legal) and fully-ambiguous (all legal cards tied) states are rejected — they carry no card-selection signal.
 - **Futility stop**: ambiguous states exit PIMC early when the EV gap cannot plausibly become significant.
 - **Exact card equivalence**: zero-point cards in the same suit with no intervening remaining cards are collapsed in alpha-beta search (provably lossless via `mask_between` test).
@@ -87,7 +97,7 @@ Generate with (the canonical v6 dataset uses the **rollout teacher** — see bel
 code/target/release/sueca_wann generate-dataset \
   --n-worlds 200 --teacher rollout --target-count 15000 \
   --seed 42 --soft-balance-min-ratio 0.0 \
-  --output expert_states_v7.npz
+  --output expert_states_v8.npz
 ```
 
 ### Teacher selection (`--teacher`)
@@ -223,7 +233,7 @@ code/target/release/sueca_wann compile-rules \
 
 Generates `compiled_rules.txt`, `topology_graph.dot`, and `topology_graph.png` in the output directory.
 
-### Regenerate the v6 Expert Dataset
+### Regenerate the v3 Expert Dataset
 
 Generates the 15k-state PIMC expert dataset used for Phase 0 pretraining (rollout teacher, supra-Elite labels).
 
@@ -231,7 +241,7 @@ Generates the 15k-state PIMC expert dataset used for Phase 0 pretraining (rollou
 code/target/release/sueca_wann generate-dataset \
   --n-worlds 200 --teacher rollout --target-count 15000 \
   --soft-balance-min-ratio 0.0 \
-  --output expert_states_v7.npz
+  --output expert_states_v8.npz
 ```
 
 ### Generate Report Figures
@@ -300,6 +310,8 @@ uv run --project code python code/scripts/plot_training.py \
 ```bash
 uv run --project code python code/scripts/analyze_dataset.py expert_states.npz      # quick stats with plots
 uv run --project code python code/scripts/dataset_analysis.py expert_states.npz      # comprehensive text report
+python3 code/scripts/reactive_ceiling.py code/expert_states_v8.npz                  # unconstrained no-search row scorer
+python3 code/scripts/reactive_knob_ceiling.py code/expert_states_v8.npz             # constrained 6-knob resolver ceiling
 ```
 
 ### Batch Rule Compilation
@@ -358,8 +370,9 @@ and routed at play time by `BeliefFeature::AmILeading`.
 
 ### Stage 0 — Expert Dataset Generation (offline, one-time)
 
-`generate-dataset` produces a `.npz` (dataset version 2) of 35-feature belief states
-plus a compact `PhiCtx` (trump, ego hand, trick cards) and a `best_cards` u64 mask,
+`generate-dataset` produces a `.npz` (dataset version 4) of 43-feature belief states
+plus a compact `PhiCtx` (trump, ego hand, trick cards), a `best_cards` u64 mask,
+and per-card `card_evs` / `card_stderr` arrays (`NaN` for illegal cards),
 sampled at the *current player's* turn (legal-move / perspective aligned). The
 canonical dataset uses the **rollout teacher** (`solve_pimc_rollout_serial`): each
 determinized world is finished with Elite playouts, yielding supra-Elite EVs. For
@@ -369,10 +382,30 @@ are multi-label); forced and fully-ambiguous states are rejected. See the
 
 ### Stage 1 — Phase 0: Supervised Pretraining (gens 0 → `phase0_gens`)
 
-WANNs are pretrained by **card-match accuracy** — the fraction of states where the
-resolver's card (WANN → 6 knobs → `resolve_card_phi_utility_ctx`) is in the teacher's
-`best_cards` mask. No game simulation, so fitness variance is zero and the search
-focuses purely on establishing structural connectivity.
+WANNs are pretrained by a **card-match + regret** objective. The anchor term is the
+fraction of states where the resolver's card (WANN → 6 knobs →
+`resolve_card_phi_utility_ctx`) is in the teacher's `best_cards` mask; the regret
+term gives partial credit to near-equivalent misses using the v4 per-card EV labels
+(`1 - clamp((best_ev - chosen_ev) / phase0_regret_scale, 0, 1)`). No game simulation
+is used.
+
+The current improvement track uses a gated **decision-margin** objective before any
+new full self-play run. Set `phase0_objective = "decision_margin"` to train the
+actual legal-card ranking induced by `knobs · φ(card, state)`: teacher-best cards
+must outrank non-best legal cards by `phase0_margin`, with violations weighted by
+EV regret. `phase0_max_states_per_split` optionally caps Lead and Follow examples
+for overfit probes. The executable plan and stop/go criteria are in
+`docs/superpowers/plans/2026-06-26-wann-margin-gate.md`; probe configs are
+`code/configs/probe_margin_*.toml`. Gate 1 failed, so the margin objective should
+not be promoted to full Stage-B without changing the WANN substrate/search plan.
+Follow-up ablations point to WANN representation/search scaling: HGB can memorize
+the exact first-500 Lead/Follow train split with q7-like knobs, while WANN remains
+around ~0.61 Lead / ~0.79 Follow even with PFS off, direct scaffolding,
+aggressive growth, fixed outputs, and W=1 diagnostics. `initial_direct_conn_prob`
+is available only as a diagnostic bootstrap for random direct input/bias→output
+links; the production default remains zero-connection initialization.
+is used, so fitness variance is zero and the search focuses purely on establishing
+structural connectivity.
 
 * **Dataset split.** The expert dataset is partitioned by the `AmILeading` flag into a
   `lead_dataset` and a `follow_dataset`; the Lead and Follow populations train on their own
@@ -382,7 +415,7 @@ focuses purely on establishing structural connectivity.
   **0 active connections**. The topology is grown only by mutations that prove their worth.
 * **PFS validation (structural mutations only).** Mutations are classified as `Structural`
   (add-node, add-conn) or `NonStructural` (toggle, flip-sign, change-act, change-agg); only
-  structural ones trigger validation. Adaptive 2-stage sampling: a quick **K=25** accuracy
+  structural ones trigger validation against the same card-match + regret objective. Adaptive 2-stage sampling: a quick **K=25** score
   check first, and only borderline cases (within 2% of the parent) run the full
   `pfs_sample_size` (default **100**). Degraded mutations are pushed onto a FIFO
   `TabuVetoList` (size 1000) so the identical bad path is never re-evaluated. A single
@@ -467,7 +500,9 @@ Key hyperparameters from `code/configs/default.toml`:
 | mutation | p_crossover | 0.40 | Crossover probability |
 | curriculum | phase0_gens | 200 | Gens in supervised Phase 0 |
 | curriculum | bulking_gens | 100 | Gens of connection bulking in Phase 0 |
-| curriculum | phase0_dataset | db_w40_d3_mar03.npz | Expert dataset for Phase 0 |
+| curriculum | phase0_dataset | expert_states_v8.npz | Expert dataset for Phase 0 |
+| curriculum | phase0_regret_weight | 0.35 | EV-regret blend in Phase 0 |
+| curriculum | phase0_regret_scale | 8.0 | Regret where clipped score reaches 0 |
 | hall_of_fame | hof_size | 50 | Max HOF entries |
 
 ## Source Layout
@@ -516,6 +551,8 @@ scripts/
   plot_training.py          # Single-run training plot
   analyze_dataset.py        # Dataset statistics with plots
   dataset_analysis.py       # Comprehensive dataset text report
+  reactive_ceiling.py       # No-search reactive row-scorer ceiling + regret diagnostics
+  reactive_knob_ceiling.py  # No-search 6-knob resolver ceiling diagnostics
   compile_all.py            # Batch rule compilation
 ```
 

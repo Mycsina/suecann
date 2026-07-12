@@ -3,7 +3,7 @@ use crate::simulator::SuecaSimulatorGame;
 use crate::constants::INPUT_COUNT;
 
 // ---------------------------------------------------------------------------
-// Bitboard-based belief state encoder — 35 features
+// Bitboard-based belief state encoder — 43 features
 //
 // Design principle: every feature is computable from information a human
 // player can observe. No future-trick knowledge, no opponent hand data.
@@ -18,6 +18,7 @@ use crate::constants::INPUT_COUNT;
 //  26-28  Hand shape (voids, suit length extremes)
 //  29-31  Side-suit depletion
 //  32-34  Meta
+//  35-42  Tactical interactions (tempo / conditional trick control)
 // ---------------------------------------------------------------------------
 
 /// Compute max rank in a given suit within a hand bitmask.
@@ -428,6 +429,68 @@ pub fn encode_belief_state(game: &SuecaSimulatorGame, seat: u8) -> [f64; INPUT_C
         }
     }
     vec[34] = (depleted_suits_count as f64) / 4.0;
+
+    // --- 35-42: Tactical interactions ---
+    // These are still public/ego features; they expose common interactions that
+    // are hard for tiny logical WANNs to synthesize from scalar primitives.
+    {
+        let legal = game.state.legal_moves();
+        let mut can_win = false;
+        let mut trump_win = false;
+        let mut cheapest_win_pts = 99u32;
+        let mut min_legal_pts = 99u32;
+        let mut max_legal_pts = 0u32;
+        let mut lead_has_boss_or_trump = false;
+
+        let best_card = game.state.current_trick_best_card;
+        let mut temp = legal;
+        while temp != 0 {
+            let c = temp.trailing_zeros() as u8;
+            let pts = CARD_POINTS[c as usize] as u32;
+            min_legal_pts = min_legal_pts.min(pts);
+            max_legal_pts = max_legal_pts.max(pts);
+
+            if position > 0 && crate::engine::GameState::beats_card(c, best_card, trump, led_suit.unwrap_or(0)) {
+                can_win = true;
+                cheapest_win_pts = cheapest_win_pts.min(pts);
+                if crate::engine::CARD_SUIT[c as usize] == trump {
+                    trump_win = true;
+                }
+            }
+
+            if position == 0 {
+                let suit = crate::engine::CARD_SUIT[c as usize];
+                let rank = crate::engine::CARD_RANK[c as usize] as i8;
+                if suit == trump || rank == highest_unplayed_rank_in_suit(all_hands, suit) {
+                    lead_has_boss_or_trump = true;
+                }
+            }
+            temp &= temp - 1;
+        }
+
+        let partner_winning = vec[7] > 0.5;
+        let high_trick_value = (current_trick_pts as f64 / 30.0).clamp(0.0, 1.0);
+        if position > 0 && can_win && partner_winning {
+            vec[35] = 1.0; // stealing from partner is available
+        }
+        if position > 0 && can_win && !partner_winning {
+            vec[36] = 1.0; // opponent currently winning and ego can flip it
+            vec[37] = high_trick_value;
+        }
+        if position > 0 && can_win && cheapest_win_pts <= 2 {
+            vec[38] = 1.0; // can win cheaply with a low/no-point card
+        }
+        if position > 0 && can_win && cheapest_win_pts < 99 {
+            vec[39] = (cheapest_win_pts as f64) / 11.0;
+        }
+        if trump_win {
+            vec[40] = 1.0;
+        }
+        if position == 0 && min_legal_pts < 99 {
+            vec[41] = ((max_legal_pts - min_legal_pts) as f64) / 11.0;
+            vec[42] = if lead_has_boss_or_trump { 1.0 } else { 0.0 };
+        }
+    }
 
     vec
 }

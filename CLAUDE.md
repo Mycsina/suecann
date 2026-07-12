@@ -4,7 +4,7 @@
 
 Neurosymbolic AI that evolves Weight-Agnostic Neural Networks (WANNs) to play **Sueca** (Portuguese trick-taking card game). Networks use logical gates instead of traditional activations, output 6 φ-utility knobs (not cards), and are compiled into human-readable IF/THEN rules.
 
-The training pipeline is a pure-Rust binary (`sueca_wann`) that calls into the Rust game engine (`sueca_solver`). Python is used only for cross-run comparison visualization (`code/scripts/compare_runs.py`).
+The training pipeline is a pure-Rust binary (`sueca_wann`) that calls into the Rust game engine (`sueca_solver`). Python is used for cross-run comparison visualization and offline diagnostics (`code/scripts/compare_runs.py`, `reactive_ceiling.py`, `reactive_knob_ceiling.py`).
 
 ## Project Documentation
 
@@ -73,14 +73,16 @@ Generates `compiled_rules.txt` (IF/THEN logic), `topology_graph.dot`, and `topol
 ./target/release/sueca_wann generate-dataset \
   --n-worlds 200 --teacher rollout --target-count 15000 \
   --soft-balance-min-ratio 0.0 \
-  --output expert_states_v7.npz
+  --output expert_states_v8.npz
 ```
 
-Generates card-match expert states for Phase 0 pretraining (dataset version 2).
+Generates card-match expert states for Phase 0 pretraining (dataset version 4).
 Samples the current player's turn via a mid-trick random walk (so ego-turn
 perspective, legal moves, and φ context all stay aligned). Each record stores:
-35-feature belief + a compact `PhiCtx` (trump, ego hand, trick cards, trick len)
-+ a `best_cards` u64 bitmask of the teacher's best legal cards.
+43-feature belief + a compact `PhiCtx` (trump, ego hand, trick cards, trick len)
++ a `best_cards` u64 bitmask of the teacher's best legal cards + per-card
+`card_evs` and `card_stderr` arrays (`NaN` for illegal cards) for regret/ranking
+diagnostics.
 
 **Teacher (`--teacher`):** `rollout` (canonical) uses `solve_pimc_rollout_serial`:
 flat Monte-Carlo PIMC finishing each determinized world with **Elite playouts** —
@@ -91,14 +93,15 @@ Elite). `alphabeta` is the deep PIMC with a myopic leaf eval (only ties Elite).
 EV for every legal card; `best_cards` = the legal cards within one stderr of the
 max EV (statistical ties are multi-label — the resolver gets full credit for any
 tied-best card). Forced (single-legal) and fully-ambiguous (all cards tied)
-states are rejected. Phase-0 fitness is the fraction of states where the
-resolver's card is in the mask. `soft_balance_min_ratio` and `use_class_weighting`
-are vestigial under card-match fitness (kept for config/CLI compatibility).
+states are rejected. Phase-0 fitness blends card-match with clipped EV-regret score:
+`(1 - phase0_regret_weight) * hit + phase0_regret_weight * (1 - clamp(regret / phase0_regret_scale, 0, 1))`.
+PFS structural-mutation validation uses the same objective. `soft_balance_min_ratio`
+and `use_class_weighting` are vestigial under card-match fitness (kept for config/CLI compatibility).
 
 ### Migrating Legacy Datasets
 
-Old datasets (33-feature states, or the 3-intent soft-label format, or any
-version < 2) are **rejected at load time** by the version gate — regenerate.
+Old datasets (33/35-feature states, the 3-intent soft-label format, or any
+version other than 4) are **rejected at load time** by the version gate — regenerate.
 The old `scripts/migrate_intents.py` flow is obsolete; there is no in-place
 3-intent → 6-knob migration path (the target representation changed entirely).
 
@@ -152,7 +155,7 @@ Saves `code/checkpoints/run_comparison.png` with 4 panels: fitness, delta vs Heu
 ## Architecture
 
 ```
-Belief State (35 floats) → WANN (logical gates) → φ-Utility Knobs (6 outputs) → φ-Resolver → Card
+Belief State (43 floats) → WANN (logical gates) → φ-Utility Knobs (6 outputs) → φ-Resolver → Card
 ```
 
 **Resolver/action-space overhaul (Stage B, 2026-06-19).** The WANN output layer
@@ -205,12 +208,12 @@ but not recommended.
 **Key modules in `sueca_solver`** (pure game engine):
 - `engine.rs` — Bitboard game state, card logic, beats comparison
 - `simulator.rs` — SuecaSimulatorGame wrapper with void tracking
-- `belief.rs` — Belief state encoder (35 floats from game state)
+- `belief.rs` — Belief state encoder (43 floats from game state)
 - `heuristic.rs` — Card selection heuristics, **φ-utility resolver** (`compute_phi`, `PhiCtx`, `resolve_card_phi_utility`); legacy 3-intent styled resolver retained for ceiling diagnostics
 - `pimc.rs` — Perfect Information Monte Carlo solver with late-game minimax switch; `solve_pimc_rollout[_serial]` (supra-Elite rollout teacher)
 - `search.rs` — Alpha-beta search with Zobrist hashing and transposition table
 - `rng.rs` — Shared LCG random number generator
-- `constants.rs` — WANN layout dimensions (`INPUT_COUNT=35`, `OUTPUT_COUNT=6` φ-knobs, `PHI_FEATURE_COUNT=6`, `PhiFeature` enum)
+- `constants.rs` — WANN layout dimensions (`INPUT_COUNT=43`, `OUTPUT_COUNT=6` φ-knobs, `PHI_FEATURE_COUNT=6`, `PhiFeature` enum)
 
 **Key modules in `sueca_wann`**:
 - `main.rs` — CLI entry point (train / benchmark / compile-rules / generate-dataset / prune subcommands)
@@ -228,16 +231,23 @@ but not recommended.
 - `constants.rs` — Evolutionary hyperparameters, feature/φ-knob name mappings
 - `benchmark.rs` — Tournament benchmarking
 - `compile_rules.rs` — Rule compiler, Graphviz DOT export, PNG rendering
-- `dataset_gen.rs` — Card-match expert dataset generation (rollout teacher → `best_cards` mask + `PhiCtx` per state; ego-turn synchronization)
-- `dataset.rs` — Expert dataset loading (NPZ reader; version + INPUT_COUNT=35 gate rejects stale datasets)
+- `dataset_gen.rs` — Card-match expert dataset generation (rollout teacher → `best_cards` mask + EV/stderr arrays + `PhiCtx` per state; ego-turn synchronization)
+- `dataset.rs` — Expert dataset loading (NPZ reader; version + INPUT_COUNT=43 gate rejects stale datasets)
 - `checkpoint.rs` — Training state serialization (Bincode)
 - `config.rs` — TOML configuration loading
 
-### Belief State (35 inputs, all in [0,1])
+### Belief State (43 inputs, all in [0,1])
 
 Redesigned to capture only information a human player can observe — no future-trick knowledge.
 Pruned 8 low-signal features (side-suit Ace/7 tracking, raw suit power) in favor of 10 tactical-affordance
 features (boss detection, suit counts, "can I win?" evaluation).
+
+Inputs 35-42 are an experimental augmented tactical-interaction block added on
+2026-06-26. The probe did not justify promoting them as a strength improvement:
+the constrained HGB 6-knob ceiling stayed roughly flat (~0.70 card-match), and
+WANN knob distillation worsened from 0.550 card-match / 1.866 regret on the
+35-input dataset to 0.530 / 2.006 on the 43-input dataset. Treat them as current
+code state, not as a validated production gain.
 
 | # | Field | Type | Description |
 |---|-------|------|-------------|
@@ -276,6 +286,14 @@ features (boss detection, suit counts, "can I win?" evaluation).
 | 32 | Points_Secured_Us | Float | Our team's secured game points / 120.0 |
 | 33 | Known_Void_Suits_Count | Float | Suits where any player is known void / 4.0 |
 | 34 | Depleted_Suits_Count | Float | Fully-depleted suits / 4.0 |
+| 35 | Partner_Winning_Can_Steal | Bool | Partner is winning and ego can overtake the trick |
+| 36 | Opponent_Winning_Can_Win | Bool | Opponent is winning and ego can flip the trick |
+| 37 | Opponent_Winning_High_Value | Float | Trick value / 30 when opponent is winning and ego can win |
+| 38 | Cheap_Win_Available | Bool | Ego can win with a card worth <= 2 points |
+| 39 | Expensive_Win_Cost | Float | Cheapest winning-card points / 11.0 |
+| 40 | Trump_Win_Available | Bool | A winning legal card is trump |
+| 41 | Lead_Point_Protection | Float | Lead-state legal point spread / 11.0 |
+| 42 | Lead_Boss_Or_Trump_Opening | Bool | Lead has a boss-card or trump opening available |
 
 ### φ-Utility Knobs (6 outputs)
 
@@ -321,7 +339,7 @@ run (flat −6 delta) and the legacy v6 (52.1% vs Elite).
 ### WANN Constraints
 
 - **Gene representation**: Connection genes `[5,N]` (innovation, src, dst, sign ∈ {+1,−1}, enabled). Node genes `[4,M]` (id, type, activation_fn, aggregation_fn).
-- **Initialization**: 35 input + 1 bias + 6 output nodes (BIAS_ID=35, OUTPUT_START=36, FIRST_HIDDEN_ID=42). All genomes start with these base nodes and receive random connections.
+- **Initialization**: 43 input + 1 bias + 6 output nodes (BIAS_ID=43, OUTPUT_START=44, FIRST_HIDDEN_ID=50). All genomes start with these base nodes and receive random connections.
 - **Sign-only weights**: Connections carry only a sign (+1 or −1), not a learned weight. A shared weight W is used for evaluation. sign=-1 inverts the signal (1.0 - x) before aggregation.
 - **Aggregation functions** (3 only): SUM=0, MIN(AND)=1, MAX(OR)=2. **No MEAN** — it causes float-precision issues at the THRESHOLD boundary.
 - **Activation functions** (3 only): IDENTITY=0, NOT=1, THRESHOLD=2. **No SIGMOID needed.** Output nodes use THRESHOLD (Probe C fix) so positive φ-knobs are reachable under the symmetric sweep; `change_activation` may target output nodes (`allow_output_act_mutation`). See "Substrate decision" above.
@@ -337,8 +355,11 @@ are trained in parallel throughout and routed at play time by `BeliefFeature::Am
 
 **Phase 0 (gens 0–`phase0_gens`): Supervised pretraining.**
 * **Dataset Split:** Expert PIMC dataset is split into `lead_dataset` and `follow_dataset` using the `BeliefFeature::AmILeading` flag.
+* **Decision-margin gate (2026-06-26):** `phase0_objective = "decision_margin"` trains the actual resolver ranking, not knob MSE. For each state, teacher-best legal cards must outrank non-best legal cards by `phase0_margin`; violations are weighted by teacher EV regret. Probe configs live in `code/configs/probe_margin_*.toml`, and the gated plan is `docs/superpowers/plans/2026-06-26-wann-margin-gate.md`. Gate 1 failed (small-subset overfit: Lead 0.513, Follow 0.695; full-dataset diagnostic 0.590 card-match / 1.734 regret). Follow-up ablations show WANN representation/search scaling is the bottleneck: HGB can memorize the exact first-500 Lead/Follow train split with q7-like knobs (~0.978 train hit), but WANN remains around ~0.61 Lead / ~0.79 Follow under PFS-off, no-crossover, direct-scaffold, aggressive-growth, fixed-output, and W=1 probes. Do not run Gates 2-3 or full Stage-B until the WANN substrate/search plan changes.
 * **PFS-NEAT:** Populations start with exactly 0 active connections. Mutations are classified as `Structural` (add_node, add_conn) or `NonStructural` (toggle, flip_sign, change_act, change_agg). Only structural mutations trigger PFS validation. Adaptive 2-stage sampling: quick K=25 check first; only borderline cases (within 2% accuracy) run the full configurable `pfs_sample_size` (default 100, down from original 1000). Degraded mutations are logged into a FIFO `TabuVetoList` of size 1000.
-* **Fitness:** Card-match accuracy — the fraction of states where the resolver's card (WANN → 6 knobs → `resolve_card_phi_utility_ctx`) is in the teacher's `best_cards` mask. No game simulation.
+* **Fitness:** Card-match + clipped EV-regret score from v3 labels. The resolver's card (WANN → 6 knobs → `resolve_card_phi_utility_ctx`) still gets full credit if it is in the teacher's `best_cards` mask; high-regret misses are penalized more than near-equivalent misses. No game simulation.
+* **Diagnostic limiter:** `phase0_max_states_per_split` caps Lead and Follow states independently before the holdout split. Use this only for capacity probes such as small-subset overfit; `0` means full dataset.
+* **Diagnostic scaffold:** `population.initial_direct_conn_prob` optionally seeds random direct input/bias→output connections at initialization. Default `0.0` preserves canonical zero-connection PFS-NEAT initialization; direct-scaffold probes did not solve the overfit failure.
 * **Scratchpad reuse:** PFS evaluations reuse a single pre-allocated scratchpad buffer per child, avoiding repeated allocations in the breeding hot path.
 
 **Phase 1 (gens `phase0_gens`–`generations`): Co-evolutionary Self-play.**
@@ -367,7 +388,7 @@ are trained in parallel throughout and routed at play time by `BeliefFeature::Am
 ## Code Conventions
 
 - Rust source: `code/src/sueca_solver/src/` (engine), `code/src/sueca_wann/src/` (training + CLI).
-- Python is visualization-only: `code/scripts/compare_runs.py` (cross-run plots).
+- Python is offline analysis/visualization only: `code/scripts/compare_runs.py` (cross-run plots), `reactive_ceiling.py` (unconstrained no-search row scorer), and `reactive_knob_ceiling.py` (constrained 6-knob resolver ceiling).
 - Tests must be thorough — test invariants (e.g., total points = 120), edge cases, and boundary values.
 - Rust functions: `#[inline(always)]` on hot-path bitboard/WANN ops.
 

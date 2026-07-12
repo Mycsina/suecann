@@ -473,7 +473,8 @@ mod tests {
     fn test_tabu_blocks_mutation() {
         let mut genome = Genome::initial();
         let registry = Mutex::new(InnovationRegistry::new(0));
-        let tabu = TabuVetoList::new(2000);
+        let max_base_pairs = genome.node_genes.len() * genome.node_genes.len();
+        let tabu = TabuVetoList::new(max_base_pairs + 1);
         let mut rng = rand::thread_rng();
 
         // Initially we can add connections

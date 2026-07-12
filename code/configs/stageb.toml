@@ -113,11 +113,15 @@ phase0_gens = 150
 # Lets topology grow freely before parsimony kicks in. Not traditional NEAT bulking
 # (mutation rates are NOT increased).
 bulking_gens = 50       # Reduced from 100 to match shorter Phase 0.
-# Dataset: 35-feature belief encoder + Stage-B card-match target (best_cards
-# bitmask from the flat-rollout teacher, solve_pimc_rollout, Elite playouts) +
-# compact PhiCtx. 15k states. Generate with:
-#   cargo run --release -- generate-dataset --n-worlds 200 --teacher rollout --target-count 15000 --soft-balance-min-ratio 0.0 --output expert_states_v7.npz
-phase0_dataset = "expert_states_v7.npz"
+# Dataset: 43-feature belief encoder + Stage-B v4 labels: best_cards mask,
+# per-card teacher EV/stderr arrays, and compact PhiCtx. 15k states. Generate with:
+#   cargo run --release -- generate-dataset --n-worlds 200 --teacher rollout --target-count 15000 --soft-balance-min-ratio 0.0 --output expert_states_v9.npz
+phase0_dataset = "expert_states_v9.npz"
+# Phase-0 objective = (1-w)*card_match + w*clipped_regret_score. This keeps the
+# tied-best mask as the anchor while making high-EV-regret misses much worse than
+# near-equivalent misses. Regret >= scale maps to zero regret-score.
+phase0_regret_weight = 0.35
+phase0_regret_scale = 8.0
 # Minimum generations per phase — prevents premature transitions from noise spikes.
 min_gens_per_phase = 20
 # Sliding window for fitness trend detection (10 gens).

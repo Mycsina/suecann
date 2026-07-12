@@ -8,6 +8,11 @@ pub struct PopulationConfig {
     pub generations: usize,
     pub elitism: usize,
     pub pareto_complexity_prob: f64,
+    /// Diagnostic-only bootstrap: probability of seeding each direct
+    /// input/bias → output connection in the initial population. 0.0 preserves
+    /// canonical PFS-NEAT zero-connection initialization.
+    #[serde(default)]
+    pub initial_direct_conn_prob: f64,
     /// Output-node activation used to seed the population ("identity" | "not" |
     /// "threshold"). THRESHOLD outputs can fire consistently across the weight
     /// sweep → knob ≈ +1 is reachable; IDENTITY + symmetric sweep biases knobs
@@ -80,6 +85,9 @@ fn default_phase0_dataset() -> String {
 fn default_pfs_sample_size() -> usize {
     100
 }
+fn default_phase0_max_states_per_split() -> usize {
+    0
+}
 fn default_class_balance_target() -> usize {
     30000
 }
@@ -88,6 +96,18 @@ fn default_soft_balance_min_ratio() -> f64 {
 }
 fn default_use_class_weighting() -> bool {
     true
+}
+fn default_phase0_regret_weight() -> f64 {
+    0.35
+}
+fn default_phase0_regret_scale() -> f64 {
+    8.0
+}
+fn default_phase0_margin() -> f64 {
+    0.05
+}
+fn default_phase0_objective() -> String {
+    "card_regret".to_string()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -105,6 +125,10 @@ pub struct CurriculumConfig {
     /// while cutting validation cost by 10×.
     #[serde(default = "default_pfs_sample_size")]
     pub pfs_sample_size: usize,
+    /// Optional Phase-0 diagnostic limiter. 0 means use the full dataset;
+    /// otherwise cap Lead and Follow splits independently before holdout.
+    #[serde(default = "default_phase0_max_states_per_split")]
+    pub phase0_max_states_per_split: usize,
     /// Target total states for class-balanced dataset generation.
     /// Reduced from 100K — capacity-limited WANNs cannot absorb datasets
     /// that large, and quality filtering matters more than volume.
@@ -120,6 +144,22 @@ pub struct CurriculumConfig {
     /// perfect balance from the generator.
     #[serde(default = "default_use_class_weighting")]
     pub use_class_weighting: bool,
+    /// Blend EV-regret reward into Phase-0 card-match fitness. 0.0 is pure
+    /// card-match; 1.0 is pure clipped regret score.
+    #[serde(default = "default_phase0_regret_weight")]
+    pub phase0_regret_weight: f64,
+    /// Regret in teacher EV points that maps to zero regret-score.
+    #[serde(default = "default_phase0_regret_scale")]
+    pub phase0_regret_scale: f64,
+    /// Required utility gap between teacher-best legal cards and worse legal
+    /// cards when phase0_objective = "decision_margin".
+    #[serde(default = "default_phase0_margin")]
+    pub phase0_margin: f64,
+    /// "card_regret" uses teacher best-card masks plus clipped EV regret.
+    /// "knob_distill" trains WANN outputs toward dataset target_knobs.npy.
+    /// "decision_margin" trains φ-utility margins over legal cards directly.
+    #[serde(default = "default_phase0_objective")]
+    pub phase0_objective: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

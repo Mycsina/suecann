@@ -57,10 +57,18 @@ pub enum BeliefFeature {
     PointsSecured = 32,
     KnownVoidSuitsCount = 33,
     DepletedSuitsCount = 34,
+    PartnerWinningCanSteal = 35,
+    OpponentWinningCanWin = 36,
+    OpponentWinningHighValue = 37,
+    CheapWinAvailable = 38,
+    ExpensiveWinCost = 39,
+    TrumpWinAvailable = 40,
+    LeadPointProtection = 41,
+    LeadBossOrTrumpOpening = 42,
 }
 
-// Sueca feature names (indexed by belief-state dimension, 0..35).
-pub const FEATURE_NAMES: [&str; 35] = [
+// Sueca feature names (indexed by belief-state dimension, 0..43).
+pub const FEATURE_NAMES: [&str; 43] = [
     "Has_Led_Suit",
     "Has_Trump",
     "Led_Suit_Count",
@@ -96,6 +104,14 @@ pub const FEATURE_NAMES: [&str; 35] = [
     "Points_Secured_Us",
     "Known_Void_Suits_Count",
     "Depleted_Suits_Count",
+    "Partner_Winning_Can_Steal",
+    "Opponent_Winning_Can_Win",
+    "Opponent_Winning_High_Value",
+    "Cheap_Win_Available",
+    "Expensive_Win_Cost",
+    "Trump_Win_Available",
+    "Lead_Point_Protection",
+    "Lead_Boss_Or_Trump_Opening",
 ];
 
 // φ-utility knob names (indexed by output neuron, 0..OUTPUT_COUNT).

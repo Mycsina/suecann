@@ -8,6 +8,7 @@ error at load; it is preserved for analyzing old/legacy datasets only. A v2-awar
 analyzer would report the `best_cards` mask-size distribution and the lead/follow
 split rather than per-intent class balance.
 """
+
 import argparse
 import sys
 from pathlib import Path
@@ -25,22 +26,61 @@ EXPECTED_FEATURES = 35
 
 # Current 35-feature belief layout (see CLAUDE.md / README belief table).
 FEATURE_NAMES = [
-    "Has_Led_Suit", "Has_Trump", "Led_Suit_Count", "Trump_Count",
-    "Hand_Point_Density", "Am_I_Leading", "Am_I_Last_To_Play",
-    "Is_Partner_Winning", "Trick_Point_Value", "Has_Trick_Been_Cut",
-    "Partner_Void_Led", "Partner_Void_Trump", "Any_Opp_Void_Led",
-    "Any_Opp_Void_Trump", "Led_Suit_Ace_Played", "Led_Suit_7_Played",
-    "Trump_Ace_Played", "Holds_Boss_Led", "Holds_Boss_Trump",
-    "Can_Beat_Winner", "Min_Winning_Cost", "Min_Sacrifice_Cost",
-    "Game_Pts_Remaining", "Trick_Number", "Trumps_Remaining", "Score_Delta",
-    "My_Void_Count", "Longest_Side_Suit", "Shortest_Side_Suit",
-    "Side0_Depletion", "Side1_Depletion", "Side2_Depletion",
-    "Points_Secured_Us", "Known_Void_Suits_Count", "Depleted_Suits_Count",
+    "Has_Led_Suit",
+    "Has_Trump",
+    "Led_Suit_Count",
+    "Trump_Count",
+    "Hand_Point_Density",
+    "Am_I_Leading",
+    "Am_I_Last_To_Play",
+    "Is_Partner_Winning",
+    "Trick_Point_Value",
+    "Has_Trick_Been_Cut",
+    "Partner_Void_Led",
+    "Partner_Void_Trump",
+    "Any_Opp_Void_Led",
+    "Any_Opp_Void_Trump",
+    "Led_Suit_Ace_Played",
+    "Led_Suit_7_Played",
+    "Trump_Ace_Played",
+    "Holds_Boss_Led",
+    "Holds_Boss_Trump",
+    "Can_Beat_Winner",
+    "Min_Winning_Cost",
+    "Min_Sacrifice_Cost",
+    "Game_Pts_Remaining",
+    "Trick_Number",
+    "Trumps_Remaining",
+    "Score_Delta",
+    "My_Void_Count",
+    "Longest_Side_Suit",
+    "Shortest_Side_Suit",
+    "Side0_Depletion",
+    "Side1_Depletion",
+    "Side2_Depletion",
+    "Points_Secured_Us",
+    "Known_Void_Suits_Count",
+    "Depleted_Suits_Count",
 ]
 
 # Boolean (0/1) feature indices in the 35-feature layout.
 BINARY_FEATURES = {
-    0, 1, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+    0,
+    1,
+    5,
+    6,
+    7,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
 }
 
 # 3-intent legal mask: all three intents always resolve to a legal card -> 0b111.
@@ -66,12 +106,18 @@ def analyze(ds: dict, name: str) -> dict:
 
     # --- Feature count validation ---
     if n_features != EXPECTED_FEATURES:
-        print(f"  ⚠ WARNING: Dataset has {n_features} features, expected {EXPECTED_FEATURES}.")
+        print(
+            f"  ⚠ WARNING: Dataset has {n_features} features, expected {EXPECTED_FEATURES}."
+        )
         if n_features < EXPECTED_FEATURES:
-            print(f"    Missing {EXPECTED_FEATURES - n_features} features. Analysis will use available features only.")
+            print(
+                f"    Missing {EXPECTED_FEATURES - n_features} features. Analysis will use available features only."
+            )
             print(f"    Missing features: {FEATURE_NAMES[n_features:]}")
         else:
-            print(f"    Extra {n_features - EXPECTED_FEATURES} features beyond expected.")
+            print(
+                f"    Extra {n_features - EXPECTED_FEATURES} features beyond expected."
+            )
 
     # --- Basic counts ---
     report["n_states"] = n_states
@@ -91,9 +137,7 @@ def analyze(ds: dict, name: str) -> dict:
 
     # --- Mask analysis ---
     unique_masks, mask_counts = np.unique(masks, return_counts=True)
-    report["mask_values"] = {
-        int(k): int(v) for k, v in zip(unique_masks, mask_counts)
-    }
+    report["mask_values"] = {int(k): int(v) for k, v in zip(unique_masks, mask_counts)}
     report["all_masks_full"] = bool(np.all(masks == FULL_MASK))
 
     # --- Data quality ---
@@ -101,9 +145,7 @@ def analyze(ds: dict, name: str) -> dict:
     report["has_inf"] = bool(np.any(np.isinf(states)))
     report["min_vals"] = states.min(axis=0).tolist()
     report["max_vals"] = states.max(axis=0).tolist()
-    report["features_outside_01"] = int(
-        np.sum((states < 0) | (states > 1))
-    )
+    report["features_outside_01"] = int(np.sum((states < 0) | (states > 1)))
 
     # Check binary features are exactly 0 or 1
     binary_violations = 0
@@ -132,9 +174,7 @@ def analyze(ds: dict, name: str) -> dict:
     # --- Feature variance (information content) ---
     report["feature_var"] = states.var(axis=0).tolist()
     dead_features = [
-        FEATURE_NAMES[i]
-        for i in range(n_features)
-        if states[:, i].var() == 0
+        FEATURE_NAMES[i] for i in range(n_features) if states[:, i].var() == 0
     ]
     report["dead_features"] = dead_features
 
@@ -142,43 +182,43 @@ def analyze(ds: dict, name: str) -> dict:
 
 
 def print_report(report: dict, name: str):
-    print(f"\n{'='*70}")
+    print(f"\n{'=' * 70}")
     print(f"  Dataset: {name}")
-    print(f"{'='*70}")
+    print(f"{'=' * 70}")
     print(f"  States:     {report['n_states']:,}")
     print(f"  Features:   {report['n_features']}")
 
-    print(f"\n  Intent Distribution:")
+    print("\n  Intent Distribution:")
     for intent in sorted(report["intent_dist"]):
         count = report["intent_dist"][intent]
         pct = report["intent_pct"][intent]
         bar = "█" * int(pct / 2)
         print(f"    {INTENT_NAMES[intent]:<16} {count:>8,}  ({pct:5.1f}%)  {bar}")
 
-    print(f"\n  Mask Values:")
+    print("\n  Mask Values:")
     for mask_val, count in sorted(report["mask_values"].items()):
         print(f"    0x{mask_val:02X} ({mask_val:>3})  {count:>8,}")
     if report["all_masks_full"]:
-        print(f"    (all masks 0b111 — every intent resolves to a legal card, expected)")
+        print("    (all masks 0b111 — every intent resolves to a legal card, expected)")
 
-    print(f"\n  Data Quality:")
+    print("\n  Data Quality:")
     print(f"    NaN values:         {report['has_nan']}")
     print(f"    Inf values:         {report['has_inf']}")
     print(f"    Values ∉ [0,1]:     {report['features_outside_01']}")
     print(f"    Binary violations:  {report['binary_feature_violations']}")
     print(f"    Dead features:      {report['dead_features'] or 'none'}")
-    print(f"    Duplicates:         {report['n_duplicates']:,} ({report['duplicate_pct']}%)")
+    print(
+        f"    Duplicates:         {report['n_duplicates']:,} ({report['duplicate_pct']}%)"
+    )
 
     # Highlight key features
-    print(f"\n  Feature Variance (top 10 most informative):")
-    vars_with_idx = sorted(
-        enumerate(report["feature_var"]), key=lambda x: -x[1]
-    )[:10]
+    print("\n  Feature Variance (top 10 most informative):")
+    vars_with_idx = sorted(enumerate(report["feature_var"]), key=lambda x: -x[1])[:10]
     for idx, var in vars_with_idx:
         marker = " [BIN]" if idx in BINARY_FEATURES else ""
         print(f"    [{idx:2d}] {FEATURE_NAMES[idx]:<28} var={var:.4f}{marker}")
 
-    print(f"\n  Feature Variance (zero-variance features):")
+    print("\n  Feature Variance (zero-variance features):")
     zero_vars = [
         (i, report["feature_var"][i])
         for i in range(report["n_features"])
@@ -191,11 +231,12 @@ def print_report(report: dict, name: str):
         print("    none")
 
     # Per-intent distinguishing features
-    print(f"\n  Per-Intent Distinguishing Features (z-score deviation from global mean):")
-    global_means = np.array([
-        report["per_intent_means"][i]
-        for i in sorted(report["per_intent_means"])
-    ]).mean(axis=0)
+    print(
+        "\n  Per-Intent Distinguishing Features (z-score deviation from global mean):"
+    )
+    global_means = np.array(
+        [report["per_intent_means"][i] for i in sorted(report["per_intent_means"])]
+    ).mean(axis=0)
 
     for intent in sorted(report["per_intent_means"]):
         means = np.array(report["per_intent_means"][intent])
@@ -226,8 +267,12 @@ def plot_analysis(ds: dict, report: dict, name: str, out_dir: str):
     ax = axes[0, 0]
     counts = [report["intent_dist"].get(i, 0) for i in range(len(INTENT_NAMES))]
     wedges, texts, autotexts = ax.pie(
-        counts, labels=None, colors=colors, autopct="%1.1f%%",
-        startangle=90, pctdistance=0.6,
+        counts,
+        labels=None,
+        colors=colors,
+        autopct="%1.1f%%",
+        startangle=90,
+        pctdistance=0.6,
     )
     ax.set_title("Intent Distribution")
 
@@ -236,9 +281,12 @@ def plot_analysis(ds: dict, report: dict, name: str, out_dir: str):
     bars = ax.bar(intent_labels, counts, color=colors, edgecolor="white")
     for bar, count in zip(bars, counts):
         ax.text(
-            bar.get_x() + bar.get_width() / 2, bar.get_height() + max(counts) * 0.01,
-            f"{count:,}\n({100*count/report['n_states']:.1f}%)",
-            ha="center", va="bottom", fontsize=9,
+            bar.get_x() + bar.get_width() / 2,
+            bar.get_height() + max(counts) * 0.01,
+            f"{count:,}\n({100 * count / report['n_states']:.1f}%)",
+            ha="center",
+            va="bottom",
+            fontsize=9,
         )
     ax.set_title("Intent Counts")
     ax.set_ylabel("States")
@@ -251,22 +299,28 @@ def plot_analysis(ds: dict, report: dict, name: str, out_dir: str):
         "#95a5a6" if v == 0 else ("#34495e" if i in BINARY_FEATURES else "#3498db")
         for i, v in enumerate(vars_arr)
     ]
-    ax.barh(range(n_features), vars_arr, color=bar_colors, edgecolor="white", height=0.7)
+    ax.barh(
+        range(n_features), vars_arr, color=bar_colors, edgecolor="white", height=0.7
+    )
     ax.set_yticks(range(n_features))
-    ax.set_yticklabels([f"[{i}] {FEATURE_NAMES[i]}" for i in range(n_features)], fontsize=6)
+    ax.set_yticklabels(
+        [f"[{i}] {FEATURE_NAMES[i]}" for i in range(n_features)], fontsize=6
+    )
     ax.set_xlabel("Variance")
     ax.set_title("Feature Variance")
     ax.invert_yaxis()
 
     # 4. Per-intent feature heatmap (deviation from global mean)
     ax = axes[1, 0]
-    global_means = np.array([
-        report["per_intent_means"][i] for i in range(len(INTENT_NAMES))
-    ]).mean(axis=0)
-    heatmap_data = np.array([
-        np.array(report["per_intent_means"][i]) - global_means
-        for i in range(len(INTENT_NAMES))
-    ])
+    global_means = np.array(
+        [report["per_intent_means"][i] for i in range(len(INTENT_NAMES))]
+    ).mean(axis=0)
+    heatmap_data = np.array(
+        [
+            np.array(report["per_intent_means"][i]) - global_means
+            for i in range(len(INTENT_NAMES))
+        ]
+    )
     vmax = max(abs(heatmap_data.min()), abs(heatmap_data.max()))
     im = ax.imshow(heatmap_data, cmap="RdBu_r", aspect="auto", vmin=-vmax, vmax=vmax)
     ax.set_yticks(range(len(INTENT_NAMES)))
@@ -285,7 +339,9 @@ def plot_analysis(ds: dict, report: dict, name: str, out_dir: str):
     im = ax.imshow(corr, cmap="RdBu_r", vmin=-1, vmax=1, aspect="auto")
     ax.set_xticks(range(12))
     ax.set_yticks(range(12))
-    ax.set_xticklabels([FEATURE_NAMES[i][:12] for i in top_features], fontsize=5, rotation=45)
+    ax.set_xticklabels(
+        [FEATURE_NAMES[i][:12] for i in top_features], fontsize=5, rotation=45
+    )
     ax.set_yticklabels([FEATURE_NAMES[i][:12] for i in top_features], fontsize=5)
     ax.set_title("Feature Correlations (top 12 by variance)")
     plt.colorbar(im, ax=ax, shrink=0.8)
@@ -294,11 +350,18 @@ def plot_analysis(ds: dict, report: dict, name: str, out_dir: str):
     ax = axes[1, 2]
     mask_vals = list(report["mask_values"].keys())
     mask_counts = list(report["mask_values"].values())
-    ax.bar([f"0x{m:02X}" for m in mask_vals], mask_counts, color="#9b59b6", edgecolor="white")
+    ax.bar(
+        [f"0x{m:02X}" for m in mask_vals],
+        mask_counts,
+        color="#9b59b6",
+        edgecolor="white",
+    )
     ax.set_title("Legal Mask Distribution")
     ax.set_ylabel("Count")
     for i, count in enumerate(mask_counts):
-        ax.text(i, count + max(mask_counts) * 0.01, f"{count:,}", ha="center", fontsize=9)
+        ax.text(
+            i, count + max(mask_counts) * 0.01, f"{count:,}", ha="center", fontsize=9
+        )
 
     plt.tight_layout()
     out_path = Path(out_dir) / f"dataset_analysis_{Path(name).stem}.png"
@@ -308,7 +371,9 @@ def plot_analysis(ds: dict, report: dict, name: str, out_dir: str):
 
     # 7. Second figure: per-intent feature distribution for key features
     fig2, axes2 = plt.subplots(2, 4, figsize=(20, 10))
-    fig2.suptitle(f"Per-Intent Feature Distributions: {name}", fontsize=14, fontweight="bold")
+    fig2.suptitle(
+        f"Per-Intent Feature Distributions: {name}", fontsize=14, fontweight="bold"
+    )
 
     key_features = [2, 3, 4, 20, 21, 26, 27, 8]  # Non-binary features of interest
     for ax, feat_idx in zip(axes2.flat, key_features):
@@ -316,8 +381,12 @@ def plot_analysis(ds: dict, report: dict, name: str, out_dir: str):
             mask_i = intent_hard == intent
             if mask_i.sum() > 0:
                 ax.hist(
-                    states[mask_i, feat_idx], bins=30, alpha=0.5,
-                    color=colors[intent], label=INTENT_NAMES[intent], density=True,
+                    states[mask_i, feat_idx],
+                    bins=30,
+                    alpha=0.5,
+                    color=colors[intent],
+                    label=INTENT_NAMES[intent],
+                    density=True,
                 )
         ax.set_title(f"[{feat_idx}] {FEATURE_NAMES[feat_idx]}")
         ax.legend(fontsize=6, loc="upper right")
@@ -333,7 +402,9 @@ def main():
     parser = argparse.ArgumentParser(description="Analyze expert dataset")
     parser.add_argument("npz_path", type=str, help="Path to .npz dataset file")
     parser.add_argument(
-        "--out-dir", type=str, default=".",
+        "--out-dir",
+        type=str,
+        default=".",
         help="Output directory for plots (default: current directory)",
     )
     args = parser.parse_args()

@@ -128,7 +128,10 @@ pub fn evaluate_phase0(
     genomes: &[crate::wann_network::RustWannNetwork],
     dataset: &ExpertDataset,
     sweep_weights: &[f64],
-    _use_class_weighting: bool,
+    regret_weight: f64,
+    regret_scale: f64,
+    margin: f64,
+    objective: &str,
 ) -> Vec<f64> {
     let n_states = dataset.num_states;
     if n_states == 0 {
@@ -147,14 +150,12 @@ pub fn evaluate_phase0(
         })
         .collect();
     let ctxs: Vec<_> = (0..n_states).map(|i| dataset.ctx(i)).collect();
-    let best_cards = &dataset.best_cards;
-
     genomes
         .into_par_iter()
         .map(|candidate| {
             let n_weights = sweep_weights.len();
             let mut scratchpad = vec![0.0f64; candidate.num_nodes * n_weights];
-            let mut correct = 0.0f64;
+            let mut total_score = 0.0f64;
 
             for (idx, inputs) in states.iter().enumerate() {
                 candidate.forward_batched(inputs, sweep_weights, &mut scratchpad);
@@ -170,14 +171,34 @@ pub fn evaluate_phase0(
                 }
 
                 let knobs = outputs_to_knobs(&mean_outputs);
-                let card = resolve_card_phi_utility_ctx(&knobs, &ctxs[idx]);
-
-                if (best_cards[idx] >> card) & 1 == 1 {
-                    correct += 1.0;
+                if objective == "knob_distill" {
+                    let target = dataset
+                        .target_knobs_at(idx)
+                        .expect("phase0_objective=knob_distill requires target_knobs.npy");
+                    let mse = knobs
+                        .iter()
+                        .zip(target.iter())
+                        .map(|(a, b)| {
+                            let d = *a - *b as f64;
+                            d * d
+                        })
+                        .sum::<f64>() / OUTPUT_COUNT as f64;
+                    total_score += 1.0 - (mse / 4.0).clamp(0.0, 1.0);
+                } else if objective == "decision_margin" {
+                    total_score += dataset.phase0_decision_margin_score(
+                        idx,
+                        &knobs,
+                        &ctxs[idx],
+                        regret_scale,
+                        margin,
+                    );
+                } else {
+                    let card = resolve_card_phi_utility_ctx(&knobs, &ctxs[idx]);
+                    total_score += dataset.phase0_score(idx, card, regret_weight, regret_scale);
                 }
             }
 
-            correct / (n_states as f64)
+            total_score / (n_states as f64)
         })
         .collect()
 }
@@ -604,7 +625,7 @@ fn run_phase1_generation_joint(
 }
 
 
-fn split_dataset(dataset: &ExpertDataset, holdout_frac: f64)
+fn split_dataset(dataset: &ExpertDataset, holdout_frac: f64, max_states_per_split: usize)
     -> (ExpertDataset, ExpertDataset, ExpertDataset, ExpertDataset)
 {
     // Split by lead/follow (AmILeading flag), then per-split random holdout.
@@ -618,6 +639,10 @@ fn split_dataset(dataset: &ExpertDataset, holdout_frac: f64)
     for idx in 0..dataset.num_states {
         let is_lead = (dataset.states[idx * INPUT_COUNT + lead] - 1.0).abs() < 1e-9;
         if is_lead { lead_idxs.push(idx); } else { follow_idxs.push(idx); }
+    }
+    if max_states_per_split > 0 {
+        lead_idxs.truncate(max_states_per_split);
+        follow_idxs.truncate(max_states_per_split);
     }
 
     // Deterministic split: first `n_val` indices → validation, rest → train.
@@ -647,6 +672,9 @@ fn split_dataset(dataset: &ExpertDataset, holdout_frac: f64)
 struct AccDataset {
     states: Vec<f64>,
     best_cards: Vec<u64>,
+    card_evs: Vec<f32>,
+    card_stderr: Vec<f32>,
+    target_knobs: Option<Vec<f32>>,
     ctx_trump: Vec<u8>,
     ctx_hand: Vec<u64>,
     ctx_trick: Vec<u8>,
@@ -654,13 +682,21 @@ struct AccDataset {
 }
 impl AccDataset {
     fn new() -> Self {
-        Self { states: Vec::new(), best_cards: Vec::new(), ctx_trump: Vec::new(),
+        Self { states: Vec::new(), best_cards: Vec::new(), card_evs: Vec::new(), card_stderr: Vec::new(), target_knobs: None, ctx_trump: Vec::new(),
                ctx_hand: Vec::new(), ctx_trick: Vec::new(), ctx_trick_len: Vec::new() }
     }
     fn push_from(&mut self, src: &ExpertDataset, i: usize) {
         let off = i * INPUT_COUNT;
         self.states.extend_from_slice(&src.states[off..off + INPUT_COUNT]);
         self.best_cards.push(src.best_cards[i]);
+        let ev_off = i * 40;
+        self.card_evs.extend_from_slice(&src.card_evs[ev_off..ev_off + 40]);
+        self.card_stderr.extend_from_slice(&src.card_stderr[ev_off..ev_off + 40]);
+        if let Some(ref src_knobs) = src.target_knobs {
+            let dst = self.target_knobs.get_or_insert_with(Vec::new);
+            let knob_off = i * OUTPUT_COUNT;
+            dst.extend_from_slice(&src_knobs[knob_off..knob_off + OUTPUT_COUNT]);
+        }
         self.ctx_trump.push(src.ctx_trump[i]);
         self.ctx_hand.push(src.ctx_hand[i]);
         let base = i * 4;
@@ -673,6 +709,9 @@ impl AccDataset {
             states: self.states,
             num_states,
             best_cards: self.best_cards,
+            card_evs: self.card_evs,
+            card_stderr: self.card_stderr,
+            target_knobs: self.target_knobs,
             ctx_trump: self.ctx_trump,
             ctx_hand: self.ctx_hand,
             ctx_trick: self.ctx_trick,
@@ -839,7 +878,11 @@ pub fn train(config: Config, resume: bool) -> Result<(), Box<dyn std::error::Err
 
     // Load dataset for Phase 0
     let dataset = load_expert_dataset(&config.curriculum.phase0_dataset)?;
-    let (lead_dataset, lead_val_dataset, follow_dataset, follow_val_dataset) = split_dataset(&dataset, 0.10);
+    let (lead_dataset, lead_val_dataset, follow_dataset, follow_val_dataset) = split_dataset(
+        &dataset,
+        0.10,
+        config.curriculum.phase0_max_states_per_split,
+    );
     println!(
         "  >>> Split dataset: {} Lead ({} train / {} val), {} Follow ({} train / {} val).",
         lead_dataset.num_states + lead_val_dataset.num_states,
@@ -1030,18 +1073,22 @@ pub fn train(config: Config, resume: bool) -> Result<(), Box<dyn std::error::Err
         let mut lead_val_acc = 0.0f64;
         let mut follow_val_acc = 0.0f64;
         let (lead_fitnesses, follow_fitnesses, lead_behaviors, follow_behaviors) = if current_phase == 0 {
-            let lead_accs = evaluate_phase0(&lead_rust_genomes, &lead_dataset, &config.evaluation.sweep_weights, config.curriculum.use_class_weighting);
-            let follow_accs = evaluate_phase0(&follow_rust_genomes, &follow_dataset, &config.evaluation.sweep_weights, config.curriculum.use_class_weighting);
+            let regret_weight = config.curriculum.phase0_regret_weight;
+            let regret_scale = config.curriculum.phase0_regret_scale;
+            let margin = config.curriculum.phase0_margin;
+            let objective = config.curriculum.phase0_objective.as_str();
+            let lead_accs = evaluate_phase0(&lead_rust_genomes, &lead_dataset, &config.evaluation.sweep_weights, regret_weight, regret_scale, margin, objective);
+            let follow_accs = evaluate_phase0(&follow_rust_genomes, &follow_dataset, &config.evaluation.sweep_weights, regret_weight, regret_scale, margin, objective);
             // Validation accuracy on holdout (best genome only)
             lead_val_acc = lead_accs.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
             follow_val_acc = follow_accs.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
             if lead_val_dataset.num_states > 0 {
                 let lead_val_genomes: Vec<crate::wann_network::RustWannNetwork> = vec![lead_pop.genomes[lead_accs.iter().enumerate().fold((0, f64::NEG_INFINITY), |(bi, bv), (i, &v)| if v > bv { (i, v) } else { (bi, bv) }).0].to_rust_wann()];
-                lead_val_acc = evaluate_phase0(&lead_val_genomes, &lead_val_dataset, &config.evaluation.sweep_weights, false)[0];
+                lead_val_acc = evaluate_phase0(&lead_val_genomes, &lead_val_dataset, &config.evaluation.sweep_weights, regret_weight, regret_scale, margin, objective)[0];
             }
             if follow_val_dataset.num_states > 0 {
                 let follow_val_genomes: Vec<crate::wann_network::RustWannNetwork> = vec![follow_pop.genomes[follow_accs.iter().enumerate().fold((0, f64::NEG_INFINITY), |(bi, bv), (i, &v)| if v > bv { (i, v) } else { (bi, bv) }).0].to_rust_wann()];
-                follow_val_acc = evaluate_phase0(&follow_val_genomes, &follow_val_dataset, &config.evaluation.sweep_weights, false)[0];
+                follow_val_acc = evaluate_phase0(&follow_val_genomes, &follow_val_dataset, &config.evaluation.sweep_weights, regret_weight, regret_scale, margin, objective)[0];
             }
             (lead_accs.clone(), follow_accs.clone(), Vec::new(), Vec::new())
         } else {
@@ -1163,8 +1210,8 @@ pub fn train(config: Config, resume: bool) -> Result<(), Box<dyn std::error::Err
         // ── Speciation + Breeding ───────────────────────────────────────
         let t_breed_start = Instant::now();
         if current_phase == 0 {
-            let lead_eval_data = Some((&lead_dataset, config.evaluation.sweep_weights.as_slice()));
-            let follow_eval_data = Some((&follow_dataset, config.evaluation.sweep_weights.as_slice()));
+            let lead_eval_data = Some((&lead_dataset, config.evaluation.sweep_weights.as_slice(), config.curriculum.phase0_regret_weight, config.curriculum.phase0_regret_scale, config.curriculum.phase0_margin, config.curriculum.phase0_objective.as_str()));
+            let follow_eval_data = Some((&follow_dataset, config.evaluation.sweep_weights.as_slice(), config.curriculum.phase0_regret_weight, config.curriculum.phase0_regret_scale, config.curriculum.phase0_margin, config.curriculum.phase0_objective.as_str()));
 
             lead_pop.speciate_and_evolve(
                 current_phase,
@@ -1409,6 +1456,8 @@ mod tests {
         let mut hand_v = Vec::new();
         let mut trick_v = Vec::new();
         let mut trick_len_v = Vec::new();
+        let mut card_evs = Vec::new();
+        let mut card_stderr = Vec::new();
         for _ in 0..n {
             // Random hand of 4..=8 cards.
             let mut deck: Vec<u8> = (0..40).collect();
@@ -1419,7 +1468,12 @@ mod tests {
             let trump = rng.gen_range(0..4) as u8;
             let ctx = PhiCtx { trump, hand, trick_cards: [40; 4], trick_len: 0 };
             states.extend(std::iter::repeat_n(0.0f64, INPUT_COUNT));
-            bc.push(best_cards_fn(&ctx));
+            let best = best_cards_fn(&ctx);
+            bc.push(best);
+            for c in 0..40 {
+                card_evs.push(if (best >> c) & 1 == 1 { 1.0 } else { 0.0 });
+                card_stderr.push(0.0);
+            }
             trump_v.push(trump);
             hand_v.push(hand);
             trick_v.extend_from_slice(&[40u8, 40, 40, 40]);
@@ -1429,6 +1483,9 @@ mod tests {
             states,
             num_states: n,
             best_cards: bc,
+            card_evs,
+            card_stderr,
+            target_knobs: None,
             ctx_trump: trump_v,
             ctx_hand: hand_v,
             ctx_trick: trick_v,
@@ -1446,7 +1503,7 @@ mod tests {
         let dataset = synthetic_dataset(40, |ctx| ctx.legal());
         let nets = vec![Genome::initial().to_rust_wann()];
         for sweep in [&[1.0f64][..], &[-2.0, -1.0, -0.5, 0.5, 1.0, 2.0][..]] {
-            let fit = evaluate_phase0(&nets, &dataset, sweep, false);
+            let fit = evaluate_phase0(&nets, &dataset, sweep, 0.0, 8.0, 0.05, "card_regret");
             assert_eq!(fit.len(), 1);
             assert!(
                 (fit[0] - 1.0).abs() < 1e-9,
@@ -1466,7 +1523,7 @@ mod tests {
         // (which always plays legal) can never match → fitness 0.0.
         let dataset = synthetic_dataset(20, |_| 1u64 << 39);
         let nets = vec![Genome::initial().to_rust_wann()];
-        let fit = evaluate_phase0(&nets, &dataset, &[1.0], false);
+        let fit = evaluate_phase0(&nets, &dataset, &[1.0], 0.0, 8.0, 0.05, "card_regret");
         assert_eq!(fit.len(), 1);
         assert!(
             (fit[0] - 0.0).abs() < 1e-9,
@@ -1486,9 +1543,60 @@ mod tests {
             1u64 << l.trailing_zeros()
         });
         let nets = vec![Genome::initial().to_rust_wann()];
-        let fit = evaluate_phase0(&nets, &dataset, &[-2.0, -1.0, -0.5, 0.5, 1.0, 2.0], false);
+        let fit = evaluate_phase0(&nets, &dataset, &[-2.0, -1.0, -0.5, 0.5, 1.0, 2.0], 0.0, 8.0, 0.05, "card_regret");
         assert_eq!(fit.len(), 1);
         assert!(fit[0].is_finite(), "fitness not finite");
         assert!((0.0..=1.0).contains(&fit[0]), "fitness {} out of [0,1]", fit[0]);
+    }
+
+    #[test]
+    fn phase0_regret_score_gives_partial_credit_to_near_misses() {
+        let mut card_evs = vec![f32::NAN; 40];
+        card_evs[1] = 10.0;
+        card_evs[2] = 6.0;
+        let dataset = ExpertDataset {
+            states: vec![0.0; INPUT_COUNT],
+            num_states: 1,
+            best_cards: vec![1u64 << 1],
+            card_evs,
+            card_stderr: vec![f32::NAN; 40],
+            target_knobs: None,
+            ctx_trump: vec![0],
+            ctx_hand: vec![(1u64 << 1) | (1u64 << 2)],
+            ctx_trick: vec![40, 40, 40, 40],
+            ctx_trick_len: vec![0],
+        };
+
+        assert_eq!(dataset.phase0_score(0, 1, 0.5, 8.0), 1.0);
+        let miss_score = dataset.phase0_score(0, 2, 0.5, 8.0);
+        assert!((miss_score - 0.25).abs() < 1e-12, "unexpected score {miss_score}");
+    }
+
+    #[test]
+    fn phase0_decision_margin_rewards_correct_utility_separation() {
+        let mut card_evs = vec![f32::NAN; 40];
+        card_evs[0] = 0.0;
+        card_evs[9] = 10.0;
+        let dataset = ExpertDataset {
+            states: vec![0.0; INPUT_COUNT],
+            num_states: 1,
+            best_cards: vec![1u64 << 9],
+            card_evs,
+            card_stderr: vec![f32::NAN; 40],
+            target_knobs: None,
+            ctx_trump: vec![1],
+            ctx_hand: vec![(1u64 << 0) | (1u64 << 9)],
+            ctx_trick: vec![40, 40, 40, 40],
+            ctx_trick_len: vec![0],
+        };
+        let ctx = dataset.ctx(0);
+        let prefer_high_rank = [1.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+        let prefer_low_rank = [-1.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+
+        let good = dataset.phase0_decision_margin_score(0, &prefer_high_rank, &ctx, 8.0, 0.05);
+        let bad = dataset.phase0_decision_margin_score(0, &prefer_low_rank, &ctx, 8.0, 0.05);
+
+        assert!((good - 1.0).abs() < 1e-12, "unexpected good score {good}");
+        assert!(bad < 0.01, "bad separation should be heavily penalized, got {bad}");
     }
 }

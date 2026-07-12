@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
@@ -23,10 +24,13 @@ def discover_runs(checkpoints_dir: str = "checkpoints") -> list[str]:
     path = Path(checkpoints_dir)
     if not path.is_dir():
         return []
-    return sorted([
-        d.name for d in path.iterdir()
-        if d.is_dir() and (d / "training_stats.csv").exists()
-    ])
+    return sorted(
+        [
+            d.name
+            for d in path.iterdir()
+            if d.is_dir() and (d / "training_stats.csv").exists()
+        ]
+    )
 
 
 def detect_format(df: pd.DataFrame) -> str:
@@ -36,26 +40,28 @@ def detect_format(df: pd.DataFrame) -> str:
     return "legacy"
 
 
-def load_run(run_name: str, checkpoints_dir: str = "checkpoints") -> tuple[pd.DataFrame | None, str]:
+def load_run(
+    run_name: str, checkpoints_dir: str = "checkpoints"
+) -> tuple[pd.DataFrame | None, str]:
     csv_path = Path(checkpoints_dir) / run_name / "training_stats.csv"
     if not csv_path.exists():
         return None, "unknown"
 
     # Read the first line of the file to see if it is a header
-    with open(csv_path, 'r') as f:
+    with open(csv_path, "r") as f:
         first_line = f.readline().strip()
-    
+
     if not first_line:
         return None, "unknown"
-        
-    parts = first_line.split(',')
+
+    parts = first_line.split(",")
     has_header = True
     try:
         float(parts[0])
         has_header = False
     except ValueError:
         pass
-        
+
     if has_header:
         df = pd.read_csv(csv_path)
     else:
@@ -63,16 +69,33 @@ def load_run(run_name: str, checkpoints_dir: str = "checkpoints") -> tuple[pd.Da
         n_cols = len(df.columns)
         if n_cols == 11:
             df.columns = [
-                'generation', 'phase', 'lead_best_fitness', 'lead_avg_fitness',
-                'follow_best_fitness', 'follow_avg_fitness', 'lead_n_species',
-                'follow_n_species', 'lead_n_connections_best', 'follow_n_connections_best',
-                'elapsed_sec'
+                "generation",
+                "phase",
+                "lead_best_fitness",
+                "lead_avg_fitness",
+                "follow_best_fitness",
+                "follow_avg_fitness",
+                "lead_n_species",
+                "follow_n_species",
+                "lead_n_connections_best",
+                "follow_n_connections_best",
+                "elapsed_sec",
             ]
         elif n_cols == 13:
             df.columns = [
-                'generation', 'phase', 'lead_best', 'lead_avg', 'follow_best', 'follow_avg',
-                'best_delta_lead', 'best_delta_follow', 'n_species_lead', 'n_species_follow',
-                'n_conns_lead', 'n_conns_follow', 'elapsed_sec'
+                "generation",
+                "phase",
+                "lead_best",
+                "lead_avg",
+                "follow_best",
+                "follow_avg",
+                "best_delta_lead",
+                "best_delta_follow",
+                "n_species_lead",
+                "n_species_follow",
+                "n_conns_lead",
+                "n_conns_follow",
+                "elapsed_sec",
             ]
 
     # Standardize dual format column names
@@ -89,12 +112,22 @@ def load_run(run_name: str, checkpoints_dir: str = "checkpoints") -> tuple[pd.Da
         df["n_conns_follow"] = df["follow_n_connections_best"]
 
     fmt = detect_format(df)
-    
+
     if fmt == "legacy" and "global_best_fitness" not in df.columns:
         df.columns = [
-            'generation', 'phase', 'best_fitness', 'avg_fitness', 'median_fitness',
-            'best_delta', 'median_delta', 'global_best_fitness', 'n_species',
-            'n_connections_best', 'n_hidden_best', 'oracle_tax', 'elapsed_sec'
+            "generation",
+            "phase",
+            "best_fitness",
+            "avg_fitness",
+            "median_fitness",
+            "best_delta",
+            "median_delta",
+            "global_best_fitness",
+            "n_species",
+            "n_connections_best",
+            "n_hidden_best",
+            "oracle_tax",
+            "elapsed_sec",
         ]
 
     # Coerce columns to numeric (excluding run/format if present)
@@ -133,13 +166,22 @@ def plot_comparison(runs: list[str], checkpoints_dir: str = "checkpoints"):
     print(f"Loaded {len(runs_found)} runs: {list(runs_found)}")
 
     # Separate legacy and dual-format runs
-    legacy_runs = [r for r in runs_found if combined[combined["run"] == r]["format"].iloc[0] == "legacy"]
-    dual_runs = [r for r in runs_found if combined[combined["run"] == r]["format"].iloc[0] == "dual"]
+    legacy_runs = [
+        r
+        for r in runs_found
+        if combined[combined["run"] == r]["format"].iloc[0] == "legacy"
+    ]
+    dual_runs = [
+        r
+        for r in runs_found
+        if combined[combined["run"] == r]["format"].iloc[0] == "dual"
+    ]
 
     fig, axes = plt.subplots(2, 2, figsize=(14, 10))
     fig.suptitle(
         "Sueca WANN Training Progress — Cross-Run Comparison",
-        fontweight="bold", fontsize=14,
+        fontweight="bold",
+        fontsize=14,
     )
 
     colors = plt.cm.tab10(np.linspace(0, 1, len(runs_found)))
@@ -152,21 +194,43 @@ def plot_comparison(runs: list[str], checkpoints_dir: str = "checkpoints"):
         fmt = subset["format"].iloc[0]
         if fmt == "dual":
             # Plot both lead and follow
-            ax.plot(subset["generation"], subset["lead_best"],
-                    label=f"{run} lead", color=run_colors[run],
-                    linewidth=1.0, alpha=0.8, linestyle="-")
-            ax.plot(subset["generation"], subset["follow_best"],
-                    label=f"{run} follow", color=run_colors[run],
-                    linewidth=1.0, alpha=0.8, linestyle="--")
+            ax.plot(
+                subset["generation"],
+                subset["lead_best"],
+                label=f"{run} lead",
+                color=run_colors[run],
+                linewidth=1.0,
+                alpha=0.8,
+                linestyle="-",
+            )
+            ax.plot(
+                subset["generation"],
+                subset["follow_best"],
+                label=f"{run} follow",
+                color=run_colors[run],
+                linewidth=1.0,
+                alpha=0.8,
+                linestyle="--",
+            )
         else:
-            ax.plot(subset["generation"], subset["best_fitness"],
-                    label=run, color=run_colors[run],
-                    linewidth=1.0, alpha=0.8)
+            ax.plot(
+                subset["generation"],
+                subset["best_fitness"],
+                label=run,
+                color=run_colors[run],
+                linewidth=1.0,
+                alpha=0.8,
+            )
         # Mark phase transition
         phase1_start = subset[subset["phase"] == 1]["generation"].min()
         if pd.notna(phase1_start) and phase1_start > 0:
-            ax.axvline(x=phase1_start, color=run_colors[run],
-                       linestyle="--", alpha=0.3, linewidth=0.8)
+            ax.axvline(
+                x=phase1_start,
+                color=run_colors[run],
+                linestyle="--",
+                alpha=0.3,
+                linewidth=0.8,
+            )
     ax.set_xlabel("Generation")
     ax.set_ylabel("Best Fitness")
     ax.set_title("Best Fitness (Accuracy → Delta Game Points)")
@@ -178,16 +242,33 @@ def plot_comparison(runs: list[str], checkpoints_dir: str = "checkpoints"):
         subset = combined[(combined["run"] == run) & (combined["phase"] == 1)]
         fmt = combined[combined["run"] == run]["format"].iloc[0]
         if fmt == "dual":
-            ax.plot(subset["generation"], subset["best_delta_lead"],
-                    label=f"{run} lead δ", color=run_colors[run],
-                    linewidth=1.0, alpha=0.8, linestyle="-")
-            ax.plot(subset["generation"], subset["best_delta_follow"],
-                    label=f"{run} follow δ", color=run_colors[run],
-                    linewidth=1.0, alpha=0.8, linestyle="--")
+            ax.plot(
+                subset["generation"],
+                subset["best_delta_lead"],
+                label=f"{run} lead δ",
+                color=run_colors[run],
+                linewidth=1.0,
+                alpha=0.8,
+                linestyle="-",
+            )
+            ax.plot(
+                subset["generation"],
+                subset["best_delta_follow"],
+                label=f"{run} follow δ",
+                color=run_colors[run],
+                linewidth=1.0,
+                alpha=0.8,
+                linestyle="--",
+            )
         else:
-            ax.plot(subset["generation"], subset["best_delta"],
-                    label=f"{run} δ", color=run_colors[run],
-                    linewidth=1.0, alpha=0.8)
+            ax.plot(
+                subset["generation"],
+                subset["best_delta"],
+                label=f"{run} δ",
+                color=run_colors[run],
+                linewidth=1.0,
+                alpha=0.8,
+            )
     ax.axhline(y=0, color="green", linestyle="-", linewidth=1.0, alpha=0.5)
     ax.set_xlabel("Generation")
     ax.set_ylabel("Best Delta (game pts)")
@@ -200,16 +281,33 @@ def plot_comparison(runs: list[str], checkpoints_dir: str = "checkpoints"):
         subset = combined[combined["run"] == run]
         fmt = subset["format"].iloc[0]
         if fmt == "dual":
-            ax.plot(subset["generation"], subset["n_species_lead"],
-                    label=f"{run} lead spp", color=run_colors[run],
-                    linewidth=1.0, alpha=0.6, linestyle="-")
-            ax.plot(subset["generation"], subset["n_species_follow"],
-                    label=f"{run} follow spp", color=run_colors[run],
-                    linewidth=1.0, alpha=0.6, linestyle="--")
+            ax.plot(
+                subset["generation"],
+                subset["n_species_lead"],
+                label=f"{run} lead spp",
+                color=run_colors[run],
+                linewidth=1.0,
+                alpha=0.6,
+                linestyle="-",
+            )
+            ax.plot(
+                subset["generation"],
+                subset["n_species_follow"],
+                label=f"{run} follow spp",
+                color=run_colors[run],
+                linewidth=1.0,
+                alpha=0.6,
+                linestyle="--",
+            )
         else:
-            ax.plot(subset["generation"], subset["n_species"],
-                    label=run, color=run_colors[run],
-                    linewidth=1.0, alpha=0.8)
+            ax.plot(
+                subset["generation"],
+                subset["n_species"],
+                label=run,
+                color=run_colors[run],
+                linewidth=1.0,
+                alpha=0.8,
+            )
     ax.set_xlabel("Generation")
     ax.set_ylabel("Number of Species")
     ax.set_title("Species Diversity")
@@ -221,20 +319,44 @@ def plot_comparison(runs: list[str], checkpoints_dir: str = "checkpoints"):
         subset = combined[combined["run"] == run]
         fmt = subset["format"].iloc[0]
         if fmt == "dual":
-            ax.plot(subset["generation"], subset["n_conns_lead"],
-                    label=f"{run} lead conns", color=run_colors[run],
-                    linewidth=1.0, alpha=0.6, linestyle="-")
-            ax.plot(subset["generation"], subset["n_conns_follow"],
-                    label=f"{run} follow conns", color=run_colors[run],
-                    linewidth=1.0, alpha=0.6, linestyle="--")
+            ax.plot(
+                subset["generation"],
+                subset["n_conns_lead"],
+                label=f"{run} lead conns",
+                color=run_colors[run],
+                linewidth=1.0,
+                alpha=0.6,
+                linestyle="-",
+            )
+            ax.plot(
+                subset["generation"],
+                subset["n_conns_follow"],
+                label=f"{run} follow conns",
+                color=run_colors[run],
+                linewidth=1.0,
+                alpha=0.6,
+                linestyle="--",
+            )
         else:
-            ax.plot(subset["generation"], subset["n_connections_best"],
-                    label=f"{run} conns", color=run_colors[run],
-                    linewidth=1.0, alpha=0.6, linestyle="-")
+            ax.plot(
+                subset["generation"],
+                subset["n_connections_best"],
+                label=f"{run} conns",
+                color=run_colors[run],
+                linewidth=1.0,
+                alpha=0.6,
+                linestyle="-",
+            )
             if "n_hidden_best" in subset.columns:
-                ax.plot(subset["generation"], subset["n_hidden_best"],
-                        label=f"{run} hidden", color=run_colors[run],
-                        linewidth=1.0, alpha=0.6, linestyle=":")
+                ax.plot(
+                    subset["generation"],
+                    subset["n_hidden_best"],
+                    label=f"{run} hidden",
+                    color=run_colors[run],
+                    linewidth=1.0,
+                    alpha=0.6,
+                    linestyle=":",
+                )
     ax.set_xlabel("Generation")
     ax.set_ylabel("Count")
     ax.set_title("Network Complexity (solid=connections, dotted=hidden)")
@@ -249,10 +371,12 @@ def plot_comparison(runs: list[str], checkpoints_dir: str = "checkpoints"):
 
 def main():
     parser = argparse.ArgumentParser(description="Compare Sueca WANN training runs")
-    parser.add_argument("--runs", nargs="*", default=None,
-                        help="Specific run folders (default: all)")
-    parser.add_argument("--checkpoints-dir", default="checkpoints",
-                        help="Checkpoints root directory")
+    parser.add_argument(
+        "--runs", nargs="*", default=None, help="Specific run folders (default: all)"
+    )
+    parser.add_argument(
+        "--checkpoints-dir", default="checkpoints", help="Checkpoints root directory"
+    )
     args = parser.parse_args()
 
     runs = args.runs if args.runs else discover_runs(args.checkpoints_dir)

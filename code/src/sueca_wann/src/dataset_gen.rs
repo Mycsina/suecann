@@ -28,7 +28,7 @@ use sueca_solver::simulator::SuecaSimulatorGame;
 /// Bumped whenever the φ feature set or record layout changes. The loader
 /// rejects datasets whose version does not match — stale data must be
 /// regenerated (same discipline as the belief-feature count gate).
-pub const DATASET_VERSION: u32 = 2;
+pub const DATASET_VERSION: u32 = 4;
 
 /// Number of extra states extracted per deal (advance 1-6 random cards between
 /// each, without completing the trick, to preserve the ~25% lead fraction).
@@ -42,6 +42,11 @@ pub struct StateRecord {
     /// Bitmask of teacher-best legal cards (cards within one stderr of the best
     /// rollout EV). The Phase-0 fitness is `1` iff the resolver's card is set.
     pub best_cards: u64,
+    /// Per-card teacher EV and stderr arrays. Illegal cards are NaN. These are
+    /// not used by the current Phase-0 card-match fitness, but enable regret /
+    /// ranking losses and hard-state mining without re-running the teacher.
+    pub card_evs: [f32; 40],
+    pub card_stderr: [f32; 40],
     pub ctx: PhiCtx,
 }
 
@@ -82,6 +87,8 @@ fn default_soft_balance_min_ratio() -> f64 {
 struct DatasetCheckpoint {
     states: Vec<f32>,
     best_cards: Vec<u64>,
+    card_evs: Vec<f32>, // len N*40, NaN for illegal cards
+    card_stderr: Vec<f32>, // len N*40, NaN for illegal cards
     ctx_trump: Vec<u8>,
     ctx_hand: Vec<u64>,
     ctx_trick: Vec<u8>, // len N*4
@@ -209,7 +216,11 @@ fn extract_state(
     // best_cards = legal cards whose EV is within one stderr of the best
     // (statistical ties are multi-label — the resolver gets full credit for any).
     let mut best_cards = 0u64;
+    let mut card_evs = [f32::NAN; 40];
+    let mut card_stderr = [f32::NAN; 40];
     for r in &evs {
+        card_evs[r.card as usize] = r.ev as f32;
+        card_stderr[r.card as usize] = r.std_error as f32;
         if best_ev - r.ev <= best_se {
             best_cards |= 1u64 << r.card;
         }
@@ -223,6 +234,8 @@ fn extract_state(
     out.push(StateRecord {
         belief: belief.to_vec(),
         best_cards,
+        card_evs,
+        card_stderr,
         ctx,
     });
     true
@@ -343,7 +356,7 @@ pub fn generate_dataset(config: &DatasetConfig, resume: bool) {
         if config.use_rollout_teacher { "rollout" } else { "alphabeta" }
     );
 
-    let (mut states, mut best_cards, mut ctx_trump, mut ctx_hand, mut ctx_trick, mut ctx_trick_len, batch_seed, mut batches) =
+    let (mut states, mut best_cards, mut card_evs, mut card_stderr, mut ctx_trump, mut ctx_hand, mut ctx_trick, mut ctx_trick_len, batch_seed, mut batches) =
         if resume {
             match load_checkpoint(&ckpt_path) {
                 Some(ckpt)
@@ -358,6 +371,8 @@ pub fn generate_dataset(config: &DatasetConfig, resume: bool) {
                     (
                         ckpt.states,
                         ckpt.best_cards,
+                        ckpt.card_evs,
+                        ckpt.card_stderr,
                         ckpt.ctx_trump,
                         ckpt.ctx_hand,
                         ckpt.ctx_trick,
@@ -368,11 +383,11 @@ pub fn generate_dataset(config: &DatasetConfig, resume: bool) {
                 }
                 _ => {
                     eprintln!("Checkpoint config mismatch — starting fresh.");
-                    (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), config.seed, 0)
+                    (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), config.seed, 0)
                 }
             }
         } else {
-            (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), config.seed, 0)
+            (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), config.seed, 0)
         };
 
     let batch_deals = 64usize;
@@ -390,7 +405,6 @@ pub fn generate_dataset(config: &DatasetConfig, resume: bool) {
             })
             .collect();
 
-        let mut accepted_here = 0usize;
         for (recs, rej) in collected {
             tot_rejects.accepted += rej.accepted;
             tot_rejects.lead_primary += rej.lead_primary;
@@ -405,16 +419,14 @@ pub fn generate_dataset(config: &DatasetConfig, resume: bool) {
                 }
                 states.extend(r.belief.iter().map(|&v| v as f32));
                 best_cards.push(r.best_cards);
+                card_evs.extend_from_slice(&r.card_evs);
+                card_stderr.extend_from_slice(&r.card_stderr);
                 ctx_trump.push(r.ctx.trump);
                 ctx_hand.push(r.ctx.hand);
                 ctx_trick.extend_from_slice(&r.ctx.trick_cards);
                 ctx_trick_len.push(r.ctx.trick_len);
-                accepted_here += 1;
             }
         }
-        // (accepted_here is the total states stored this batch = primary + extra
-        // extractions; do NOT add it to tot_rejects.accepted, which counts only
-        // primary acceptances so the lead/follow percentages below sum to ~100%.)
         batches += 1;
 
         if batches % CHECKPOINT_INTERVAL == 0 {
@@ -422,6 +434,8 @@ pub fn generate_dataset(config: &DatasetConfig, resume: bool) {
                 &DatasetCheckpoint {
                     states: states.clone(),
                     best_cards: best_cards.clone(),
+                    card_evs: card_evs.clone(),
+                    card_stderr: card_stderr.clone(),
                     ctx_trump: ctx_trump.clone(),
                     ctx_hand: ctx_hand.clone(),
                     ctx_trick: ctx_trick.clone(),
@@ -457,6 +471,8 @@ pub fn generate_dataset(config: &DatasetConfig, resume: bool) {
     save_npz(
         &states,
         &best_cards,
+        &card_evs,
+        &card_stderr,
         &ctx_trump,
         &ctx_hand,
         &ctx_trick,
@@ -496,6 +512,8 @@ fn write_npy(data: &[u8], dtype: &str, shape: &[u64]) -> Vec<u8> {
 fn save_npz(
     states: &[f32],
     best_cards: &[u64],
+    card_evs: &[f32],
+    card_stderr: &[f32],
     ctx_trump: &[u8],
     ctx_hand: &[u64],
     ctx_trick: &[u8],
@@ -524,6 +542,11 @@ fn save_npz(
     // best_cards.npy  (N,) u64
     zip.start_file("best_cards.npy", opts).unwrap();
     zip.write_all(&write_npy(raw_bytes!(best_cards), "<u8", &[n as u64])).unwrap();
+    // card_evs.npy / card_stderr.npy  (N, 40) f32; NaN for illegal cards.
+    zip.start_file("card_evs.npy", opts).unwrap();
+    zip.write_all(&write_npy(raw_bytes!(card_evs), "<f4", &[n as u64, 40u64])).unwrap();
+    zip.start_file("card_stderr.npy", opts).unwrap();
+    zip.write_all(&write_npy(raw_bytes!(card_stderr), "<f4", &[n as u64, 40u64])).unwrap();
     // ctx_trump.npy  (N,) u8
     zip.start_file("ctx_trump.npy", opts).unwrap();
     zip.write_all(&write_npy(ctx_trump, "<u1", &[n as u64])).unwrap();
@@ -608,6 +631,8 @@ mod tests {
         // Build deterministic, non-trivial arrays covering all card slots.
         let states: Vec<f32> = (0..(n * INPUT_COUNT)).map(|i| (i as f32) / 100.0).collect();
         let best_cards: Vec<u64> = (0..n).map(|i| 0x1Fu64 << (i as u64 % 8)).collect();
+        let card_evs: Vec<f32> = (0..(n * 40)).map(|i| (i as f32) / 10.0).collect();
+        let card_stderr: Vec<f32> = (0..(n * 40)).map(|i| (i as f32) / 1000.0).collect();
         let ctx_trump: Vec<u8> = (0..n).map(|i| (i % 4) as u8).collect();
         let ctx_hand: Vec<u64> = (0..n).map(|i| 0xDEAD_BEEF_u64.wrapping_add(i as u64)).collect();
         let ctx_trick: Vec<u8> = (0..(n * 4)).map(|i| (i % 40) as u8).collect();
@@ -615,12 +640,23 @@ mod tests {
 
         let path = "/tmp/stageb_roundtrip_test.npz";
         save_npz(
-            &states, &best_cards, &ctx_trump, &ctx_hand, &ctx_trick, &ctx_trick_len, n, path,
+            &states,
+            &best_cards,
+            &card_evs,
+            &card_stderr,
+            &ctx_trump,
+            &ctx_hand,
+            &ctx_trick,
+            &ctx_trick_len,
+            n,
+            path,
         );
 
         let loaded = crate::dataset::load_expert_dataset(path).expect("load failed");
         assert_eq!(loaded.num_states, n, "num_states mismatch");
         assert_eq!(loaded.best_cards, best_cards, "best_cards not bit-exact");
+        assert_eq!(loaded.card_evs, card_evs, "card_evs not bit-exact");
+        assert_eq!(loaded.card_stderr, card_stderr, "card_stderr not bit-exact");
         assert_eq!(loaded.ctx_hand, ctx_hand, "ctx_hand not bit-exact");
         assert_eq!(loaded.ctx_trump, ctx_trump, "ctx_trump not bit-exact");
         assert_eq!(loaded.ctx_trick, ctx_trick, "ctx_trick packing corrupted");
@@ -648,7 +684,6 @@ mod tests {
         // An npz with states but no version.npy → the loader must error.
         let path = "/tmp/stageb_noversion_test.npz";
         use std::io::Write;
-        use zip::write::FileOptions;
         let file = std::fs::File::create(path).unwrap();
         let mut zip = zip::ZipWriter::new(file);
         let opts = zip::write::FileOptions::default();

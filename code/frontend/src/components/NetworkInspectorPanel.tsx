@@ -32,15 +32,20 @@ interface Props {
 const INPUT_COUNT = 35;
 const BIAS_ID = 35;
 const OUTPUT_START = 36;
-const OUTPUT_COUNT = 3;
+const OUTPUT_COUNT = 6;
 
-const OUTPUT_LABELS = ['MAX_FORCE', 'EFFICIENT_WIN', 'EQUITY_BUILDER'];
+// φ-utility knobs (Stage B resolver overhaul). The WANN emits one signed knob
+// per card-utility feature; the resolver plays argmax_{legal} Σ knob_k·φ_k.
+const OUTPUT_LABELS = ['RANK', 'POINTS', 'TRUMP', 'WINS', 'CAPTURES', 'VOID'];
 
-// Strategic meaning of each intent (matching the styled resolver)
+// Strategic meaning of each φ-utility knob (matching solver PHI_FEATURE_NAMES)
 const OUTPUT_DESCRIPTIONS: string[] = [
-  'MAX_FORCE — Elite + control. When trump-long: lead a low trump to draw opponents\' high trumps. Otherwise: play aggressively.',
-  'EFFICIENT_WIN — Exactly Elite. Play the cheapest winner, else cheap cut, else cheapest legal sacrifice. The strong default.',
-  'EQUITY_BUILDER — Elite + tempo. Lead shortest side-suit to build a void; duck cheap tricks (≤2 pts) when not last; preserve trump.',
+  'RANK — weight on card rank (high rank preferred when positive).',
+  'POINTS — weight on card point value (high points preferred when positive).',
+  'TRUMP — preference for (positive) or against (negative) playing a trump.',
+  'WINS — preference for winning the current trick vs. conceding it.',
+  'CAPTURES — weight on the points captured if this card wins the trick.',
+  'VOID — preference for playing the last card of a suit (builds/keeps a void).',
 ];
 
 // Full feature names matching the Rust FEATURE_NAMES array (35 features, redesigned)

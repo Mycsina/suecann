@@ -15,17 +15,39 @@ EXPECTED_FEATURES = 33
 
 # input name → description
 INPUT_NAMES = [
-    "Has_Led_Suit", "Has_Trump", "Led_Suit_Power", "Trump_Power",
-    "Hand_Point_Density", "Am_I_Leading", "Am_I_Last_To_Play",
-    "Is_Partner_Winning", "Trick_Point_Value", "Has_Trick_Been_Cut",
-    "Partner_Void_Led", "Partner_Void_Trump", "Any_Opp_Void_Led",
-    "Any_Opp_Void_Trump", "Led_Suit_Ace_Played", "Led_Suit_7_Played",
-    "Trump_Ace_Played", "Game_Pts_Remaining", "Trick_Number",
-    "Trumps_Remaining", "Score_Delta",
-    "Side0_Depletion", "Side0_Ace_Played", "Side0_7_Played",
-    "Side1_Depletion", "Side1_Ace_Played", "Side1_7_Played",
-    "Side2_Depletion", "Side2_Ace_Played", "Side2_7_Played",
-    "Points_Secured_Us", "Known_Void_Suits_Count", "Depleted_Suits_Count",
+    "Has_Led_Suit",
+    "Has_Trump",
+    "Led_Suit_Power",
+    "Trump_Power",
+    "Hand_Point_Density",
+    "Am_I_Leading",
+    "Am_I_Last_To_Play",
+    "Is_Partner_Winning",
+    "Trick_Point_Value",
+    "Has_Trick_Been_Cut",
+    "Partner_Void_Led",
+    "Partner_Void_Trump",
+    "Any_Opp_Void_Led",
+    "Any_Opp_Void_Trump",
+    "Led_Suit_Ace_Played",
+    "Led_Suit_7_Played",
+    "Trump_Ace_Played",
+    "Game_Pts_Remaining",
+    "Trick_Number",
+    "Trumps_Remaining",
+    "Score_Delta",
+    "Side0_Depletion",
+    "Side0_Ace_Played",
+    "Side0_7_Played",
+    "Side1_Depletion",
+    "Side1_Ace_Played",
+    "Side1_7_Played",
+    "Side2_Depletion",
+    "Side2_Ace_Played",
+    "Side2_7_Played",
+    "Points_Secured_Us",
+    "Known_Void_Suits_Count",
+    "Depleted_Suits_Count",
 ]
 
 INTENT_NAMES = ["MAX_FORCE", "MIN_FORCE", "EFFICIENT_WIN", "EQUITY_BUILDER"]
@@ -45,11 +67,15 @@ def analyze(dataset_path: str):
 
     # Feature count validation
     if n_features != EXPECTED_FEATURES:
-        print(f"  ⚠ WARNING: Dataset has {n_features} features, expected {EXPECTED_FEATURES}.")
+        print(
+            f"  ⚠ WARNING: Dataset has {n_features} features, expected {EXPECTED_FEATURES}."
+        )
         if n_features < EXPECTED_FEATURES:
             print(f"    Missing features: {INPUT_NAMES[n_features:]}")
         else:
-            print(f"    Extra {n_features - EXPECTED_FEATURES} features beyond expected.")
+            print(
+                f"    Extra {n_features - EXPECTED_FEATURES} features beyond expected."
+            )
     print()
 
     # --- 1. Intent distribution ---
@@ -61,9 +87,9 @@ def analyze(dataset_path: str):
     for u, c in zip(unique, counts):
         p = c / n
         entropy -= p * np.log2(p) if p > 0 else 0
-        print(f"  {INTENT_NAMES[u]:15s} (id={u}): {c:7,d}  ({p*100:5.1f}%)")
+        print(f"  {INTENT_NAMES[u]:15s} (id={u}): {c:7,d}  ({p * 100:5.1f}%)")
     print(f"  Entropy: {entropy:.3f} bits (max 2.0 for uniform)")
-    print(f"  Dominance ratio (top/bottom): {counts.max()/counts.min():.2f}x")
+    print(f"  Dominance ratio (top/bottom): {counts.max() / counts.min():.2f}x")
     print()
 
     # --- 2. Mask analysis ---
@@ -74,23 +100,49 @@ def analyze(dataset_path: str):
     print(f"  Unique masks: {len(mask_unique)}")
     for v, c in zip(mask_unique, mask_counts):
         active = [INTENT_NAMES[i] for i in range(4) if (v >> i) & 1]
-        print(f"    0x{v:02X} ({', '.join(active) if active else 'NONE'}): {c:7,d} ({c/n*100:5.1f}%)")
+        print(
+            f"    0x{v:02X} ({', '.join(active) if active else 'NONE'}): {c:7,d} ({c / n * 100:5.1f}%)"
+        )
     print()
 
     # --- 3. Per-input statistics ---
     print("=" * 60)
     print("INPUT FEATURE STATISTICS")
     print("=" * 60)
-    print(f"  {'#':>2s} {'Name':<22s} {'Mean':>7s} {'Std':>7s} {'Min':>7s} {'Max':>7s} {'Zero%':>6s}")
-    print(f"  {'-'*2} {'-'*22} {'-'*7} {'-'*7} {'-'*7} {'-'*7} {'-'*6}")
+    print(
+        f"  {'#':>2s} {'Name':<22s} {'Mean':>7s} {'Std':>7s} {'Min':>7s} {'Max':>7s} {'Zero%':>6s}"
+    )
+    print(f"  {'-' * 2} {'-' * 22} {'-' * 7} {'-' * 7} {'-' * 7} {'-' * 7} {'-' * 6}")
     for i in range(states.shape[1]):
         col = states[:, i]
         name = INPUT_NAMES[i] if i < len(INPUT_NAMES) else f"Input_{i}"
-        print(f"  {i:2d} {name:<22s} {col.mean():7.4f} {col.std():7.4f} "
-              f"{col.min():7.4f} {col.max():7.4f} {(col==0).mean()*100:5.1f}%")
+        print(
+            f"  {i:2d} {name:<22s} {col.mean():7.4f} {col.std():7.4f} "
+            f"{col.min():7.4f} {col.max():7.4f} {(col == 0).mean() * 100:5.1f}%"
+        )
 
     # Flag suspicious features
-    binary_features = [0, 1, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 22, 23, 25, 26, 28, 29]
+    binary_features = [
+        0,
+        1,
+        5,
+        6,
+        7,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        22,
+        23,
+        25,
+        26,
+        28,
+        29,
+    ]
     print()
     print("  Binary feature purity check (should be 0 or 1):")
     bad_binary = []
@@ -99,8 +151,10 @@ def analyze(dataset_path: str):
         non_binary = ((col != 0) & (col != 1)).sum()
         if non_binary > 0:
             bad_binary.append((idx, non_binary, col.min(), col.max()))
-            print(f"    Input {idx:2d} ({INPUT_NAMES[idx]}): {non_binary} non-binary vals "
-                  f"[{col.min():.4f}, {col.max():.4f}]")
+            print(
+                f"    Input {idx:2d} ({INPUT_NAMES[idx]}): {non_binary} non-binary vals "
+                f"[{col.min():.4f}, {col.max():.4f}]"
+            )
     if not bad_binary:
         print("    All binary features are pure.")
     print()
@@ -123,7 +177,9 @@ def analyze(dataset_path: str):
 
     # ANOVA: which features discriminate intents most
     print()
-    print("  Feature vs intent discrimination (F-statistic, higher = more discriminating):")
+    print(
+        "  Feature vs intent discrimination (F-statistic, higher = more discriminating):"
+    )
     f_stats = []
     grand_mean = states.mean(axis=0)
     for feat in range(states.shape[1]):
@@ -139,7 +195,9 @@ def analyze(dataset_path: str):
             mask_i = intents == intent_id
             if mask_i.sum() == 0:
                 continue
-            ss_within += ((states[mask_i, feat] - states[mask_i, feat].mean()) ** 2).sum()
+            ss_within += (
+                (states[mask_i, feat] - states[mask_i, feat].mean()) ** 2
+            ).sum()
         f = (ss_between / 3) / (ss_within / (n - 4)) if ss_within > 0 else 0
         f_stats.append((f, feat))
     f_stats.sort(reverse=True)
@@ -164,7 +222,7 @@ def analyze(dataset_path: str):
 
     # Compute mean pairwise Euclidean
     diff = sample[:, None, :] - sample[None, :, :]
-    sq_dists = (diff ** 2).sum(axis=2)
+    sq_dists = (diff**2).sum(axis=2)
     # Only upper triangular avoids diagonal zeros
     triu_idx = np.triu_indices(len(sample), k=1)
     mean_dist = np.sqrt(sq_dists[triu_idx]).mean()
@@ -179,7 +237,7 @@ def analyze(dataset_path: str):
     unique_vals, counts = np.unique(states, axis=0, return_counts=True)
     n_dupes = n - len(unique_vals)
     print(f"  Unique state vectors: {len(np.unique(states, axis=0)):,} / {n:,}")
-    print(f"  Duplicate entries: {n_dupes:,} ({n_dupes/n*100:.2f}%)")
+    print(f"  Duplicate entries: {n_dupes:,} ({n_dupes / n * 100:.2f}%)")
     if n_dupes > 0:
         max_dup = counts.max()
         print(f"  Most duplicated: {max_dup}x")
@@ -227,10 +285,10 @@ def analyze(dataset_path: str):
     print("SUMMARY")
     print("=" * 60)
     print(f"  Total states:       {n:,}")
-    print(f"  Intent balance:     {counts.min()/counts.max():.3f} (min/max ratio)")
-    print(f"  State uniqueness:   {(1 - n_dupes/n)*100:.1f}%")
+    print(f"  Intent balance:     {counts.min() / counts.max():.3f} (min/max ratio)")
+    print(f"  State uniqueness:   {(1 - n_dupes / n) * 100:.1f}%")
     print(f"  State range:        [{states.min():.3f}, {states.max():.3f}]")
-    print(f"  NaN/Inf:            None")
+    print("  NaN/Inf:            None")
     print(f"  Top discriminating: {INPUT_NAMES[f_stats[0][1]]} (F={f_stats[0][0]:.1f})")
     print(f"  Intent entropy:     {entropy:.3f} bits")
     print()
