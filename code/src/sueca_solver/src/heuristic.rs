@@ -45,20 +45,19 @@ fn is_partner_secure(
     (outstanding_cards & beating_mask) == 0
 }
 
+#[inline]
 fn select_smear_card(suited_mask: u64, led_suit: u8, current_hands: u64) -> u8 {
     let mut best_card = None;
     let mut best_is_master = true;
     let mut best_points = 0;
     let mut best_rank = 10;
 
-    let mut led_master_card = None;
-    for r in (0..10).rev() {
-        let card = led_suit * 10 + r;
-        if (current_hands & (1u64 << card)) != 0 {
-            led_master_card = Some(card);
-            break;
-        }
-    }
+    let rem = current_hands & (0x3FFu64 << (led_suit * 10));
+    let led_master_card = if rem != 0 {
+        Some(63 - rem.leading_zeros() as u8)
+    } else {
+        None
+    };
 
     let has_multiple = suited_mask.count_ones() > 1;
 
@@ -95,6 +94,7 @@ fn select_smear_card(suited_mask: u64, led_suit: u8, current_hands: u64) -> u8 {
     best_card.unwrap()
 }
 
+#[inline]
 fn select_bleed_card(non_trump_mask: u64, current_hands: u64) -> u8 {
     let mut best_card = None;
     let mut best_is_master = true;
@@ -102,23 +102,28 @@ fn select_bleed_card(non_trump_mask: u64, current_hands: u64) -> u8 {
     let mut best_len = 10;
     let mut best_rank = 10;
 
+    let mut suit_len = [0u32; 4];
+    let mut suit_master = [40u8; 4];
+    for s in 0..4u8 {
+        let mask = 0x3FFu64 << (s * 10);
+        let in_hand = non_trump_mask & mask;
+        if in_hand != 0 {
+            suit_len[s as usize] = in_hand.count_ones();
+            let rem = current_hands & mask;
+            if rem != 0 {
+                suit_master[s as usize] = 63 - rem.leading_zeros() as u8;
+            }
+        }
+    }
+
     let mut temp = non_trump_mask;
     while temp != 0 {
         let card = temp.trailing_zeros() as u8;
         let suit = crate::engine::CARD_SUIT[card as usize];
         let rank = crate::engine::CARD_RANK[card as usize];
         let points = CARD_POINTS[card as usize];
-        let len = (non_trump_mask & (0x3FFu64 << (suit * 10))).count_ones();
-
-        let mut master_card = None;
-        for r in (0..10).rev() {
-            let m_card = suit * 10 + r;
-            if (current_hands & (1u64 << m_card)) != 0 {
-                master_card = Some(m_card);
-                break;
-            }
-        }
-        let is_master = Some(card) == master_card;
+        let len = suit_len[suit as usize];
+        let is_master = card == suit_master[suit as usize];
 
         let is_better = if best_card.is_none() {
             true
@@ -205,51 +210,43 @@ pub fn select_card_heuristic(game: &SuecaSimulatorGame, seat: u8) -> u8 {
             if is_partner_secure(game, seat, winner_card, current_hands) {
                 return select_smear_card(suited, led_suit, current_hands);
             }
-            
+
             // Partner is winning but NOT secure. Can we protect the trick?
             let win_rank = crate::engine::CARD_RANK[winner_card as usize];
-            let mut higher_protective_cards = 0u64;
-            let mut temp = suited;
-            
-            while temp != 0 {
-                let card = temp.trailing_zeros() as u8;
-                let rank = crate::engine::CARD_RANK[card as usize];
-                // If we hold a card higher than our partner's winning card, track it
-                if rank > win_rank {
-                    higher_protective_cards |= 1u64 << card;
-                }
-                temp &= temp - 1;
-            }
+            let higher_protective_cards = if win_rank < 9 {
+                suited & !((1u64 << (led_suit * 10 + win_rank + 1)) - 1)
+            } else {
+                0
+            };
 
             if higher_protective_cards != 0 {
                 // Play our highest card to actively secure the trick and protect our partner's investment
                 return 63 - higher_protective_cards.leading_zeros() as u8;
             }
-            
+
             // We can't help or improve the trick, so safely dump our lowest card
             return suited.trailing_zeros() as u8;
         }
 
         let win_suit = crate::engine::CARD_SUIT[winner_card as usize];
         let win_rank = crate::engine::CARD_RANK[winner_card as usize];
+        let higher_in_led = if win_rank < 9 {
+            suited & !((1u64 << (led_suit * 10 + win_rank + 1)) - 1)
+        } else {
+            0
+        };
 
-        let mut beating = 0u64;
-        let mut temp = suited;
-        while temp != 0 {
-            let card = temp.trailing_zeros() as u8;
-            let rank = crate::engine::CARD_RANK[card as usize];
-            let beats_winner = if win_suit == trump {
-                led_suit == trump && rank > win_rank
-            } else if win_suit == led_suit {
-                rank > win_rank
+        let beating = if win_suit == trump {
+            if led_suit == trump {
+                higher_in_led
             } else {
-                true
-            };
-            if beats_winner {
-                beating |= 1u64 << card;
+                0
             }
-            temp &= temp - 1;
-        }
+        } else if win_suit == led_suit {
+            higher_in_led
+        } else {
+            suited
+        };
 
         if beating != 0 {
             return beating.trailing_zeros() as u8;
@@ -257,22 +254,28 @@ pub fn select_card_heuristic(game: &SuecaSimulatorGame, seat: u8) -> u8 {
         suited.trailing_zeros() as u8
     } else {
         // Void: cut with lowest trump if partner isn't winning.
-        let winner_seat = trick_winner_seat(game).unwrap();
+        let winner_seat = game.state.current_trick_winner;
         let trump_cards = legal & (0x3FFu64 << (trump * 10));
         let non_trump = legal & !(0x3FFu64 << (trump * 10));
 
         let dump_lowest_off_suit = || -> u8 {
             if non_trump != 0 {
-                for r in 0..10 {
-                    for s in 0..4 {
-                        if s != trump {
-                            let card = s * 10 + r;
-                            if (non_trump & (1u64 << card)) != 0 {
-                                return card;
-                            }
-                        }
-                    }
+                let s0 = non_trump & 0x3FF;
+                let s1 = (non_trump >> 10) & 0x3FF;
+                let s2 = (non_trump >> 20) & 0x3FF;
+                let s3 = (non_trump >> 30) & 0x3FF;
+                let min_rank = (s0 | s1 | s2 | s3).trailing_zeros() as u8;
+                let bit = 1u64 << min_rank;
+                if (s0 & bit) != 0 {
+                    return min_rank;
                 }
+                if (s1 & bit) != 0 {
+                    return 10 + min_rank;
+                }
+                if (s2 & bit) != 0 {
+                    return 20 + min_rank;
+                }
+                return 30 + min_rank;
             }
             legal.trailing_zeros() as u8
         };
