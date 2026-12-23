@@ -1,0 +1,237 @@
+Misspecified-policy hidden-world inference, seed=824193, fast_positions=5000, pimc_positions=4000
+Inferrer always assumes all four seats play select_card_heuristic (current) for both history likelihoods and rollouts.
+Soft posterior multiplies (1 - eps) on matched non-forced plays and eps / (|legal| - 1) on mismatches.
+Evaluation runs on the actual deal with the table's true policy for continuations (paired seeds).
+Differences show challenger minus reference with paired 95% normal intervals.
+
+Regime 1: All-old table (modeled as current) (deals=9659)
+Overall positions=5000
+  Legal worlds/pos 177.44, hard-compatible worlds/pos 0.00, hard-filter collapse 5000 (100.00%), mean min mismatches 5.90
+  Legal worlds (current rollouts) vs always trump: 2153 different choices, points +0.939 [+0.807, +1.070], strict wins +2.580 [+2.018, +3.142] pp
+  Hard filter (fallback legal) vs always trump: 2153 different choices, points +0.939 [+0.807, +1.070], strict wins +2.580 [+2.018, +3.142] pp
+  Min-mismatch worlds vs always trump: 2042 different choices, points +1.112 [+0.978, +1.246], strict wins +2.880 [+2.307, +3.453] pp
+  Soft posterior (eps=0.05) vs always trump: 2249 different choices, points +1.010 [+0.874, +1.146], strict wins +3.160 [+2.572, +3.748] pp
+  Soft posterior (eps=0.15) vs always trump: 2237 different choices, points +1.019 [+0.883, +1.154], strict wins +3.200 [+2.612, +3.788] pp
+  Soft posterior (eps=0.30) vs always trump: 2238 different choices, points +1.025 [+0.890, +1.161], strict wins +3.220 [+2.631, +3.809] pp
+  Frozen learned rule vs always trump: 2073 different choices, points +0.415 [+0.287, +0.542], strict wins +0.980 [+0.425, +1.535] pp
+  Hard filter (fallback legal) vs legal worlds: 0 different choices, points +0.000 [+0.000, +0.000], strict wins +0.000 [+0.000, +0.000] pp
+  Min-mismatch worlds vs legal worlds: 1231 different choices, points +0.174 [+0.083, +0.264], strict wins +0.300 [-0.090, +0.690] pp
+  Soft posterior (eps=0.05) vs legal worlds: 868 different choices, points +0.072 [-0.010, +0.153], strict wins +0.580 [+0.211, +0.949] pp
+  Soft posterior (eps=0.15) vs legal worlds: 826 different choices, points +0.080 [+0.000, +0.160], strict wins +0.620 [+0.259, +0.981] pp
+  Soft posterior (eps=0.30) vs legal worlds: 751 different choices, points +0.087 [+0.010, +0.164], strict wins +0.640 [+0.299, +0.981] pp
+Second to play positions=3164
+  Legal worlds/pos 242.63, hard-compatible worlds/pos 0.00, hard-filter collapse 3164 (100.00%), mean min mismatches 5.85
+  Legal worlds (current rollouts) vs always trump: 1547 different choices, points +1.205 [+1.023, +1.387], strict wins +3.161 [+2.390, +3.932] pp
+  Hard filter (fallback legal) vs always trump: 1547 different choices, points +1.205 [+1.023, +1.387], strict wins +3.161 [+2.390, +3.932] pp
+  Min-mismatch worlds vs always trump: 1454 different choices, points +1.295 [+1.110, +1.479], strict wins +3.477 [+2.697, +4.256] pp
+  Soft posterior (eps=0.05) vs always trump: 1602 different choices, points +1.271 [+1.083, +1.459], strict wins +3.887 [+3.084, +4.691] pp
+  Soft posterior (eps=0.15) vs always trump: 1594 different choices, points +1.282 [+1.095, +1.469], strict wins +3.951 [+3.147, +4.754] pp
+  Soft posterior (eps=0.30) vs always trump: 1587 different choices, points +1.286 [+1.099, +1.473], strict wins +3.919 [+3.109, +4.730] pp
+  Frozen learned rule vs always trump: 1676 different choices, points +0.640 [+0.458, +0.823], strict wins +1.580 [+0.789, +2.372] pp
+  Hard filter (fallback legal) vs legal worlds: 0 different choices, points +0.000 [+0.000, +0.000], strict wins +0.000 [+0.000, +0.000] pp
+  Min-mismatch worlds vs legal worlds: 905 different choices, points +0.089 [-0.038, +0.217], strict wins +0.316 [-0.245, +0.877] pp
+  Soft posterior (eps=0.05) vs legal worlds: 655 different choices, points +0.066 [-0.049, +0.181], strict wins +0.727 [+0.198, +1.256] pp
+  Soft posterior (eps=0.15) vs legal worlds: 621 different choices, points +0.077 [-0.036, +0.190], strict wins +0.790 [+0.276, +1.304] pp
+  Soft posterior (eps=0.30) vs legal worlds: 564 different choices, points +0.081 [-0.028, +0.190], strict wins +0.759 [+0.271, +1.246] pp
+Third to play positions=896
+  Legal worlds/pos 90.17, hard-compatible worlds/pos 0.00, hard-filter collapse 896 (100.00%), mean min mismatches 5.97
+  Legal worlds (current rollouts) vs always trump: 331 different choices, points +0.314 [+0.075, +0.552], strict wins +1.339 [+0.227, +2.452] pp
+  Hard filter (fallback legal) vs always trump: 331 different choices, points +0.314 [+0.075, +0.552], strict wins +1.339 [+0.227, +2.452] pp
+  Min-mismatch worlds vs always trump: 321 different choices, points +0.648 [+0.398, +0.898], strict wins +1.897 [+0.646, +3.148] pp
+  Soft posterior (eps=0.05) vs always trump: 355 different choices, points +0.413 [+0.157, +0.669], strict wins +1.897 [+0.646, +3.148] pp
+  Soft posterior (eps=0.15) vs always trump: 352 different choices, points +0.422 [+0.168, +0.676], strict wins +1.897 [+0.646, +3.148] pp
+  Soft posterior (eps=0.30) vs always trump: 360 different choices, points +0.397 [+0.141, +0.653], strict wins +2.009 [+0.778, +3.240] pp
+  Frozen learned rule vs always trump: 217 different choices, points -0.153 [-0.368, +0.062], strict wins -0.335 [-1.384, +0.715] pp
+  Hard filter (fallback legal) vs legal worlds: 0 different choices, points +0.000 [+0.000, +0.000], strict wins +0.000 [+0.000, +0.000] pp
+  Min-mismatch worlds vs legal worlds: 196 different choices, points +0.335 [+0.146, +0.524], strict wins +0.558 [-0.230, +1.346] pp
+  Soft posterior (eps=0.05) vs legal worlds: 146 different choices, points +0.099 [-0.085, +0.284], strict wins +0.558 [-0.230, +1.346] pp
+  Soft posterior (eps=0.15) vs legal worlds: 143 different choices, points +0.108 [-0.074, +0.291], strict wins +0.558 [-0.230, +1.346] pp
+  Soft posterior (eps=0.30) vs legal worlds: 131 different choices, points +0.084 [-0.089, +0.257], strict wins +0.670 [-0.087, +1.427] pp
+Fourth to play positions=940
+  Legal worlds/pos 41.18, hard-compatible worlds/pos 0.00, hard-filter collapse 940 (100.00%), mean min mismatches 6.01
+  Legal worlds (current rollouts) vs always trump: 275 different choices, points +0.637 [+0.390, +0.884], strict wins +1.809 [+0.772, +2.845] pp
+  Hard filter (fallback legal) vs always trump: 275 different choices, points +0.637 [+0.390, +0.884], strict wins +1.809 [+0.772, +2.845] pp
+  Min-mismatch worlds vs always trump: 267 different choices, points +0.940 [+0.692, +1.189], strict wins +1.809 [+0.815, +2.802] pp
+  Soft posterior (eps=0.05) vs always trump: 292 different choices, points +0.702 [+0.452, +0.952], strict wins +1.915 [+0.900, +2.930] pp
+  Soft posterior (eps=0.15) vs always trump: 291 different choices, points +0.702 [+0.453, +0.952], strict wins +1.915 [+0.900, +2.930] pp
+  Soft posterior (eps=0.30) vs always trump: 291 different choices, points +0.747 [+0.496, +0.997], strict wins +2.021 [+1.029, +3.013] pp
+  Frozen learned rule vs always trump: 180 different choices, points +0.196 [+0.004, +0.387], strict wins +0.213 [-0.568, +0.993] pp
+  Hard filter (fallback legal) vs legal worlds: 0 different choices, points +0.000 [+0.000, +0.000], strict wins +0.000 [+0.000, +0.000] pp
+  Min-mismatch worlds vs legal worlds: 130 different choices, points +0.303 [+0.173, +0.434], strict wins +0.000 [-0.417, +0.417] pp
+  Soft posterior (eps=0.05) vs legal worlds: 67 different choices, points +0.065 [-0.020, +0.150], strict wins +0.106 [-0.255, +0.468] pp
+  Soft posterior (eps=0.15) vs legal worlds: 62 different choices, points +0.065 [-0.019, +0.149], strict wins +0.106 [-0.255, +0.468] pp
+  Soft posterior (eps=0.30) vs legal worlds: 56 different choices, points +0.110 [+0.033, +0.186], strict wins +0.213 [-0.082, +0.507] pp
+
+Regime 2: Mixed old/current table (modeled as current only) (deals=9511)
+Overall positions=5000
+  Legal worlds/pos 173.58, hard-compatible worlds/pos 2.54, hard-filter collapse 4300 (86.00%), mean min mismatches 2.72
+  Legal worlds (current rollouts) vs always trump: 1911 different choices, points +0.848 [+0.714, +0.981], strict wins +2.780 [+2.208, +3.352] pp
+  Hard filter (fallback legal) vs always trump: 1893 different choices, points +0.933 [+0.799, +1.067], strict wins +2.920 [+2.347, +3.493] pp
+  Min-mismatch worlds vs always trump: 1854 different choices, points +1.275 [+1.139, +1.412], strict wins +3.400 [+2.816, +3.984] pp
+  Soft posterior (eps=0.05) vs always trump: 2055 different choices, points +1.049 [+0.911, +1.187], strict wins +3.300 [+2.719, +3.881] pp
+  Soft posterior (eps=0.15) vs always trump: 2036 different choices, points +1.038 [+0.900, +1.176], strict wins +3.320 [+2.741, +3.899] pp
+  Soft posterior (eps=0.30) vs always trump: 2013 different choices, points +1.068 [+0.931, +1.205], strict wins +3.340 [+2.762, +3.918] pp
+  Frozen learned rule vs always trump: 1605 different choices, points +0.374 [+0.256, +0.492], strict wins +0.580 [+0.077, +1.083] pp
+  Hard filter (fallback legal) vs legal worlds: 170 different choices, points +0.085 [+0.048, +0.122], strict wins +0.140 [+0.022, +0.258] pp
+  Min-mismatch worlds vs legal worlds: 1225 different choices, points +0.428 [+0.331, +0.525], strict wins +0.620 [+0.259, +0.981] pp
+  Soft posterior (eps=0.05) vs legal worlds: 880 different choices, points +0.202 [+0.116, +0.287], strict wins +0.520 [+0.188, +0.852] pp
+  Soft posterior (eps=0.15) vs legal worlds: 843 different choices, points +0.190 [+0.107, +0.274], strict wins +0.540 [+0.210, +0.870] pp
+  Soft posterior (eps=0.30) vs legal worlds: 768 different choices, points +0.220 [+0.141, +0.299], strict wins +0.560 [+0.247, +0.873] pp
+Second to play positions=3098
+  Legal worlds/pos 240.26, hard-compatible worlds/pos 3.31, hard-filter collapse 2673 (86.28%), mean min mismatches 2.71
+  Legal worlds (current rollouts) vs always trump: 1453 different choices, points +1.189 [+0.998, +1.381], strict wins +3.066 [+2.261, +3.872] pp
+  Hard filter (fallback legal) vs always trump: 1432 different choices, points +1.266 [+1.075, +1.457], strict wins +3.196 [+2.391, +4.001] pp
+  Min-mismatch worlds vs always trump: 1389 different choices, points +1.684 [+1.489, +1.878], strict wins +3.906 [+3.090, +4.722] pp
+  Soft posterior (eps=0.05) vs always trump: 1553 different choices, points +1.482 [+1.287, +1.677], strict wins +3.809 [+2.995, +4.623] pp
+  Soft posterior (eps=0.15) vs always trump: 1537 different choices, points +1.463 [+1.268, +1.658], strict wins +3.841 [+3.030, +4.653] pp
+  Soft posterior (eps=0.30) vs always trump: 1527 different choices, points +1.506 [+1.313, +1.699], strict wins +3.906 [+3.100, +4.712] pp
+  Frozen learned rule vs always trump: 1333 different choices, points +0.594 [+0.420, +0.769], strict wins +1.097 [+0.361, +1.834] pp
+  Hard filter (fallback legal) vs legal worlds: 125 different choices, points +0.077 [+0.029, +0.124], strict wins +0.129 [-0.026, +0.284] pp
+  Min-mismatch worlds vs legal worlds: 912 different choices, points +0.495 [+0.359, +0.630], strict wins +0.839 [+0.318, +1.360] pp
+  Soft posterior (eps=0.05) vs legal worlds: 680 different choices, points +0.293 [+0.173, +0.413], strict wins +0.742 [+0.274, +1.211] pp
+  Soft posterior (eps=0.15) vs legal worlds: 646 different choices, points +0.273 [+0.156, +0.390], strict wins +0.775 [+0.311, +1.239] pp
+  Soft posterior (eps=0.30) vs legal worlds: 594 different choices, points +0.317 [+0.205, +0.428], strict wins +0.839 [+0.402, +1.277] pp
+Third to play positions=915
+  Legal worlds/pos 90.33, hard-compatible worlds/pos 1.56, hard-filter collapse 785 (85.79%), mean min mismatches 2.80
+  Legal worlds (current rollouts) vs always trump: 251 different choices, points +0.122 [-0.114, +0.358], strict wins +2.623 [+1.502, +3.744] pp
+  Hard filter (fallback legal) vs always trump: 245 different choices, points +0.227 [-0.005, +0.459], strict wins +2.842 [+1.722, +3.961] pp
+  Min-mismatch worlds vs always trump: 245 different choices, points +0.448 [+0.204, +0.692], strict wins +2.951 [+1.735, +4.167] pp
+  Soft posterior (eps=0.05) vs always trump: 276 different choices, points +0.154 [-0.097, +0.406], strict wins +2.951 [+1.735, +4.167] pp
+  Soft posterior (eps=0.15) vs always trump: 275 different choices, points +0.167 [-0.083, +0.417], strict wins +2.951 [+1.735, +4.167] pp
+  Soft posterior (eps=0.30) vs always trump: 264 different choices, points +0.131 [-0.121, +0.384], strict wins +2.842 [+1.605, +4.078] pp
+  Frozen learned rule vs always trump: 172 different choices, points -0.146 [-0.353, +0.060], strict wins -0.546 [-1.574, +0.481] pp
+  Hard filter (fallback legal) vs legal worlds: 26 different choices, points +0.105 [+0.015, +0.195], strict wins +0.219 [-0.084, +0.521] pp
+  Min-mismatch worlds vs legal worlds: 190 different choices, points +0.326 [+0.115, +0.536], strict wins +0.328 [-0.445, +1.100] pp
+  Soft posterior (eps=0.05) vs legal worlds: 127 different choices, points +0.032 [-0.156, +0.220], strict wins +0.328 [-0.383, +1.038] pp
+  Soft posterior (eps=0.15) vs legal worlds: 126 different choices, points +0.045 [-0.141, +0.231], strict wins +0.328 [-0.383, +1.038] pp
+  Soft posterior (eps=0.30) vs legal worlds: 111 different choices, points +0.009 [-0.161, +0.179], strict wins +0.219 [-0.459, +0.896] pp
+Fourth to play positions=987
+  Legal worlds/pos 41.46, hard-compatible worlds/pos 1.02, hard-filter collapse 842 (85.31%), mean min mismatches 2.69
+  Legal worlds (current rollouts) vs always trump: 207 different choices, points +0.447 [+0.232, +0.662], strict wins +2.026 [+1.061, +2.991] pp
+  Hard filter (fallback legal) vs always trump: 216 different choices, points +0.540 [+0.313, +0.767], strict wins +2.128 [+1.143, +3.112] pp
+  Min-mismatch worlds vs always trump: 220 different choices, points +0.760 [+0.534, +0.986], strict wins +2.229 [+1.266, +3.192] pp
+  Soft posterior (eps=0.05) vs always trump: 226 different choices, points +0.520 [+0.291, +0.748], strict wins +2.026 [+1.103, +2.950] pp
+  Soft posterior (eps=0.15) vs always trump: 224 different choices, points +0.513 [+0.284, +0.741], strict wins +2.026 [+1.103, +2.950] pp
+  Soft posterior (eps=0.30) vs always trump: 222 different choices, points +0.561 [+0.338, +0.785], strict wins +2.026 [+1.103, +2.950] pp
+  Frozen learned rule vs always trump: 100 different choices, points +0.164 [+0.023, +0.306], strict wins +0.000 [-0.487, +0.487] pp
+  Hard filter (fallback legal) vs legal worlds: 19 different choices, points +0.093 [+0.019, +0.168], strict wins +0.101 [-0.097, +0.300] pp
+  Min-mismatch worlds vs legal worlds: 123 different choices, points +0.313 [+0.167, +0.459], strict wins +0.203 [-0.195, +0.600] pp
+  Soft posterior (eps=0.05) vs legal worlds: 73 different choices, points +0.073 [-0.050, +0.196], strict wins +0.000 [-0.487, +0.487] pp
+  Soft posterior (eps=0.15) vs legal worlds: 71 different choices, points +0.066 [-0.057, +0.189], strict wins +0.000 [-0.487, +0.487] pp
+  Soft posterior (eps=0.30) vs legal worlds: 63 different choices, points +0.114 [+0.001, +0.228], strict wins +0.000 [-0.487, +0.487] pp
+
+Regime 3: Noisy-current table (15% random deviations, modeled as current) (deals=9669)
+Overall positions=5000
+  Legal worlds/pos 161.20, hard-compatible worlds/pos 0.40, hard-filter collapse 4867 (97.34%), mean min mismatches 3.39
+  Legal worlds (current rollouts) vs always trump: 1700 different choices, points +0.584 [+0.447, +0.722], strict wins +1.780 [+1.246, +2.314] pp
+  Hard filter (fallback legal) vs always trump: 1709 different choices, points +0.591 [+0.453, +0.729], strict wins +1.760 [+1.222, +2.298] pp
+  Min-mismatch worlds vs always trump: 1640 different choices, points +0.899 [+0.763, +1.035], strict wins +2.080 [+1.531, +2.629] pp
+  Soft posterior (eps=0.05) vs always trump: 1804 different choices, points +0.755 [+0.616, +0.895], strict wins +2.360 [+1.798, +2.922] pp
+  Soft posterior (eps=0.15) vs always trump: 1791 different choices, points +0.761 [+0.623, +0.900], strict wins +2.360 [+1.801, +2.919] pp
+  Soft posterior (eps=0.30) vs always trump: 1766 different choices, points +0.727 [+0.588, +0.866], strict wins +2.260 [+1.702, +2.818] pp
+  Frozen learned rule vs always trump: 1298 different choices, points +0.139 [+0.024, +0.254], strict wins +0.380 [-0.072, +0.832] pp
+  Hard filter (fallback legal) vs legal worlds: 33 different choices, points +0.007 [-0.007, +0.021], strict wins -0.020 [-0.088, +0.048] pp
+  Min-mismatch worlds vs legal worlds: 1158 different choices, points +0.315 [+0.216, +0.413], strict wins +0.300 [-0.098, +0.698] pp
+  Soft posterior (eps=0.05) vs legal worlds: 820 different choices, points +0.171 [+0.084, +0.258], strict wins +0.580 [+0.236, +0.924] pp
+  Soft posterior (eps=0.15) vs legal worlds: 781 different choices, points +0.177 [+0.093, +0.261], strict wins +0.580 [+0.241, +0.919] pp
+  Soft posterior (eps=0.30) vs legal worlds: 716 different choices, points +0.142 [+0.061, +0.223], strict wins +0.480 [+0.152, +0.808] pp
+Second to play positions=3055
+  Legal worlds/pos 226.84, hard-compatible worlds/pos 0.51, hard-filter collapse 2971 (97.25%), mean min mismatches 3.31
+  Legal worlds (current rollouts) vs always trump: 1308 different choices, points +0.779 [+0.580, +0.979], strict wins +1.997 [+1.244, +2.750] pp
+  Hard filter (fallback legal) vs always trump: 1317 different choices, points +0.779 [+0.579, +0.979], strict wins +1.931 [+1.172, +2.690] pp
+  Min-mismatch worlds vs always trump: 1247 different choices, points +1.117 [+0.919, +1.315], strict wins +2.390 [+1.595, +3.184] pp
+  Soft posterior (eps=0.05) vs always trump: 1380 different choices, points +1.010 [+0.809, +1.212], strict wins +2.684 [+1.883, +3.485] pp
+  Soft posterior (eps=0.15) vs always trump: 1365 different choices, points +1.019 [+0.819, +1.218], strict wins +2.684 [+1.888, +3.480] pp
+  Soft posterior (eps=0.30) vs always trump: 1350 different choices, points +0.984 [+0.784, +1.184], strict wins +2.553 [+1.757, +3.350] pp
+  Frozen learned rule vs always trump: 1112 different choices, points +0.200 [+0.024, +0.377], strict wins +0.556 [-0.143, +1.256] pp
+  Hard filter (fallback legal) vs legal worlds: 27 different choices, points +0.000 [-0.020, +0.020], strict wins -0.065 [-0.156, +0.025] pp
+  Min-mismatch worlds vs legal worlds: 863 different choices, points +0.337 [+0.200, +0.475], strict wins +0.393 [-0.181, +0.967] pp
+  Soft posterior (eps=0.05) vs legal worlds: 614 different choices, points +0.231 [+0.108, +0.355], strict wins +0.687 [+0.187, +1.188] pp
+  Soft posterior (eps=0.15) vs legal worlds: 583 different choices, points +0.239 [+0.121, +0.357], strict wins +0.687 [+0.195, +1.180] pp
+  Soft posterior (eps=0.30) vs legal worlds: 536 different choices, points +0.205 [+0.091, +0.319], strict wins +0.556 [+0.081, +1.032] pp
+Third to play positions=869
+  Legal worlds/pos 85.83, hard-compatible worlds/pos 0.24, hard-filter collapse 842 (96.89%), mean min mismatches 3.37
+  Legal worlds (current rollouts) vs always trump: 194 different choices, points +0.025 [-0.232, +0.283], strict wins +1.036 [-0.091, +2.162] pp
+  Hard filter (fallback legal) vs always trump: 194 different choices, points +0.066 [-0.194, +0.325], strict wins +1.151 [+0.003, +2.299] pp
+  Min-mismatch worlds vs always trump: 188 different choices, points +0.353 [+0.102, +0.604], strict wins +1.496 [+0.418, +2.574] pp
+  Soft posterior (eps=0.05) vs always trump: 219 different choices, points +0.215 [-0.058, +0.488], strict wins +1.956 [+0.748, +3.165] pp
+  Soft posterior (eps=0.15) vs always trump: 221 different choices, points +0.216 [-0.060, +0.492], strict wins +1.956 [+0.748, +3.165] pp
+  Soft posterior (eps=0.30) vs always trump: 218 different choices, points +0.148 [-0.131, +0.428], strict wins +1.841 [+0.653, +3.029] pp
+  Frozen learned rule vs always trump: 119 different choices, points -0.024 [-0.204, +0.156], strict wins -0.115 [-0.864, +0.633] pp
+  Hard filter (fallback legal) vs legal worlds: 6 different choices, points +0.040 [+0.002, +0.078], strict wins +0.115 [-0.110, +0.341] pp
+  Min-mismatch worlds vs legal worlds: 158 different choices, points +0.328 [+0.103, +0.553], strict wins +0.460 [-0.548, +1.469] pp
+  Soft posterior (eps=0.05) vs legal worlds: 117 different choices, points +0.190 [-0.003, +0.383], strict wins +0.921 [+0.078, +1.763] pp
+  Soft posterior (eps=0.15) vs legal worlds: 115 different choices, points +0.191 [-0.000, +0.382], strict wins +0.921 [+0.078, +1.763] pp
+  Soft posterior (eps=0.30) vs legal worlds: 106 different choices, points +0.123 [-0.065, +0.312], strict wins +0.806 [-0.006, +1.617] pp
+Fourth to play positions=1076
+  Legal worlds/pos 35.69, hard-compatible worlds/pos 0.21, hard-filter collapse 1054 (97.96%), mean min mismatches 3.66
+  Legal worlds (current rollouts) vs always trump: 198 different choices, points +0.481 [+0.270, +0.693], strict wins +1.766 [+0.898, +2.633] pp
+  Hard filter (fallback legal) vs always trump: 198 different choices, points +0.481 [+0.270, +0.693], strict wins +1.766 [+0.898, +2.633] pp
+  Min-mismatch worlds vs always trump: 205 different choices, points +0.720 [+0.520, +0.921], strict wins +1.673 [+0.864, +2.482] pp
+  Soft posterior (eps=0.05) vs always trump: 205 different choices, points +0.467 [+0.261, +0.672], strict wins +1.766 [+0.937, +2.594] pp
+  Soft posterior (eps=0.15) vs always trump: 205 different choices, points +0.470 [+0.265, +0.676], strict wins +1.766 [+0.937, +2.594] pp
+  Soft posterior (eps=0.30) vs always trump: 198 different choices, points +0.462 [+0.257, +0.667], strict wins +1.766 [+0.937, +2.594] pp
+  Frozen learned rule vs always trump: 67 different choices, points +0.097 [-0.012, +0.205], strict wins +0.279 [-0.036, +0.594] pp
+  Hard filter (fallback legal) vs legal worlds: 0 different choices, points +0.000 [+0.000, +0.000], strict wins +0.000 [+0.000, +0.000] pp
+  Min-mismatch worlds vs legal worlds: 137 different choices, points +0.239 [+0.086, +0.391], strict wins -0.093 [-0.409, +0.223] pp
+  Soft posterior (eps=0.05) vs legal worlds: 89 different choices, points -0.015 [-0.136, +0.107], strict wins +0.000 [-0.258, +0.258] pp
+  Soft posterior (eps=0.15) vs legal worlds: 83 different choices, points -0.011 [-0.131, +0.109], strict wins +0.000 [-0.258, +0.258] pp
+  Soft posterior (eps=0.30) vs legal worlds: 74 different choices, points -0.020 [-0.139, +0.100], strict wins +0.000 [-0.258, +0.258] pp
+
+Regime 4: PIMC-16 table (modeled as current) (deals=9409)
+Overall positions=4000
+  Legal worlds/pos 118.36, hard-compatible worlds/pos 0.00, hard-filter collapse 4000 (100.00%), mean min mismatches 11.76
+  Legal worlds (current rollouts) vs always trump: 1285 different choices, points +0.711 [+0.568, +0.854], strict wins +2.175 [+1.538, +2.812] pp
+  Hard filter (fallback legal) vs always trump: 1285 different choices, points +0.711 [+0.568, +0.854], strict wins +2.175 [+1.538, +2.812] pp
+  Min-mismatch worlds vs always trump: 1170 different choices, points +0.635 [+0.499, +0.771], strict wins +1.525 [+0.901, +2.149] pp
+  Soft posterior (eps=0.05) vs always trump: 1298 different choices, points +0.663 [+0.522, +0.805], strict wins +2.075 [+1.415, +2.735] pp
+  Soft posterior (eps=0.15) vs always trump: 1301 different choices, points +0.692 [+0.550, +0.834], strict wins +2.025 [+1.365, +2.685] pp
+  Soft posterior (eps=0.30) vs always trump: 1302 different choices, points +0.728 [+0.585, +0.871], strict wins +2.150 [+1.492, +2.808] pp
+  Frozen learned rule vs always trump: 1229 different choices, points +0.062 [-0.074, +0.198], strict wins -0.025 [-0.643, +0.593] pp
+  Hard filter (fallback legal) vs legal worlds: 0 different choices, points +0.000 [+0.000, +0.000], strict wins +0.000 [+0.000, +0.000] pp
+  Min-mismatch worlds vs legal worlds: 681 different choices, points -0.076 [-0.180, +0.028], strict wins -0.650 [-1.082, -0.218] pp
+  Soft posterior (eps=0.05) vs legal worlds: 479 different choices, points -0.048 [-0.129, +0.034], strict wins -0.100 [-0.402, +0.202] pp
+  Soft posterior (eps=0.15) vs legal worlds: 432 different choices, points -0.019 [-0.095, +0.057], strict wins -0.150 [-0.460, +0.160] pp
+  Soft posterior (eps=0.30) vs legal worlds: 377 different choices, points +0.017 [-0.054, +0.088], strict wins -0.025 [-0.307, +0.257] pp
+Second to play positions=2232
+  Legal worlds/pos 177.39, hard-compatible worlds/pos 0.00, hard-filter collapse 2232 (100.00%), mean min mismatches 11.41
+  Legal worlds (current rollouts) vs always trump: 914 different choices, points +0.799 [+0.583, +1.016], strict wins +1.882 [+0.947, +2.816] pp
+  Hard filter (fallback legal) vs always trump: 914 different choices, points +0.799 [+0.583, +1.016], strict wins +1.882 [+0.947, +2.816] pp
+  Min-mismatch worlds vs always trump: 799 different choices, points +0.745 [+0.543, +0.946], strict wins +1.254 [+0.335, +2.174] pp
+  Soft posterior (eps=0.05) vs always trump: 906 different choices, points +0.766 [+0.557, +0.976], strict wins +1.792 [+0.817, +2.767] pp
+  Soft posterior (eps=0.15) vs always trump: 914 different choices, points +0.794 [+0.582, +1.006], strict wins +1.703 [+0.727, +2.678] pp
+  Soft posterior (eps=0.30) vs always trump: 912 different choices, points +0.793 [+0.580, +1.005], strict wins +1.792 [+0.825, +2.759] pp
+  Frozen learned rule vs always trump: 1054 different choices, points +0.079 [-0.148, +0.306], strict wins -0.045 [-1.050, +0.960] pp
+  Hard filter (fallback legal) vs legal worlds: 0 different choices, points +0.000 [+0.000, +0.000], strict wins +0.000 [+0.000, +0.000] pp
+  Min-mismatch worlds vs legal worlds: 473 different choices, points -0.055 [-0.208, +0.099], strict wins -0.627 [-1.260, +0.006] pp
+  Soft posterior (eps=0.05) vs legal worlds: 348 different choices, points -0.033 [-0.155, +0.089], strict wins -0.090 [-0.571, +0.391] pp
+  Soft posterior (eps=0.15) vs legal worlds: 318 different choices, points -0.005 [-0.121, +0.111], strict wins -0.179 [-0.676, +0.318] pp
+  Soft posterior (eps=0.30) vs legal worlds: 282 different choices, points -0.007 [-0.118, +0.104], strict wins -0.090 [-0.554, +0.375] pp
+Third to play positions=597
+  Legal worlds/pos 75.51, hard-compatible worlds/pos 0.00, hard-filter collapse 597 (100.00%), mean min mismatches 11.60
+  Legal worlds (current rollouts) vs always trump: 118 different choices, points -0.072 [-0.306, +0.162], strict wins +0.503 [-0.587, +1.592] pp
+  Hard filter (fallback legal) vs always trump: 118 different choices, points -0.072 [-0.306, +0.162], strict wins +0.503 [-0.587, +1.592] pp
+  Min-mismatch worlds vs always trump: 129 different choices, points -0.097 [-0.364, +0.169], strict wins +0.838 [-0.345, +2.020] pp
+  Soft posterior (eps=0.05) vs always trump: 134 different choices, points -0.106 [-0.375, +0.164], strict wins +0.670 [-0.558, +1.898] pp
+  Soft posterior (eps=0.15) vs always trump: 131 different choices, points -0.050 [-0.301, +0.201], strict wins +0.670 [-0.558, +1.898] pp
+  Soft posterior (eps=0.30) vs always trump: 128 different choices, points +0.003 [-0.242, +0.248], strict wins +0.838 [-0.345, +2.020] pp
+  Frozen learned rule vs always trump: 77 different choices, points -0.255 [-0.433, -0.076], strict wins -0.838 [-1.821, +0.146] pp
+  Hard filter (fallback legal) vs legal worlds: 0 different choices, points +0.000 [+0.000, +0.000], strict wins +0.000 [+0.000, +0.000] pp
+  Min-mismatch worlds vs legal worlds: 87 different choices, points -0.025 [-0.260, +0.210], strict wins +0.335 [-0.469, +1.139] pp
+  Soft posterior (eps=0.05) vs legal worlds: 62 different choices, points -0.034 [-0.233, +0.166], strict wins +0.168 [-0.401, +0.736] pp
+  Soft posterior (eps=0.15) vs legal worlds: 51 different choices, points +0.022 [-0.136, +0.179], strict wins +0.168 [-0.401, +0.736] pp
+  Soft posterior (eps=0.30) vs legal worlds: 46 different choices, points +0.075 [-0.068, +0.219], strict wins +0.335 [-0.129, +0.799] pp
+Fourth to play positions=1171
+  Legal worlds/pos 27.68, hard-compatible worlds/pos 0.00, hard-filter collapse 1171 (100.00%), mean min mismatches 12.52
+  Legal worlds (current rollouts) vs always trump: 253 different choices, points +0.942 [+0.710, +1.174], strict wins +3.587 [+2.470, +4.704] pp
+  Hard filter (fallback legal) vs always trump: 253 different choices, points +0.942 [+0.710, +1.174], strict wins +3.587 [+2.470, +4.704] pp
+  Min-mismatch worlds vs always trump: 242 different choices, points +0.799 [+0.575, +1.023], strict wins +2.391 [+1.341, +3.441] pp
+  Soft posterior (eps=0.05) vs always trump: 258 different choices, points +0.860 [+0.629, +1.091], strict wins +3.330 [+2.224, +4.437] pp
+  Soft posterior (eps=0.15) vs always trump: 256 different choices, points +0.875 [+0.645, +1.106], strict wins +3.330 [+2.224, +4.437] pp
+  Soft posterior (eps=0.30) vs always trump: 262 different choices, points +0.974 [+0.735, +1.212], strict wins +3.501 [+2.371, +4.632] pp
+  Frozen learned rule vs always trump: 98 different choices, points +0.191 [+0.043, +0.339], strict wins +0.427 [-0.303, +1.156] pp
+  Hard filter (fallback legal) vs legal worlds: 0 different choices, points +0.000 [+0.000, +0.000], strict wins +0.000 [+0.000, +0.000] pp
+  Min-mismatch worlds vs legal worlds: 121 different choices, points -0.143 [-0.303, +0.018], strict wins -1.196 [-1.941, -0.450] pp
+  Soft posterior (eps=0.05) vs legal worlds: 69 different choices, points -0.082 [-0.199, +0.035], strict wins -0.256 [-0.630, +0.118] pp
+  Soft posterior (eps=0.15) vs legal worlds: 63 different choices, points -0.067 [-0.180, +0.047], strict wins -0.256 [-0.630, +0.118] pp
+  Soft posterior (eps=0.30) vs legal worlds: 49 different choices, points +0.032 [-0.060, +0.123], strict wins -0.085 [-0.375, +0.205] pp

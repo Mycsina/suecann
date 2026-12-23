@@ -142,3 +142,4 @@ cargo run --locked --release --manifest-path code/Cargo.toml -p sueca_solver --e
 
 - [Transfer to earlier tricks](phase-transfer.md)
 - [Hidden-world inference with unknown policies](unknown-policies.md)
+- [Hidden-world inference under misspecified policies](misspecified-policies.md)

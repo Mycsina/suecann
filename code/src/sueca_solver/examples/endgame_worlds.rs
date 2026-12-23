@@ -1,5 +1,7 @@
 #[allow(dead_code)]
 mod learned;
+#[path = "worlds/misspecified.rs"]
+mod misspecified;
 #[path = "worlds/mixed.rs"]
 mod mixed;
 mod strategy;
@@ -434,6 +436,11 @@ fn main() {
     if args.peek().is_some_and(|value| value == "mixed") {
         args.next();
         mixed::run(args);
+        return;
+    }
+    if args.peek().is_some_and(|value| value == "misspecified") {
+        args.next();
+        misspecified::run(args);
         return;
     }
     let positions = args.next().map_or(2_000, |value| {
