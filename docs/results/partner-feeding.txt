@@ -1,0 +1,122 @@
+Partner-feeding strategy discovery: train_deals=8000 (eligible=7934), test_deals=8000 (eligible=7934), worlds=16, seed=319741
+Eligible: 3rd or 4th to play, partner currently winning, >=2 legal non-trump cards with different point values.
+Teacher: PIMC-LateStrictWin(16) on all four seats. One eligible decision sampled uniformly per deal.
+
+=== Stratified counterfactual effect on held-out test set ===
+  Overall                      n= 7934 | PIMC fed  67.4% | FeedMax-Low(PIMC): pts +0.432 [+0.219, +0.645], win +1.160 [+0.416, +1.904] pp, mp +0.030 [+0.014, +0.046] | NonMaster-Low(PIMC): pts +0.458 [+0.301, +0.616], win +0.983 [+0.404, +1.562] pp | FeedMax-Low(Heur): pts +1.280 [+1.109, +1.451], win +2.634 [+1.980, +3.289] pp
+  3rd to play                  n= 5064 | PIMC fed  58.5% | FeedMax-Low(PIMC): pts -0.180 [-0.448, +0.087], win -0.237 [-1.145, +0.671] pp, mp -0.011 [-0.031, +0.009] | NonMaster-Low(PIMC): pts +0.108 [-0.091, +0.307], win +0.434 [-0.279, +1.148] pp | FeedMax-Low(Heur): pts +0.542 [+0.323, +0.762], win +1.284 [+0.453, +2.114] pp
+  4th to play                  n= 2870 | PIMC fed  83.0% | FeedMax-Low(PIMC): pts +1.512 [+1.166, +1.859], win +3.624 [+2.338, +4.909] pp, mp +0.102 [+0.074, +0.129] | NonMaster-Low(PIMC): pts +1.076 [+0.820, +1.333], win +1.951 [+0.964, +2.938] pp | FeedMax-Low(Heur): pts +2.581 [+2.317, +2.846], win +5.017 [+3.962, +6.073] pp
+  Following led suit           n= 4465 | PIMC fed  73.8% | FeedMax-Low(PIMC): pts +1.222 [+0.922, +1.521], win +2.576 [+1.542, +3.609] pp, mp +0.069 [+0.046, +0.091] | NonMaster-Low(PIMC): pts +0.472 [+0.257, +0.686], win +0.941 [+0.158, +1.723] pp | FeedMax-Low(Heur): pts +2.360 [+2.127, +2.593], win +4.726 [+3.825, +5.626] pp
+  Void (off-suit discard)      n= 3469 | PIMC fed  59.1% | FeedMax-Low(PIMC): pts -0.585 [-0.879, -0.291], win -0.663 [-1.721, +0.395] pp, mp -0.020 [-0.043, +0.003] | NonMaster-Low(PIMC): pts +0.441 [+0.210, +0.672], win +1.038 [+0.178, +1.898] pp | FeedMax-Low(Heur): pts -0.110 [-0.354, +0.133], win -0.058 [-0.996, +0.881] pp
+  3rd, partner boss secure     n=  878 | PIMC fed  65.4% | FeedMax-Low(PIMC): pts +0.063 [-0.394, +0.519], win -0.114 [-1.645, +1.417] pp, mp -0.005 [-0.040, +0.031] | NonMaster-Low(PIMC): pts +0.622 [+0.289, +0.955], win +0.683 [-0.539, +1.906] pp | FeedMax-Low(Heur): pts +0.202 [-0.199, +0.602], win +0.683 [-0.579, +1.946] pp
+  3rd, partner NOT secure      n= 4186 | PIMC fed  57.1% | FeedMax-Low(PIMC): pts -0.231 [-0.541, +0.078], win -0.263 [-1.313, +0.787] pp, mp -0.012 [-0.035, +0.011] | NonMaster-Low(PIMC): pts +0.000 [-0.230, +0.230], win +0.382 [-0.442, +1.207] pp | FeedMax-Low(Heur): pts +0.614 [+0.362, +0.866], win +1.409 [+0.440, +2.378] pp
+  3rd, 4th-opp void led        n=  518 | PIMC fed  42.7% | FeedMax-Low(PIMC): pts -0.875 [-1.390, -0.359], win -0.386 [-1.993, +1.220] pp, mp -0.039 [-0.078, +0.001] | NonMaster-Low(PIMC): pts +0.153 [-0.221, +0.526], win +1.351 [+0.356, +2.347] pp | FeedMax-Low(Heur): pts -0.946 [-1.437, -0.455], win -1.544 [-3.146, +0.057] pp
+  Partner won with trump       n= 1760 | PIMC fed  67.8% | FeedMax-Low(PIMC): pts -0.016 [-0.387, +0.355], win +0.057 [-1.294, +1.407] pp, mp +0.008 [-0.022, +0.037] | NonMaster-Low(PIMC): pts +0.440 [+0.151, +0.729], win +0.682 [-0.432, +1.795] pp | FeedMax-Low(Heur): pts +0.572 [+0.259, +0.885], win +0.795 [-0.329, +1.920] pp
+  Feed card is MASTER          n= 4654 | PIMC fed  64.1% | FeedMax-Low(PIMC): pts +0.358 [+0.055, +0.660], win +1.031 [+0.017, +2.045] pp, mp +0.024 [+0.002, +0.047] | NonMaster-Low(PIMC): pts +0.403 [+0.224, +0.581], win +0.731 [+0.103, +1.358] pp | FeedMax-Low(Heur): pts +1.380 [+1.124, +1.637], win +2.793 [+1.853, +3.734] pp
+  Feed card is NOT master      n= 3280 | PIMC fed  72.0% | FeedMax-Low(PIMC): pts +0.537 [+0.253, +0.822], win +1.341 [+0.260, +2.423] pp, mp +0.037 [+0.015, +0.060] | NonMaster-Low(PIMC): pts +0.537 [+0.253, +0.822], win +1.341 [+0.260, +2.423] pp | FeedMax-Low(Heur): pts +1.137 [+0.941, +1.334], win +2.409 [+1.557, +3.260] pp
+  4th + feed is MASTER         n= 1772 | PIMC fed  77.9% | FeedMax-Low(PIMC): pts +1.317 [+0.852, +1.783], win +3.386 [+1.694, +5.078] pp, mp +0.093 [+0.057, +0.130] | NonMaster-Low(PIMC): pts +0.611 [+0.341, +0.881], win +0.677 [-0.360, +1.715] pp | FeedMax-Low(Heur): pts +2.540 [+2.167, +2.913], win +4.910 [+3.490, +6.330] pp
+  4th + feed NOT master        n= 1098 | PIMC fed  91.2% | FeedMax-Low(PIMC): pts +1.827 [+1.320, +2.334], win +4.007 [+2.049, +5.966] pp, mp +0.116 [+0.074, +0.157] | NonMaster-Low(PIMC): pts +1.827 [+1.320, +2.334], win +4.007 [+2.049, +5.966] pp | FeedMax-Low(Heur): pts +2.648 [+2.308, +2.987], win +5.191 [+3.655, +6.728] pp
+  3rd + feed is MASTER         n= 2882 | PIMC fed  55.7% | FeedMax-Low(PIMC): pts -0.232 [-0.627, +0.162], win -0.416 [-1.678, +0.845] pp, mp -0.018 [-0.046, +0.010] | NonMaster-Low(PIMC): pts +0.274 [+0.039, +0.510], win +0.763 [-0.024, +1.550] pp | FeedMax-Low(Heur): pts +0.667 [+0.324, +1.010], win +1.492 [+0.252, +2.732] pp
+  3rd + feed NOT master        n= 2182 | PIMC fed  62.3% | FeedMax-Low(PIMC): pts -0.112 [-0.452, +0.228], win +0.000 [-1.290, +1.290] pp, mp -0.002 [-0.029, +0.025] | NonMaster-Low(PIMC): pts -0.112 [-0.452, +0.228], win +0.000 [-1.290, +1.290] pp | FeedMax-Low(Heur): pts +0.378 [+0.142, +0.613], win +1.008 [-0.007, +2.024] pp
+  Feed creates void            n=  586 | PIMC fed  61.6% | FeedMax-Low(PIMC): pts -0.437 [-1.061, +0.188], win +0.683 [-1.636, +3.001] pp, mp -0.031 [-0.082, +0.020] | NonMaster-Low(PIMC): pts +0.577 [+0.200, +0.954], win +2.218 [+0.850, +3.587] pp | FeedMax-Low(Heur): pts -0.085 [-0.622, +0.451], win +0.000 [-2.009, +2.009] pp
+  Feed does NOT create void    n= 7348 | PIMC fed  67.8% | FeedMax-Low(PIMC): pts +0.501 [+0.277, +0.725], win +1.198 [+0.416, +1.979] pp, mp +0.035 [+0.018, +0.052] | NonMaster-Low(PIMC): pts +0.449 [+0.282, +0.616], win +0.885 [+0.269, +1.500] pp | FeedMax-Low(Heur): pts +1.389 [+1.209, +1.568], win +2.844 [+2.156, +3.532] pp
+  Feed overtakes partner       n= 2040 | PIMC fed  66.8% | FeedMax-Low(PIMC): pts +1.324 [+0.806, +1.842], win +1.765 [+0.091, +3.439] pp, mp +0.054 [+0.017, +0.091] | NonMaster-Low(PIMC): pts +0.293 [-0.062, +0.649], win +0.441 [-0.786, +1.668] pp | FeedMax-Low(Heur): pts +2.980 [+2.539, +3.421], win +6.127 [+4.527, +7.728] pp
+  Feed pts >= 10 (A or 7)      n= 3930 | PIMC fed  67.7% | FeedMax-Low(PIMC): pts +0.342 [-0.030, +0.714], win +0.967 [-0.248, +2.182] pp, mp +0.027 [+0.000, +0.054] | NonMaster-Low(PIMC): pts +0.423 [+0.170, +0.675], win +0.738 [-0.133, +1.609] pp | FeedMax-Low(Heur): pts +1.618 [+1.298, +1.937], win +2.824 [+1.694, +3.955] pp
+  Feed pts 2..=4 (Q/J/K)       n= 4004 | PIMC fed  67.1% | FeedMax-Low(PIMC): pts +0.520 [+0.309, +0.731], win +1.349 [+0.482, +2.215] pp, mp +0.032 [+0.014, +0.051] | NonMaster-Low(PIMC): pts +0.493 [+0.304, +0.683], win +1.224 [+0.458, +1.989] pp | FeedMax-Low(Heur): pts +0.949 [+0.820, +1.077], win +2.448 [+1.777, +3.118] pp
+  Early (tricks 1-3)           n= 2599 | PIMC fed  77.5% | FeedMax-Low(PIMC): pts +0.999 [+0.529, +1.468], win +2.424 [+0.879, +3.969] pp, mp +0.065 [+0.031, +0.098] | NonMaster-Low(PIMC): pts +0.754 [+0.394, +1.114], win +1.193 [-0.053, +2.438] pp | FeedMax-Low(Heur): pts +2.375 [+2.021, +2.730], win +4.617 [+3.318, +5.916] pp
+  Mid (tricks 4-6)             n= 2898 | PIMC fed  68.3% | FeedMax-Low(PIMC): pts -0.164 [-0.522, +0.194], win +0.242 [-1.022, +1.505] pp, mp -0.002 [-0.029, +0.026] | NonMaster-Low(PIMC): pts +0.269 [+0.004, +0.534], win +0.828 [-0.175, +1.831] pp | FeedMax-Low(Heur): pts +0.895 [+0.604, +1.185], win +2.139 [+1.022, +3.256] pp
+  Late (tricks 7-9)            n= 2437 | PIMC fed  55.6% | FeedMax-Low(PIMC): pts +0.536 [+0.319, +0.753], win +0.903 [-0.042, +1.847] pp, mp +0.030 [+0.011, +0.050] | NonMaster-Low(PIMC): pts +0.368 [+0.242, +0.494], win +0.944 [+0.338, +1.550] pp | FeedMax-Low(Heur): pts +0.570 [+0.358, +0.782], win +1.108 [+0.188, +2.028] pp
+
+=== Pareto frontier (FeedMax vs PlayLow) optimized for CardPoints (min_leaf=317) ===
+Fitted depth-1 (1 splits):
+  IF must_follow_suit <= 0:
+    -> PLAY_LOW (n=3489, train delta=-0.4116)
+  ELSE (must_follow_suit > 0):
+    -> FEED_MAX (n=4445, train delta=+1.4412)
+Fitted depth-2 (2 splits):
+  IF must_follow_suit <= 0:
+    IF partner_boss_secure <= 0:
+      -> PLAY_LOW (n=1676, train delta=-1.8807)
+    ELSE (partner_boss_secure > 0):
+      -> FEED_MAX (n=1813, train delta=+0.9465)
+  ELSE (must_follow_suit > 0):
+    -> FEED_MAX (n=4445, train delta=+1.4412)
+Fitted depth-3 (3 splits):
+  IF must_follow_suit <= 0:
+    IF partner_boss_secure <= 0:
+      -> PLAY_LOW (n=1676, train delta=-1.8807)
+    ELSE (partner_boss_secure > 0):
+      IF feed_points <= 10:
+        -> FEED_MAX (n=1396, train delta=+1.6110)
+      ELSE (feed_points > 10):
+        -> PLAY_LOW (n=417, train delta=-1.2782)
+  ELSE (must_follow_suit > 0):
+    -> FEED_MAX (n=4445, train delta=+1.4412)
+Held-out evaluation under PIMC-16 continuations (n=7934):
+  Always PlayLow (0 splits)        vs PlayLow: pts +0.000 [+0.000, +0.000], win +0.000 [+0.000, +0.000] pp, mp +0.000 [+0.000, +0.000] | vs FeedMax: pts -0.432 [-0.645, -0.219], win -1.160 [-1.904, -0.416] pp
+  Always FeedMax (folk rule)       vs PlayLow: pts +0.432 [+0.219, +0.645], win +1.160 [+0.416, +1.904] pp, mp +0.030 [+0.014, +0.046] | vs FeedMax: pts +0.000 [+0.000, +0.000], win +0.000 [+0.000, +0.000] pp
+  FeedNonMasterMax (no masters)    vs PlayLow: pts +0.458 [+0.301, +0.616], win +0.983 [+0.404, +1.562] pp, mp +0.029 [+0.016, +0.041] | vs FeedMax: pts +0.026 [-0.137, +0.189], win -0.176 [-0.733, +0.380] pp
+  FeedNonMasterMax (4th/secure)    vs PlayLow: pts +0.458 [+0.358, +0.559], win +0.781 [+0.399, +1.164] pp, mp +0.026 [+0.018, +0.034] | vs FeedMax: pts +0.026 [-0.168, +0.220], win -0.378 [-1.046, +0.289] pp
+  Tree depth-1 (1 splits)          vs PlayLow: pts +0.687 [+0.518, +0.856], win +1.449 [+0.867, +2.032] pp, mp +0.039 [+0.026, +0.051] | vs FeedMax: pts +0.256 [+0.127, +0.384], win +0.290 [-0.173, +0.753] pp
+  Tree depth-2 (2 splits)          vs PlayLow: pts +0.934 [+0.747, +1.121], win +2.004 [+1.344, +2.664] pp, mp +0.053 [+0.039, +0.068] | vs FeedMax: pts +0.502 [+0.403, +0.601], win +0.844 [+0.504, +1.185] pp
+  Tree depth-3 (3 splits)          vs PlayLow: pts +1.014 [+0.834, +1.194], win +2.042 [+1.407, +2.677] pp, mp +0.056 [+0.042, +0.069] | vs FeedMax: pts +0.582 [+0.471, +0.693], win +0.882 [+0.497, +1.268] pp
+Same rules under Heuristic(current) continuations (n=7934):
+  Always FeedMax (folk rule)       vs PlayLow: pts +1.280 [+1.109, +1.451], win +2.634 [+1.980, +3.289] pp, mp +0.069 [+0.054, +0.083] | vs FeedMax: pts +0.000 [+0.000, +0.000], win +0.000 [+0.000, +0.000] pp
+  FeedNonMasterMax (no masters)    vs PlayLow: pts +0.803 [+0.694, +0.912], win +1.462 [+1.009, +1.915] pp, mp +0.043 [+0.033, +0.053] | vs FeedMax: pts -0.477 [-0.614, -0.339], win -1.172 [-1.686, -0.659] pp
+  Heuristic(current) incumbent     vs PlayLow: pts +1.108 [+0.990, +1.226], win +2.042 [+1.591, +2.492] pp, mp +0.058 [+0.048, +0.068] | vs FeedMax: pts -0.172 [-0.299, -0.045], win -0.592 [-1.089, -0.095] pp
+  Tree depth-2 (2 splits)          vs PlayLow: pts +1.625 [+1.475, +1.774], win +3.315 [+2.745, +3.885] pp, mp +0.088 [+0.076, +0.101] | vs FeedMax: pts +0.345 [+0.264, +0.425], win +0.681 [+0.363, +0.999] pp
+  Tree depth-3 (3 splits)          vs PlayLow: pts +1.660 [+1.519, +1.802], win +3.264 [+2.712, +3.817] pp, mp +0.090 [+0.078, +0.102] | vs FeedMax: pts +0.381 [+0.287, +0.474], win +0.630 [+0.283, +0.978] pp
+
+=== Pareto frontier (FeedMax vs PlayLow) optimized for StrictWin (min_leaf=317) ===
+Fitted depth-1 (1 splits):
+  IF opp_team_score <= 44:
+    -> FEED_MAX (n=6699, train delta=+0.0160)
+  ELSE (opp_team_score > 44):
+    -> PLAY_LOW (n=1235, train delta=-0.0113)
+Fitted depth-2 (3 splits):
+  IF opp_team_score <= 44:
+    IF outstanding_trumps <= 7:
+      -> FEED_MAX (n=5720, train delta=+0.0194)
+    ELSE (outstanding_trumps > 7):
+      -> PLAY_LOW (n=979, train delta=-0.0041)
+  ELSE (opp_team_score > 44):
+    IF feed_points <= 3:
+      -> FEED_MAX (n=461, train delta=+0.0108)
+    ELSE (feed_points > 3):
+      -> PLAY_LOW (n=774, train delta=-0.0245)
+Fitted depth-3 (5 splits):
+  IF opp_team_score <= 44:
+    IF outstanding_trumps <= 7:
+      IF rem_opp_void_led <= 0:
+        -> FEED_MAX (n=5332, train delta=+0.0212)
+      ELSE (rem_opp_void_led > 0):
+        -> PLAY_LOW (n=388, train delta=-0.0052)
+    ELSE (outstanding_trumps > 7):
+      IF order_in_trick <= 3:
+        -> PLAY_LOW (n=603, train delta=-0.0199)
+      ELSE (order_in_trick > 3):
+        -> FEED_MAX (n=376, train delta=+0.0213)
+  ELSE (opp_team_score > 44):
+    IF feed_points <= 3:
+      -> FEED_MAX (n=461, train delta=+0.0108)
+    ELSE (feed_points > 3):
+      -> PLAY_LOW (n=774, train delta=-0.0245)
+Held-out evaluation under PIMC-16 continuations (n=7934):
+  Always PlayLow (0 splits)        vs PlayLow: pts +0.000 [+0.000, +0.000], win +0.000 [+0.000, +0.000] pp, mp +0.000 [+0.000, +0.000] | vs FeedMax: pts -0.432 [-0.645, -0.219], win -1.160 [-1.904, -0.416] pp
+  Always FeedMax (folk rule)       vs PlayLow: pts +0.432 [+0.219, +0.645], win +1.160 [+0.416, +1.904] pp, mp +0.030 [+0.014, +0.046] | vs FeedMax: pts +0.000 [+0.000, +0.000], win +0.000 [+0.000, +0.000] pp
+  FeedNonMasterMax (no masters)    vs PlayLow: pts +0.458 [+0.301, +0.616], win +0.983 [+0.404, +1.562] pp, mp +0.029 [+0.016, +0.041] | vs FeedMax: pts +0.026 [-0.137, +0.189], win -0.176 [-0.733, +0.380] pp
+  FeedNonMasterMax (4th/secure)    vs PlayLow: pts +0.458 [+0.358, +0.559], win +0.781 [+0.399, +1.164] pp, mp +0.026 [+0.018, +0.034] | vs FeedMax: pts +0.026 [-0.168, +0.220], win -0.378 [-1.046, +0.289] pp
+  Tree depth-1 (1 splits)          vs PlayLow: pts +0.275 [+0.068, +0.482], win +1.134 [+0.422, +1.847] pp, mp +0.023 [+0.007, +0.038] | vs FeedMax: pts -0.157 [-0.207, -0.106], win -0.025 [-0.241, +0.190] pp
+  Tree depth-2 (3 splits)          vs PlayLow: pts +0.059 [-0.127, +0.245], win +0.555 [-0.095, +1.204] pp, mp +0.007 [-0.007, +0.021] | vs FeedMax: pts -0.373 [-0.476, -0.269], win -0.605 [-0.968, -0.242] pp
+  Tree depth-3 (5 splits)          vs PlayLow: pts +0.244 [+0.053, +0.436], win +0.870 [+0.195, +1.545] pp, mp +0.019 [+0.004, +0.033] | vs FeedMax: pts -0.187 [-0.281, -0.094], win -0.290 [-0.603, +0.024] pp
+Same rules under Heuristic(current) continuations (n=7934):
+  Always FeedMax (folk rule)       vs PlayLow: pts +1.280 [+1.109, +1.451], win +2.634 [+1.980, +3.289] pp, mp +0.069 [+0.054, +0.083] | vs FeedMax: pts +0.000 [+0.000, +0.000], win +0.000 [+0.000, +0.000] pp
+  FeedNonMasterMax (no masters)    vs PlayLow: pts +0.803 [+0.694, +0.912], win +1.462 [+1.009, +1.915] pp, mp +0.043 [+0.033, +0.053] | vs FeedMax: pts -0.477 [-0.614, -0.339], win -1.172 [-1.686, -0.659] pp
+  Heuristic(current) incumbent     vs PlayLow: pts +1.108 [+0.990, +1.226], win +2.042 [+1.591, +2.492] pp, mp +0.058 [+0.048, +0.068] | vs FeedMax: pts -0.172 [-0.299, -0.045], win -0.592 [-1.089, -0.095] pp
+  Tree depth-2 (3 splits)          vs PlayLow: pts +0.759 [+0.610, +0.907], win +1.802 [+1.229, +2.376] pp, mp +0.042 [+0.029, +0.054] | vs FeedMax: pts -0.521 [-0.609, -0.434], win -0.832 [-1.150, -0.514] pp
+  Tree depth-3 (5 splits)          vs PlayLow: pts +1.006 [+0.855, +1.157], win +2.269 [+1.682, +2.855] pp, mp +0.055 [+0.043, +0.068] | vs FeedMax: pts -0.274 [-0.356, -0.192], win -0.366 [-0.657, -0.074] pp
+
+Diagnostic: PIMC-16 chose exact FeedMax 56.8% (4509), exact PlayLow 27.4% (2170), other 15.8%.
+Depth-2 feeding rule (follow OR secure -> FeedMax, else PlayLow) vs Heuristic(current) (deals=50000, hands=100000): changed 93672 actions | pts +1.709 [+1.673, +1.745], strict wins +3.103 [+2.955, +3.251] pp, net mp +0.087 [+0.084, +0.090]
+Depth-3 feeding rule (+ off-suit Ace -> PlayLow) vs Heuristic(current) (deals=50000, hands=100000): changed 92623 actions | pts +1.545 [+1.510, +1.581], strict wins +2.808 [+2.663, +2.953] pp, net mp +0.078 [+0.075, +0.081]
+Depth-3b feeding rule (+ off-suit Ace -> FeedNonMaster) vs Heuristic(current) (deals=50000, hands=100000): changed 88562 actions | pts +1.673 [+1.638, +1.708], strict wins +3.040 [+2.897, +3.183] pp, net mp +0.085 [+0.082, +0.088]

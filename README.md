@@ -2,6 +2,10 @@
 
 This project uses simulation to study decisions in Sueca, a Portuguese four-player partnership trick-taking card game. The work on `master` starts with paired experiments and aims to produce strategy rules that can be explained in terms of what a player can observe.
 
+## When to feed points to your partner
+
+When acting third or fourth and your partner is winning the trick, play your highest-point non-trump card if you must follow suit or if your partner's trick is secure (fourth seat, or no beating card remains outside your hand). If you are void in the led suit and an opponent still acts who can beat your partner, play your lowest non-trump card. Under stronger (`PIMC-16`) play, also keep an off-suit Ace instead of discarding it onto a secure trick. Across 100,000 full hands against `Heuristic(current)`, the two-condition feeding rule improved strict win rate by **+3.103 percentage points** (+1.709 card points, +0.087 net match points). See [partner-feeding rule discovery](docs/partner-feeding.md).
+
 ## When to trump or discard
 
 On trick 8 or 9, if you cannot follow a nontrump lead, an opponent is winning, and you could either win with a trump or discard, start with this rule. **Play the lowest winning trump if the trick already contains card points. Otherwise discard your lowest-ranked nontrump.**
