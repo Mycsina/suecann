@@ -1146,6 +1146,7 @@ name = "sueca_solver"
 version = "0.1.0"
 dependencies = [
  "proptest",
+ "rand 0.9.4",
  "rayon",
  "serde",
  "serde_json",

@@ -1,17 +1,35 @@
-# CLAUDE.md — Agent Instructions for Sueca WANN
+# CLAUDE.md — Agent Instructions for Sueca Strategy Research
 
-## Project Overview
+## Current work on `master`
+
+Study Sueca strategy with controlled experiments in the `sueca_solver` Rust crate. Follow the [strategy discovery plan](docs/strategy-discovery.md). Run research examples and crate tests from the repository root.
+
+```bash
+cargo run --locked --release --manifest-path code/Cargo.toml -p sueca_solver --example trump_or_discard -- 100000 42
+cargo test --manifest-path code/Cargo.toml -p sueca_solver
+```
+
+- Use the engine for turn order, legal moves, ranks, and scoring. Partnership seats are two seats apart and play proceeds counterclockwise.
+- Build candidate rules from the acting hand and public observations. Keep the actual hidden hands confined to simulation and perfect-information diagnostics.
+- Compare actions or policies on the same deals and seat assignments. Record the seed, eligibility criteria, continuation policy, paired uncertainty, and ties. Reserve fresh deals for rule validation.
+- Keep the README, strategy plan, and run commands aligned with the implementation.
+
+## Legacy WANN research
+
+The `wann/symbolic` branch archives WANN and symbolic policy experiments. The documentation below describes that research and its tooling.
+
+### Project Overview
 
 Neurosymbolic AI that evolves Weight-Agnostic Neural Networks (WANNs) to play **Sueca** (Portuguese trick-taking card game). Networks use logical gates instead of traditional activations, output 6 φ-utility knobs (not cards), and are compiled into human-readable IF/THEN rules.
 
 The training pipeline is a pure-Rust binary (`sueca_wann`) that calls into the Rust game engine (`sueca_solver`). Python is used for cross-run comparison visualization and offline diagnostics (`code/scripts/compare_runs.py`, `reactive_ceiling.py`, `reactive_knob_ceiling.py`).
 
-## Project Documentation
+### Project Documentation
 
 - **`reference.md`** — Literature references with specific ideas taken from each paper.
 - **`ideas.md`** — Completed milestones and future improvement paths.
 
-## Tooling
+### Tooling
 
 - **Rust workspace**: `code/src/sueca_solver` (pure game engine, rlib only), `code/src/sueca_wann` (training binary + CLI) and `code/src/sueca_wasm` (WASM + interactive frontend in `frontend` folder)
 
@@ -20,7 +38,7 @@ The training pipeline is a pure-Rust binary (`sueca_wann`) that calls into the R
 - **Linting**: `cargo clippy --all`
 - **Python deps**: numpy, pandas, matplotlib, seaborn (visualization only)
 
-### WASM Pre-commit Hook
+#### WASM Pre-commit Hook
 
 A `code/.githooks/pre-commit` hook auto-rebuilds WASM and stages the output whenever Rust source files (`code/src/sueca_*`) are committed. One-time setup per clone:
 
@@ -30,12 +48,12 @@ git config core.hooksPath code/.githooks
 
 After this, every commit that touches Rust source automatically runs `wasm-pack build --target web` and `git add`s the regenerated `code/frontend/src/wasm/` files. No manual WASM rebuild step needed before push.
 
-## Documentation Maintenance
+### Documentation Maintenance
 
 - **Critical**: Whenever you make changes to the codebase that affect architecture, features, configuration, CLI, or module structure, you MUST update BOTH `README.md` and `CLAUDE.md` to reflect those changes. These two files are the project's source of truth and must stay in sync with the actual code.
 - After any non-trivial code change, re-verify claims in both files against the codebase and fix any discrepancies found.
 
-## Running Training
+### Running Training
 
 For hard computing tasks, you may choose to use arise. It has a RTX 3080, 64GB of ram and a i7-10750H.
 To connect you can just use ssh arise, it also has a Projects folder, which you are to always use.
@@ -52,13 +70,13 @@ cargo build -p sueca_wann --release
 
 Training creates dated run folders containing `training_stats.csv`, `training_state.bin`, a `data/` subdirectory (human-readable runtime snapshots — tabu lists, innovation registries, species summaries, MAP-Elites grid, population snapshots), and a `genomes/` subdirectory with `best_genome_final.json`, `hof_final.json`.
 
-## Running Benchmarks
+### Running Benchmarks
 
 ```bash
 ./target/release/sueca_wann benchmark --deals 200 --genome code/checkpoints/2026-06-03-2/genomes/best_genome_final.json
 ```
 
-## Extracting Rules
+### Extracting Rules
 
 ```bash
 ./target/release/sueca_wann compile-rules --genome code/checkpoints/2026-06-03-2/genomes/best_genome_final.json --output-dir code/checkpoints/2026-06-03-2
@@ -66,7 +84,7 @@ Training creates dated run folders containing `training_stats.csv`, `training_st
 
 Generates `compiled_rules.txt` (IF/THEN logic), `topology_graph.dot`, and `topology_graph.png` (via Graphviz `dot`).
 
-## Generating Expert Dataset
+### Generating Expert Dataset
 
 ```bash
 # Stage B card-match dataset (rollout teacher → free-card target, ~81% ceiling):
@@ -98,14 +116,14 @@ states are rejected. Phase-0 fitness blends card-match with clipped EV-regret sc
 PFS structural-mutation validation uses the same objective. `soft_balance_min_ratio`
 and `use_class_weighting` are vestigial under card-match fitness (kept for config/CLI compatibility).
 
-### Migrating Legacy Datasets
+#### Migrating Legacy Datasets
 
 Old datasets (33/35-feature states, the 3-intent soft-label format, or any
 version other than 4) are **rejected at load time** by the version gate — regenerate.
 The old `scripts/migrate_intents.py` flow is obsolete; there is no in-place
 3-intent → 6-knob migration path (the target representation changed entirely).
 
-## Removed: Optimize Weights
+### Removed: Optimize Weights
 
 The old `optimize-weights` command was removed (2026-06-25). Differential
 Evolution over independent per-connection continuous weights fought the
@@ -114,7 +132,7 @@ THRESHOLD champion: 27.9% vs Elite after DE vs 55.2% for the sweep-averaged
 sign-only champion (1000 deals). The correct production evaluation is the shared
 weight sweep over sign-only connections.
 
-## Pruning a Champion
+### Pruning a Champion
 
 ```bash
 ./target/release/sueca_wann prune \
@@ -131,7 +149,7 @@ within `--tolerance` of the original fixed-yardstick delta. Then
 stable gate (64 is a quick probe; 200 is safer). The previous card-match-gated
 prune was removed because it over-pruned for game strength.
 
-## Comparing Training Runs
+### Comparing Training Runs
 
 ```bash
 uv run python code/scripts/compare_runs.py
@@ -140,7 +158,7 @@ uv run python code/scripts/compare_runs.py --runs 2026-06-03-2
 
 Saves `code/checkpoints/run_comparison.png` with 4 panels: fitness, delta vs HeuristicBot, species diversity, network complexity.
 
-## Sueca Rules (Critical)
+### Sueca Rules (Critical)
 
 - **Deck**: 40 cards (standard 52 minus 8s, 9s, 10s). 4 suits × 10 ranks.
 - **Rank order** (high→low): **A > 7 > K > J > Q > 6 > 5 > 4 > 3 > 2**. Note: 7 (manilha) is second-highest.
@@ -152,7 +170,7 @@ Saves `code/checkpoints/run_comparison.png` with 4 panels: fitness, delta vs Heu
 - **Game-point tiers**: 61–90 pts = 1 game pt, 91–119 = 2, 120 (sweep) = 4, 60–60 = 0.
 - **Void tracking**: When a player doesn't follow suit, all players observe they're void in that suit. This is public information.
 
-## Architecture
+### Architecture
 
 ```
 Belief State (43 floats) → WANN (logical gates) → φ-Utility Knobs (6 outputs) → φ-Resolver → Card
@@ -236,7 +254,7 @@ but not recommended.
 - `checkpoint.rs` — Training state serialization (Bincode)
 - `config.rs` — TOML configuration loading
 
-### Belief State (43 inputs, all in [0,1])
+#### Belief State (43 inputs, all in [0,1])
 
 Redesigned to capture only information a human player can observe — no future-trick knowledge.
 Pruned 8 low-signal features (side-suit Ace/7 tracking, raw suit power) in favor of 10 tactical-affordance
@@ -295,7 +313,7 @@ code state, not as a validated production gain.
 | 41 | Lead_Point_Protection | Float | Lead-state legal point spread / 11.0 |
 | 42 | Lead_Boss_Or_Trump_Opening | Bool | Lead has a boss-card or trump opening available |
 
-### φ-Utility Knobs (6 outputs)
+#### φ-Utility Knobs (6 outputs)
 
 The WANN emits 6 knobs `w ∈ [-1,1]^6`, one per card-utility feature
 φ(card, state). The resolver plays `argmax_{legal} Σ_k w_k · φ_k(card, state)`
@@ -336,7 +354,7 @@ Stage B system is a fresh training run.
 Phase-1 delta +4.6 vs HeuristicBot** (peak). Beats the broken-substrate Stage-B
 run (flat −6 delta) and the legacy v6 (52.1% vs Elite).
 
-### WANN Constraints
+#### WANN Constraints
 
 - **Gene representation**: Connection genes `[5,N]` (innovation, src, dst, sign ∈ {+1,−1}, enabled). Node genes `[4,M]` (id, type, activation_fn, aggregation_fn).
 - **Initialization**: 43 input + 1 bias + 6 output nodes (BIAS_ID=43, OUTPUT_START=44, FIRST_HIDDEN_ID=50). All genomes start with these base nodes and receive random connections.
@@ -346,7 +364,7 @@ run (flat −6 delta) and the legacy v6 (52.1% vs Elite).
 - **All node outputs clamped to [0, 1]** (output knobs are then remapped to [-1,1]).
 - **Shared weight sweep**: Evaluate each topology at W ∈ {-2.0, -1.0, -0.5, 0.5, 1.0, 2.0}, including negative weights for inhibitory rule expression. Average fitness across all six weights for true weight-agnostic evaluation.
 
-### Training Pipeline
+#### Training Pipeline
 
 End to end: **Stage 0** generate the offline expert dataset (`generate-dataset`, rollout
 teacher — see "Generating Expert Dataset" above) → **Stage 1** Phase 0 supervised pretraining
@@ -375,7 +393,7 @@ are trained in parallel throughout and routed at play time by `BeliefFeature::Am
 
 **Per-generation profiling**: The training loop prints per-phase timings each generation: `phase`, `convert`, `eval`, `stats`, `reseed`, `breed`, `ckpt`. The CSV `elapsed_sec` column captures total wall-clock time including speciation and breeding (not just evaluation).
 
-### Evolution
+#### Evolution
 
 - **Duplicate deals**: Deals per generation × 4 seat rotations. Deals are **re-seeded each generation** (`seed=gen`) to prevent overfitting.
 - **Delta-fitness**: Each genome compared against HeuristicBot on the exact same deal/seat/opponents (Common Random Numbers). Eliminates deal-luck variance.
@@ -385,14 +403,14 @@ are trained in parallel throughout and routed at play time by `BeliefFeature::Am
 - **MAP-Elites**: 10×10 grid archiving behavioral specialists by win-preference (mean φ-WINS knob) and aggression. Sampled as opponents with 50% probability when HOF/MAP-Elites is selected (vs OldHeuristicBot baseline).
 - **Mutations**: Add node, add connection, toggle connection, flip sign, change activation, change aggregation. No weight mutation. Classified as `Structural` (add_node, add_conn — triggers PFS) or `NonStructural` (all others — skips PFS).
 
-## Code Conventions
+### Code Conventions
 
 - Rust source: `code/src/sueca_solver/src/` (engine), `code/src/sueca_wann/src/` (training + CLI).
 - Python is offline analysis/visualization only: `code/scripts/compare_runs.py` (cross-run plots), `reactive_ceiling.py` (unconstrained no-search row scorer), and `reactive_knob_ceiling.py` (constrained 6-knob resolver ceiling).
 - Tests must be thorough — test invariants (e.g., total points = 120), edge cases, and boundary values.
 - Rust functions: `#[inline(always)]` on hot-path bitboard/WANN ops.
 
-## Common Pitfalls
+### Common Pitfalls
 
 1. **Never leak opponent hand data** into visible state or belief vector.
 2. **Rank ordering is NOT standard** — 7 beats K in Sueca. Use `CARD_RANK` lookups, not card face values.

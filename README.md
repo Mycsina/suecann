@@ -1,10 +1,28 @@
-# Sueca WANN
+# Sueca Strategy Research
+
+This project uses simulation to study decisions in Sueca, a Portuguese four-player partnership trick-taking card game. The work on `master` starts with paired experiments and aims to produce strategy rules that can be explained in terms of what a player can observe.
+
+## Trump or discard
+
+The first experiment compares playing the lowest trump that beats the current winner with discarding the lowest-ranked nontrump when void in the led suit. It plays both actions on the same deal and measures the difference in the acting team's final card points and strict win rate.
+
+Run the pilot from the repository root with the default 100,000 deals and seed 42.
+
+```bash
+cargo run --locked --release --manifest-path code/Cargo.toml -p sueca_solver --example trump_or_discard -- 100000 42
+```
+
+See the [strategy discovery plan](docs/strategy-discovery.md) for the sampling criteria, results, and follow-up experiments.
+
+## Legacy WANN research
+
+The weight-agnostic neural network work and symbolic policy experiments are archived on the `wann/symbolic` branch. The documentation below records the earlier architecture, training workflow, and results.
 
 Evolves Weight-Agnostic Neural Networks (WANNs) to play Sueca, a Portuguese four-player partnership trick-taking card game. The system evolves discrete network topologies built from logical gates. You can compile the resulting networks into human-readable IF/THEN rules.
 
 > **Status (2026-06-26).** The canonical Stage-B champion is `checkpoints/stageb/2026-06-25-1`, which benchmarks at **55.2% ± 3.1% vs Elite** and **68.0% ± 2.9% vs OldHeuristic** (n=1000) with the THRESHOLD-output 6-φ resolver. The current 43-input belief expansion is experimental and has not improved WANN decision quality.
 
-## Architecture
+### Architecture
 
 ```
 Belief State (43 features) → WANN (Logical Gates) → φ-Utility Knobs (6 outputs) → φ-Resolver → Card
@@ -29,7 +47,7 @@ Belief State (43 features) → WANN (Logical Gates) → φ-Utility Knobs (6 outp
 
 **Why this design (Stage B, 2026-06-19).** A measured ceiling decomposition drove the overhaul: the prior 3-intent action vocabulary capped at ~57% vs Elite while the free-card ceiling is ~81%, and a continuous linear utility over these 6 features reaches ~81% (= free-card). The 3-intent vocabulary was the dominant ~24-point bottleneck; the φ-resolver recovers essentially all of it. (The prior 3-intent resolver `select_card_styled` / `resolve_intent` is retained only for the `OracleEnvelope` ceiling diagnostic.) Full spec: `docs/superpowers/specs/2026-06-19-resolver-overhaul-design.md`.
 
-### Belief State Layout (43 inputs, all in [0, 1])
+#### Belief State Layout (43 inputs, all in [0, 1])
 
 | Index | Feature | Type | Description |
 |:---:|---|---|---|
@@ -79,7 +97,7 @@ Belief State (43 features) → WANN (Logical Gates) → φ-Utility Knobs (6 outp
 
 Inputs 35-42 are experimental. They were added as a WANN-capacity probe; the constrained HGB 6-knob ceiling stayed roughly flat, and WANN knob distillation regressed from 0.550 card-match / 1.866 regret on the 35-input dataset to 0.530 / 2.006 on the 43-input dataset.
 
-### Dataset Pipeline (2026-06 Recovery)
+#### Dataset Pipeline (2026-06 Recovery)
 
 The dataset generator uses PIMC (Perfect Information Monte Carlo) with several quality filters:
 
@@ -100,14 +118,14 @@ code/target/release/sueca_wann generate-dataset \
   --output expert_states_v8.npz
 ```
 
-### Teacher selection (`--teacher`)
+#### Teacher selection (`--teacher`)
 
 The `--teacher` flag chooses the EV oracle that labels each state:
 
 - `--teacher alphabeta` (default) — deep PIMC with alpha-beta + late-game minimax. Its leaf eval returns the raw team score (`state.team_02_score`), which is **myopic**: it ties Elite rather than beating it, so its labels cap imitation at ≈Elite.
 - `--teacher rollout` — flat Monte-Carlo PIMC where each determinized world is finished with **Elite playouts** (`solve_pimc_rollout`). By the rollout policy-improvement theorem (1-ply move + Elite playout ≥ Elite), this is **supra-Elite (62% vs Elite)** *and* ~1000× cheaper than deep alpha-beta — the v6 dataset (15k states) generates in ~11s. This is the canonical teacher.
 
-## Benchmark Results (June 15 — canonical champion `checkpoints/production/2026-06-14-2`, "v6")
+### Benchmark Results (June 15 — canonical champion `checkpoints/production/2026-06-14-2`, "v6")
 
 **The WANN beats EliteHeuristicBot.** Win rates as the row bot vs each column bot, **3000 deals** (seat-rotated, so the margin is statistically pinned):
 
@@ -120,7 +138,7 @@ The `--teacher` flag chooses the EV oracle that labels each state:
 
 Head-to-head vs Elite: **52.1% ± 1.8% at n=3000** (95% CI [50.3%, 53.9%], excludes 50% — a significant win), card points 60.2 vs 59.8.
 
-### Why this champion is the canonical one: iso-strength, 4.5× simpler
+#### Why this champion is the canonical one: iso-strength, 4.5× simpler
 
 The June 14 "v5" champion (`2026-06-14-1`) also beat Elite (52.7%), but it was a 132-hidden-gate tangle. The v6 champion — trained on the **rollout teacher** dataset — is **statistically the same strength** but radically smaller, and that is the headline interpretability result:
 
@@ -131,7 +149,7 @@ The June 14 "v5" champion (`2026-06-14-1`) also beat Elite (52.7%), but it was a
 
 Both brains compile to human-readable IF/THEN steps over the 6 φ-knobs (see `compile-rules` output). A measured ceiling decomposition (2026-06-19) drove the Stage B resolver overhaul: the prior 3-intent action vocabulary capped at ~57% vs Elite while the **free-card ceiling is ~81%**, and a continuous linear utility over 6 hand-designed card features reaches ~81% (= free-card). The 3-intent vocabulary was the dominant ~24-point bottleneck; the φ-resolver recovers essentially all of it. (Earlier finding that a supra-Elite teacher "does not raise the benchmark" was true *inside* the old 3-intent cage — the real reachable ceiling is ~31 points above Elite.) Full decomposition in the design spec and `ideas.md`; the project's first Elite-beating champion was 30.2%.
 
-## Rust Crates
+### Rust Crates
 
 Three Rust crates, no Python FFI, no `.so` build step.
 
@@ -143,7 +161,7 @@ Three Rust crates, no Python FFI, no `.so` build step.
 cargo build --manifest-path code/Cargo.toml -p sueca_wann --release
 ```
 
-## Quick Start
+### Quick Start
 
 ```bash
 uv sync --project code                              # Python deps (visualization only)
@@ -151,7 +169,7 @@ cargo build --manifest-path code/Cargo.toml -p sueca_wann --release  # Build tra
 git config core.hooksPath code/.githooks                   # Activate WASM pre-commit hook
 ```
 
-### Training
+#### Training
 
 ```bash
 code/target/release/sueca_wann train --config code/configs/default.toml
@@ -160,29 +178,29 @@ code/target/release/sueca_wann train --config code/configs/default.toml --resume
 
 Creates `code/checkpoints/YYYY-MM-DD-N/` with training stats, checkpointed genomes, and Hall of Fame.
 
-### Tests
+#### Tests
 
 ```bash
 cargo test --manifest-path code/Cargo.toml --all
 ```
 
-## Reproducing the Results
+### Reproducing the Results
 
 All commands are run from the repository root. The canonical v6 champion lives at `code/checkpoints/production/2026-06-14-2/genomes/best_genome_final.json`. Checkpoints are tracked in the repo (final genomes, training stats, compiled rules, and the production directory; per-generation snapshots and binary training state are excluded via `code/checkpoints/.gitignore`).
 
-### Build
+#### Build
 
 ```bash
 cargo build --manifest-path code/Cargo.toml -p sueca_wann --release
 ```
 
-### Test
+#### Test
 
 ```bash
 cargo test --manifest-path code/Cargo.toml --all
 ```
 
-### Benchmark the Champion
+#### Benchmark the Champion
 
 Benchmarks the v6 champion against RandomBot, OldHeuristicBot, and EliteHeuristicBot in a round-robin tournament. Each matchup plays the same 3000 seat-rotated deals for a statistically-pinned result.
 
@@ -221,7 +239,7 @@ code/target/release/sueca_wann benchmark \
 
 The report is saved as `tournament_report.csv` alongside the genome file.
 
-### Compile Interpretable Rules
+#### Compile Interpretable Rules
 
 Extracts the champion's IF/THEN rules, DOT topology graph, and PNG rendering.
 
@@ -233,7 +251,7 @@ code/target/release/sueca_wann compile-rules \
 
 Generates `compiled_rules.txt`, `topology_graph.dot`, and `topology_graph.png` in the output directory.
 
-### Regenerate the v3 Expert Dataset
+#### Regenerate the v3 Expert Dataset
 
 Generates the 15k-state PIMC expert dataset used for Phase 0 pretraining (rollout teacher, supra-Elite labels).
 
@@ -244,7 +262,7 @@ code/target/release/sueca_wann generate-dataset \
   --output expert_states_v8.npz
 ```
 
-### Generate Report Figures
+#### Generate Report Figures
 
 Produces three PDF figures (`training_curve.pdf`, `tournament.pdf`, `complexity.pdf`) from the canonical results, saved into `report/figures/`.
 
@@ -252,7 +270,7 @@ Produces three PDF figures (`training_curve.pdf`, `tournament.pdf`, `complexity.
 uv run --project code python code/scripts/make_report_figures.py
 ```
 
-### Web Play Interface
+#### Web Play Interface
 
 To build and run the web play interface (React + WASM game loop):
 
@@ -272,7 +290,7 @@ To build and run the web play interface (React + WASM game loop):
 Open `http://localhost:5173` in your browser to play Sueca vs WANN/heuristics.
 
 
-### Benchmarking
+#### Benchmarking
 
 Run a round-robin tournament for any genome. If `--genome` is omitted, the latest genome under `code/checkpoints/` is auto-detected. See [Benchmark the Champion](#benchmark-the-champion) above for the canonical champion command and expected output.
 
@@ -284,7 +302,7 @@ Run a round-robin tournament for any genome. If `--genome` is omitted, the lates
 | `--seed` | 42 | RNG seed for reproducibility |
 | `--output-dir` | genome's directory | Where to save `tournament_report.csv` |
 
-### Comparing Runs
+#### Comparing Runs
 
 Cross-run comparison with 4-panel visualization (fitness, delta vs HeuristicBot, species diversity, network complexity):
 
@@ -295,7 +313,7 @@ uv run --project code python code/scripts/compare_runs.py --runs 2026-06-03-2  #
 
 Saves `code/checkpoints/run_comparison.png`.
 
-### Analyzing a Single Run
+#### Analyzing a Single Run
 
 Per-run training plots (fitness curves, species counts, network complexity over time):
 
@@ -305,7 +323,7 @@ uv run --project code python code/scripts/plot_training.py \
   --out-dir code/checkpoints/2026-06-03-2
 ```
 
-### Analyzing Expert Datasets
+#### Analyzing Expert Datasets
 
 ```bash
 uv run --project code python code/scripts/analyze_dataset.py expert_states.npz      # quick stats with plots
@@ -314,7 +332,7 @@ python3 code/scripts/reactive_ceiling.py code/expert_states_v8.npz              
 python3 code/scripts/reactive_knob_ceiling.py code/expert_states_v8.npz             # constrained 6-knob resolver ceiling
 ```
 
-### Batch Rule Compilation
+#### Batch Rule Compilation
 
 Compile rules for all genomes across all checkpoints:
 
@@ -322,7 +340,7 @@ Compile rules for all genomes across all checkpoints:
 uv run --project code python code/scripts/compile_all.py
 ```
 
-### Extracting Rules
+#### Extracting Rules
 
 ```bash
 # Default weight (1.0)
@@ -339,7 +357,7 @@ code/target/release/sueca_wann compile-rules \
 
 Generates `compiled_rules.txt` (IF/THEN logic), `topology_graph.dot`, and `topology_graph.png`.
 
-### Generating Expert Datasets
+#### Generating Expert Datasets
 
 ```bash
 code/target/release/sueca_wann generate-dataset \
@@ -347,11 +365,11 @@ code/target/release/sueca_wann generate-dataset \
   --output expert_states.npz
 ```
 
-### Removed: Optimize Weights
+#### Removed: Optimize Weights
 
 The old `optimize-weights` command was removed. Differential Evolution over independent per-connection continuous weights collapsed the Stage-B THRESHOLD champion (27.9% vs Elite) compared with the sweep-averaged sign-only champion (55.2% vs Elite, 1000 deals). Production evaluation uses the shared weight sweep.
 
-### Pruning Champions
+#### Pruning Champions
 
 ```bash
 code/target/release/sueca_wann prune \
@@ -361,14 +379,14 @@ code/target/release/sueca_wann prune \
 
 Pruning is game-delta-gated: Lead+Follow are evaluated jointly on fixed duplicate deals against a HeuristicBot baseline. A connection removal is kept only if average game-point delta stays within `--tolerance`; then disabled connections and dead-end hidden nodes are structurally compacted. Writes `<genome>_pruned.json`.
 
-## Training Pipeline
+### Training Pipeline
 
 End to end, a champion is produced in four stages: **(0)** generate an offline expert dataset,
 **(1)** supervised pretraining (Phase 0), **(2)** Phase 0→1 transfer, **(3)** co-evolutionary
 self-play (Phase 1). Two brains — **Lead** and **Follow** — are trained in parallel throughout
 and routed at play time by `BeliefFeature::AmILeading`.
 
-### Stage 0 — Expert Dataset Generation (offline, one-time)
+#### Stage 0 — Expert Dataset Generation (offline, one-time)
 
 `generate-dataset` produces a `.npz` (dataset version 4) of 43-feature belief states
 plus a compact `PhiCtx` (trump, ego hand, trick cards), a `best_cards` u64 mask,
@@ -380,7 +398,7 @@ each state the mask holds every legal card within one stderr of the best EV (tie
 are multi-label); forced and fully-ambiguous states are rejected. See the
 [Dataset Pipeline](#dataset-pipeline-2026-06-recovery) section for the filters and flags.
 
-### Stage 1 — Phase 0: Supervised Pretraining (gens 0 → `phase0_gens`)
+#### Stage 1 — Phase 0: Supervised Pretraining (gens 0 → `phase0_gens`)
 
 WANNs are pretrained by a **card-match + regret** objective. The anchor term is the
 fraction of states where the resolver's card (WANN → 6 knobs →
@@ -423,14 +441,14 @@ structural connectivity.
 * **Bloat control.** Neutral mutations that find no synergistic partner node are pruned by
   Pareto complexity domination.
 
-### Stage 2 — Phase 0→1 Transfer (at `phase0_gens`)
+#### Stage 2 — Phase 0→1 Transfer (at `phase0_gens`)
 
 HOF entries from Phase 0 are **re-evaluated under Phase 1 fitness** at the transition, so
 supervised knowledge carries into self-play instead of being discarded. Uniqueness filtering
 uses O(1) innovation-fingerprint hashing (`Genome::innovation_fingerprint()`), not O(pop²·E)
 pairwise compatibility distance.
 
-### Stage 3 — Phase 1: Co-evolutionary Self-Play (gens `phase0_gens` → `generations`)
+#### Stage 3 — Phase 1: Co-evolutionary Self-Play (gens `phase0_gens` → `generations`)
 
 * **Co-evolution.** Lead and Follow brains co-evolve: candidate Lead WANNs are paired with
   reference Follow champions and vice versa.
@@ -450,14 +468,14 @@ pairwise compatibility distance.
   (performance, simplicity) Pareto front to prevent bloat. Deals are re-seeded each generation
   to prevent memorization.
 
-### Outputs
+#### Outputs
 
 Each run writes a dated `code/checkpoints/YYYY-MM-DD-N/` containing `training_stats.csv`,
 `training_state.bin` (Bincode, resumable), a `data/` directory of human-readable runtime
 snapshots, and `genomes/` with `best_genome_final.json` and `hof_final.json`. See
 [Checkpoint Structure](#checkpoint-structure).
 
-## Checkpoint Structure
+### Checkpoint Structure
 
 The training state is statefully saved to a binary file `training_state.bin` using Bincode. Lead and Follow training states are fully encapsulated inside separate fields utilizing `BrainTrainingState`:
 
@@ -471,7 +489,7 @@ checkpoints/
       hof_final.json         # Final JsonHallOfFameJoint containing HOF entries for both brains
 ```
 
-## Configuration
+### Configuration
 
 Key hyperparameters from `code/configs/default.toml`:
 
@@ -505,7 +523,7 @@ Key hyperparameters from `code/configs/default.toml`:
 | curriculum | phase0_regret_scale | 8.0 | Regret where clipped score reaches 0 |
 | hall_of_fame | hof_size | 50 | Max HOF entries |
 
-## Source Layout
+### Source Layout
 
 ```
 src/
@@ -556,11 +574,11 @@ scripts/
   compile_all.py            # Batch rule compilation
 ```
 
-## Implemented Milestones & Advanced Search
+### Implemented Milestones & Advanced Search
 
-### 1. Linear Input Pruning (PFS-NEAT)
+#### 1. Linear Input Pruning (PFS-NEAT)
 WANNs are evolved from an empty starting footprint (0 active connections). Online Mutational Filtering verifies performance lift on connection proposals, protecting genomes from noisy/redundant inputs. Pareto selection pressure filters out neutral mutations that do not provide synergistic lifts over generations.
 
-### 2. SNAP-NEAT + Tabu search + Multi-Brain Partitioning
+#### 2. SNAP-NEAT + Tabu search + Multi-Brain Partitioning
 * **Two-Level Tabu Veto:** Compiles hardcoded static structural constraints (self-loops, bias/inputs as targets, and cycles) with a dynamic FIFO lock-free queue that stores degraded mutation paths to bypass redundant evaluation.
 * **Modular Multi-Brain co-evolution:** Evolve modular Lead Brain (leading hand) and Follow Brain (following hand) populations. Game actions route decisions dynamically per play using `BeliefFeature::AmILeading`. Split brains reduce strategic entropy, accelerating search accuracy.
