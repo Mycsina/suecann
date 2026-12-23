@@ -1,0 +1,66 @@
+deals=100000, seed=991773, each deal played in all four focal seats
+Changes count tested seats only and compare applied cards to the incumbent in the same state.
+Differences include all deals and use paired normal 95% confidence intervals clustered by deal.
+All current, rule on focal seat (deals=100000, focal hands=400000)
+  incumbent    mean points 60.000, strict wins 196566 (49.14%), ties 6868 (1.72%), changed actions 0/86215 eligible, hands with changes 0
+  learned      mean points 60.038, strict wins 196965 (49.24%), ties 6836 (1.71%), changed actions 18328/86545 eligible, hands with changes 18171
+  always trump mean points 60.000, strict wins 196566 (49.14%), ties 6868 (1.72%), changed actions 0/86215 eligible, hands with changes 0
+  trump with points mean points 60.027, strict wins 196842 (49.21%), ties 6843 (1.71%), changed actions 19886/86818 eligible, hands with changes 19675
+  Always trump matched the incumbent on every eligible action at tested seats.
+  Learned minus incumbent: points +0.038 [+0.033, +0.043], strict wins +0.100 [+0.079, +0.121] percentage points
+  Trump with points minus incumbent: points +0.027 [+0.023, +0.032], strict wins +0.069 [+0.049, +0.089] percentage points
+  Learned minus trump with points: points +0.011 [+0.008, +0.014], strict wins +0.031 [+0.021, +0.040] percentage points
+All old, rule on focal seat (deals=100000, focal hands=400000)
+  incumbent    mean points 60.000, strict wins 196302 (49.08%), ties 7396 (1.85%), changed actions 0/83903 eligible, hands with changes 0
+  learned      mean points 60.046, strict wins 196769 (49.19%), ties 7454 (1.86%), changed actions 32272/84565 eligible, hands with changes 31694
+  always trump mean points 60.000, strict wins 196302 (49.08%), ties 7396 (1.85%), changed actions 0/83903 eligible, hands with changes 0
+  trump with points mean points 60.046, strict wins 196590 (49.15%), ties 7505 (1.88%), changed actions 39884/84891 eligible, hands with changes 39045
+  Always trump matched the incumbent on every eligible action at tested seats.
+  Learned minus incumbent: points +0.046 [+0.040, +0.052], strict wins +0.117 [+0.091, +0.142] percentage points
+  Trump with points minus incumbent: points +0.046 [+0.040, +0.052], strict wins +0.072 [+0.045, +0.099] percentage points
+  Learned minus trump with points: points -0.000 [-0.003, +0.003], strict wins +0.045 [+0.034, +0.056] percentage points
+Current focal and partner, old opponents, rule on focal seat (deals=100000, focal hands=400000)
+  incumbent    mean points 62.877, strict wins 215554 (53.89%), ties 7256 (1.81%), changed actions 0/86108 eligible, hands with changes 0
+  learned      mean points 62.931, strict wins 216123 (54.03%), ties 7280 (1.82%), changed actions 25676/86765 eligible, hands with changes 25347
+  always trump mean points 62.877, strict wins 215554 (53.89%), ties 7256 (1.81%), changed actions 0/86108 eligible, hands with changes 0
+  trump with points mean points 62.926, strict wins 215976 (53.99%), ties 7286 (1.82%), changed actions 31096/87082 eligible, hands with changes 30617
+  Always trump matched the incumbent on every eligible action at tested seats.
+  Learned minus incumbent: points +0.053 [+0.047, +0.059], strict wins +0.142 [+0.117, +0.168] percentage points
+  Trump with points minus incumbent: points +0.049 [+0.043, +0.055], strict wins +0.105 [+0.079, +0.132] percentage points
+  Learned minus trump with points: points +0.004 [+0.001, +0.007], strict wins +0.037 [+0.026, +0.048] percentage points
+Current focal and opponents, old partner, rule on focal seat (deals=100000, focal hands=400000)
+  incumbent    mean points 58.734, strict wins 188210 (47.05%), ties 6980 (1.75%), changed actions 0/85621 eligible, hands with changes 0
+  learned      mean points 58.776, strict wins 188656 (47.16%), ties 6944 (1.74%), changed actions 22056/86114 eligible, hands with changes 21764
+  always trump mean points 58.734, strict wins 188210 (47.05%), ties 6980 (1.75%), changed actions 0/85621 eligible, hands with changes 0
+  trump with points mean points 58.764, strict wins 188499 (47.12%), ties 6969 (1.74%), changed actions 25023/86410 eligible, hands with changes 24626
+  Always trump matched the incumbent on every eligible action at tested seats.
+  Learned minus incumbent: points +0.042 [+0.036, +0.047], strict wins +0.112 [+0.088, +0.135] percentage points
+  Trump with points minus incumbent: points +0.030 [+0.024, +0.036], strict wins +0.072 [+0.049, +0.096] percentage points
+  Learned minus trump with points: points +0.012 [+0.009, +0.014], strict wins +0.039 [+0.030, +0.049] percentage points
+All current, rule on both focal teammates (deals=100000, focal hands=400000)
+  incumbent    mean points 60.000, strict wins 196566 (49.14%), ties 6868 (1.72%), changed actions 0/172430 eligible, hands with changes 0
+  learned      mean points 60.072, strict wins 197274 (49.32%), ties 6806 (1.70%), changed actions 37060/178570 eligible, hands with changes 35182
+  always trump mean points 60.000, strict wins 196566 (49.14%), ties 6868 (1.72%), changed actions 0/172430 eligible, hands with changes 0
+  trump with points mean points 60.051, strict wins 197024 (49.26%), ties 6822 (1.71%), changed actions 40098/178676 eligible, hands with changes 37932
+  Always trump matched the incumbent on every eligible action at tested seats.
+  Learned minus incumbent: points +0.072 [+0.063, +0.082], strict wins +0.177 [+0.137, +0.217] percentage points
+  Trump with points minus incumbent: points +0.051 [+0.042, +0.061], strict wins +0.114 [+0.075, +0.154] percentage points
+  Learned minus trump with points: points +0.021 [+0.016, +0.026], strict wins +0.062 [+0.044, +0.081] percentage points
+Current partner, learned opponents, rule on focal seat (deals=100000, focal hands=400000)
+  incumbent    mean points 59.928, strict wins 195920 (48.98%), ties 6806 (1.70%), changed actions 0/81119 eligible, hands with changes 0
+  learned      mean points 59.965, strict wins 196292 (49.07%), ties 6795 (1.70%), changed actions 16929/81378 eligible, hands with changes 16844
+  always trump mean points 59.928, strict wins 195920 (48.98%), ties 6806 (1.70%), changed actions 0/81119 eligible, hands with changes 0
+  trump with points mean points 59.958, strict wins 196195 (49.05%), ties 6790 (1.70%), changed actions 17602/81530 eligible, hands with changes 17501
+  Always trump matched the incumbent on every eligible action at tested seats.
+  Learned minus incumbent: points +0.037 [+0.033, +0.042], strict wins +0.093 [+0.073, +0.113] percentage points
+  Trump with points minus incumbent: points +0.030 [+0.025, +0.035], strict wins +0.069 [+0.049, +0.089] percentage points
+  Learned minus trump with points: points +0.007 [+0.005, +0.010], strict wins +0.024 [+0.015, +0.033] percentage points
+Learned partner and opponents, rule on focal seat (deals=100000, focal hands=400000)
+  incumbent    mean points 59.965, strict wins 196292 (49.07%), ties 6795 (1.70%), changed actions 0/84211 eligible, hands with changes 0
+  learned      mean points 60.000, strict wins 196610 (49.15%), ties 6780 (1.70%), changed actions 17302/84479 eligible, hands with changes 17153
+  always trump mean points 59.965, strict wins 196292 (49.07%), ties 6795 (1.70%), changed actions 0/84211 eligible, hands with changes 0
+  trump with points mean points 59.993, strict wins 196512 (49.13%), ties 6778 (1.69%), changed actions 17941/84635 eligible, hands with changes 17775
+  Always trump matched the incumbent on every eligible action at tested seats.
+  Learned minus incumbent: points +0.035 [+0.030, +0.040], strict wins +0.080 [+0.059, +0.100] percentage points
+  Trump with points minus incumbent: points +0.028 [+0.023, +0.033], strict wins +0.055 [+0.034, +0.076] percentage points
+  Learned minus trump with points: points +0.007 [+0.005, +0.010], strict wins +0.025 [+0.016, +0.033] percentage points

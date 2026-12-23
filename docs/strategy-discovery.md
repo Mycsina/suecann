@@ -37,12 +37,108 @@ With heuristic continuations, playing the lowest winning trump improved both out
 
 ## 2. Enumerate hidden deals in the endgame
 
-For each observable position, assign unseen cards to the other three players subject to remaining hand sizes and void information inferred from public play. Verify that the enumeration includes the actual hidden deal and that each enumerated deal is consistent with the public history. Begin with equal weight on compatible deals and state that assumption when reporting results. Compare the same legal actions on every hidden deal with heuristic rollouts and exact perfect-information endgame search. Report when action rankings differ across deals or continuation methods. Treat results from perfect-information search as diagnostics for the hidden-information problem.
+We generated 19,118 deals with seed 60719 to obtain 10,000 first eligible positions under the current heuristic. For each position we reconstructed the unseen cards from public play and the acting hand. We assigned them to the other three players subject to the known hand sizes and voids, replayed the observed history to check legality, and verified that the actual deal appeared exactly once. We weighted worlds equally within each position and positions equally in the summary.
+
+The 10,000 positions admitted 1,810,063 legal allocations. Of these, 192,479 reproduced all observed choices when replayed under the **known deterministic current heuristic**. Another filter retained 190,927 worlds that also reproduced the absence of an earlier eligible decision. That last filter checks the sampling design and uses information about earlier opportunities that a player would not generally observe.
+
+We forced each action and compared current-heuristic rollouts with exact minimax on the remaining cards. Minimax gives both sides full information and optimizes final team card points. The resulting scores also give strict-win indicators. This is a diagnostic for how action rankings depend on information and continuation.
+
+| Worlds | Heuristic overall points | Perfect-information overall points | Heuristic second-to-play points | Perfect-information second-to-play points |
+| --- | ---: | ---: | ---: | ---: |
+| Actual deal | +1.806 [1.633, 1.979] | +2.345 [2.196, 2.494] | −0.199 [−0.402, 0.004] | +0.784 [0.621, 0.946] |
+| Legal | +2.151 [2.046, 2.255] | +2.797 [2.691, 2.902] | +0.327 [0.227, 0.427] | +1.210 [1.113, 1.306] |
+| Policy-compatible | +1.778 [1.640, 1.915] | +2.408 [2.281, 2.536] | −0.245 [−0.395, −0.095] | +0.858 [0.728, 0.987] |
+| Policy-compatible, adjusted for eligibility | +1.779 [1.642, 1.917] | +2.395 [2.268, 2.523] | −0.245 [−0.395, −0.095] | +0.858 [0.728, 0.987] |
+
+Differences are trump minus discard with paired normal 95% intervals. For second to play, weighting all legal worlds made trumping look favorable under heuristic continuations, while conditioning on the known policy restored the negative point estimate observed on the actual deals. Switching from heuristic continuation to perfect-information search then reversed the sign. Within a position, some legal worlds strictly favored each action in 84.46% of positions under heuristic continuation and 77.15% under perfect information. Those shares fell to 42.98% and 31.18% among policy-compatible worlds.
+
+### Choosing from inferred worlds
+
+We also chose between the two actions using heuristic outcomes averaged over legal or policy-compatible worlds. The chooser maximizes expected strict wins, then expected points, and defaults to trump if both are tied. We scored each chosen action on the actual allocation under heuristic continuation, paired with the alternative on the same position. Brackets give paired normal 95% intervals.
+
+| Comparison | Different choices | Card-point difference | Strict-win difference (pp) |
+| --- | ---: | ---: | ---: |
+| Legal-world chooser vs always trump | 3,587 | +0.756 [0.660, 0.852] | +2.340 [1.964, 2.716] |
+| Policy-compatible chooser vs always trump | 3,633 | +1.531 [1.435, 1.627] | +3.710 [3.317, 4.103] |
+| Frozen tree vs always trump | 2,404 | +0.173 [0.098, 0.249] | +0.280 [−0.019, 0.579] |
+| Policy-compatible chooser vs legal-world chooser | 2,434 | +0.775 [0.703, 0.847] | +1.370 [1.118, 1.622] |
+
+The policy-compatible chooser gains 1.800 pp [1.444, 2.155] over the legal-world chooser in second position. This experiment evaluates a single action with the data-generating policy known exactly. Its applicability to unfamiliar policies or repeated play remains open.
+
+```bash
+cargo run --locked --release --manifest-path code/Cargo.toml -p sueca_solver --example endgame_worlds -- 10000 60719
+```
+
+[Raw hidden-deal results](results/sueca-worlds.txt) include strict wins, ties, and rankings by position.
 
 ## 3. Expand coverage with self-play
 
-Collect decisions from games among a mix of frozen policies, starting with the existing heuristics and adding tested rule variants. Vary seats, leaders and trump suits. Keep training and evaluation deals disjoint and keep all observations from a deal in the same split. Compare candidate decisions on duplicate deals and track which partner and opponent policies generated and continued each position.
+On 300,000 fresh deals with seed 48721, we independently assigned the old or current heuristic to each seat with equal probability. We kept each assignment throughout the simulated hand, including both continuations after the first eligible decision. The two forced actions started from the identical deal and public history. The sampled deals yielded 158,311 eligible decisions (52.770%). All 16 seat assignments contributed, ranging from 9,670 to 10,090 eligible decisions per assignment.
+
+We fit a decision tree of depth at most three with at least 1,000 training decisions per leaf. At each split we maximized the gain in paired strict wins, using the better action on each side of the split. Candidate conditions included position, trick points, team points from completed tricks, the lowest winning trump’s rank, the discard’s point value, own trump count, trumps outstanding outside the acting hand, publicly known voids, tricks remaining, and whether a trump currently wins the trick. Outstanding trumps are computable from the deck, public play, and the acting hand. The fit chose 107,589 trumps and scored 72,769 strict wins and 3,089 ties in training. The incumbent and always-trump arms each scored 71,818 wins and 3,057 ties. Always discard scored 67,813 wins and 3,083 ties.
+
+```bash
+cargo run --locked --release --manifest-path code/Cargo.toml -p sueca_solver --example learn_rule -- train 300000 48721
+cargo run --locked --release --manifest-path code/Cargo.toml -p sueca_solver --example learn_rule -- check
+```
+
+The check regenerates the data and compares the refitted tree with the frozen one.
 
 ## 4. Extract and validate rules
 
-Fit small decision trees or explicit threshold rules using only observable features, such as trick points, position within the trick, known voids, and outstanding trumps. Prefer rules that hold across plausible hidden deals and have enough examples to support their conditions. Freeze the conditions and any fallback before testing on fresh deals. Test both a single intervention and repeated use in full games, with duplicate deals across seat assignments and multiple partner and opponent policies. Report eligibility, ties, paired point and strict-win differences, and 95% intervals. Record where a rule is unreliable so that its stated conditions match the evidence.
+### Frozen decision rule
+
+Apply the rule only at the eligible decisions defined in the pilot. At every other decision, keep the incumbent's play. At an eligible decision, play the lowest winning trump in any of these cases.
+
+- The trick contains zero points, your team has at least 55 points from completed tricks, and the lowest winning trump ranks at least as high as a 4.
+- The trick contains points, at most one player still to act is known to be void in the led suit, and at most six trumps remain unplayed outside your hand.
+- The trick contains points, both players still to act are known to be void in the led suit, and you hold exactly one trump.
+
+Otherwise discard the lowest-ranked nontrump, breaking equal ranks by the lower card ID. The engine's rank order from lowest to highest is **2, 3, 4, 5, 6, Q, J, K, 7, A**. The simpler rule plays the lowest winning trump whenever the current trick already contains points. It discards at eligible zero-point tricks and keeps the incumbent's play outside eligibility.
+
+### Single intervention on fresh deals
+
+We evaluated the frozen rule on the first eligible decision of 100,000 fresh deals per background under seed 77531. Each background used the same shuffled deals, with all current, all old, or randomly mixed old/current policies. We then let those policies continue after the intervention. Differences below use paired normal 95% intervals and percentage points for strict wins.
+
+| Background | Eligible deals | Tree ties | Tree vs simple rule, points | Tree vs simple rule, strict wins (pp) | Tree vs incumbent, strict wins (pp) | Tree vs discard, strict wins (pp) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| All current | 53,526 | 985 | +0.038 [0.022, 0.054] | +0.127 [0.066, 0.188] | +0.617 [0.476, 0.757] | +3.490 [3.233, 3.747] |
+| All old | 52,738 | 1,057 | +0.013 [−0.004, 0.029] | +0.188 [0.123, 0.252] | +0.772 [0.604, 0.940] | +2.566 [2.348, 2.783] |
+| Mixed | 52,571 | 952 | +0.024 [0.008, 0.040] | +0.103 [0.041, 0.164] | +0.675 [0.520, 0.831] | +2.876 [2.635, 3.117] |
+
+The always-trump arm and incumbent had identical outcomes in each background. The raw report includes points, wins, ties, and the paired trump-minus-discard comparisons at each leaf.
+
+The leaf results consistently favor discard on a zero-point trick with at most 54 secured points. They consistently favor trump on a zero-point trick with at least 55 secured points and a winning trump of 4 or higher in strict wins, with point intervals that include zero. A trick containing points with at most one later known void and at most six outstanding trumps is the largest leaf and favors trump across all three backgrounds. The rare one-trump leaf with two later known voids has mixed strict-win signs and intervals spanning zero throughout. The small leaves for a zero-point trick with a high team score and a 2 or 3 as the winning trump, and for a positive-point trick with at most one later known void but more than six outstanding trumps, also have strict-win intervals spanning zero. With two later known voids and more than one own trump, discard improved card points in all three backgrounds and strict wins in two.
+
+```bash
+cargo run --locked --release --manifest-path code/Cargo.toml -p sueca_solver --example learn_rule -- validate 100000 77531
+```
+
+[Raw single-intervention results](results/sueca-single-validation.txt)
+
+### Repeated use in full games
+
+We replayed 100,000 fresh deals under seed 991773, with each seat taking the focal role in each scenario. The rule applied on every eligible turn of the tested seat or seats. Unmodified seats and any background adopters used the same policy assignments across arms. The estimates include deals with no intervention and use paired deal-level averages across focal rotations for the 95% intervals. In the both-teammates scenario, each team appears twice among the four focal perspectives. The always-trump arm matched the incumbent action on every eligible turn of the tested seats.
+
+| Background | Tree vs simple rule, points | Tree vs simple rule, strict wins (pp) | Simple rule vs incumbent, strict wins (pp) | Tree vs incumbent, strict wins (pp) |
+| --- | ---: | ---: | ---: | ---: |
+| All current | +0.011 [0.008, 0.014] | +0.031 [0.021, 0.040] | +0.069 [0.049, 0.089] | +0.100 [0.079, 0.121] |
+| All old | −0.000 [−0.003, 0.003] | +0.045 [0.034, 0.056] | +0.072 [0.045, 0.099] | +0.117 [0.091, 0.142] |
+| Current partner, old opponents | +0.004 [0.001, 0.007] | +0.037 [0.026, 0.048] | +0.105 [0.079, 0.132] | +0.142 [0.117, 0.168] |
+| Old partner, current opponents | +0.012 [0.009, 0.014] | +0.039 [0.030, 0.049] | +0.072 [0.049, 0.096] | +0.112 [0.088, 0.135] |
+| All current, both teammates tested | +0.021 [0.016, 0.026] | +0.062 [0.044, 0.081] | +0.114 [0.075, 0.154] | +0.177 [0.137, 0.217] |
+| Current partner, learned opponents | +0.007 [0.005, 0.010] | +0.024 [0.015, 0.033] | +0.069 [0.049, 0.089] | +0.093 [0.073, 0.113] |
+| Learned partner and opponents | +0.007 [0.005, 0.010] | +0.025 [0.016, 0.033] | +0.055 [0.034, 0.076] | +0.080 [0.059, 0.100] |
+
+The simple rule captured much of the strict-win gain against the incumbents. The fitted exceptions added a smaller gain in all seven tested settings, including games with the frozen tree on the opposing seats. The evidence applies to this late-game eligibility and these simulated partners and opponents.
+
+```bash
+cargo run --locked --release --manifest-path code/Cargo.toml -p sueca_solver --example rule_validation -- 100000 991773
+```
+
+[Raw repeated-use results](results/sueca-full-validation.txt) include strict wins, ties, eligibility and action changes for each arm.
+
+## Follow-on experiments
+
+- [Transfer to earlier tricks](phase-transfer.md)
+- [Hidden-world inference with unknown policies](unknown-policies.md)

@@ -1,0 +1,119 @@
+Single-intervention validation, deals=100000 per policy mix, seed=77531
+The trick-points rule plays trump iff the current trick has points.
+all-current
+  eligible 53526 (53.526%), rule plays trump 40218 times
+  rule         mean points 58.313, strict wins 24651 (46.054%), ties 985
+  incumbent    mean points 58.055, strict wins 24321 (45.438%), ties 995
+    rule minus incumbent: points +0.258 [+0.224, +0.292], strict wins +0.617 [+0.476, +0.757] pp, equal points 44433
+  always trump mean points 58.055, strict wins 24321 (45.438%), ties 995
+    rule minus always trump: points +0.258 [+0.224, +0.292], strict wins +0.617 [+0.476, +0.757] pp, equal points 44433
+  discard      mean points 56.353, strict wins 22783 (42.564%), ties 1002
+    rule minus discard: points +1.960 [+1.893, +2.027], strict wins +3.490 [+3.233, +3.747] pp, equal points 22036
+  trick-points rule mean points 58.275, strict wins 24583 (45.927%), ties 982
+    rule minus trick-points rule: points +0.038 [+0.022, +0.054], strict wins +0.127 [+0.066, +0.188] pp, equal points 51213
+  leaf 2: rule plays discard, eligible 11164
+  trump        mean points 51.134, strict wins 3606 (32.300%), ties 218
+  discard      mean points 52.200, strict wins 3885 (34.799%), ties 212
+    trump minus discard: points -1.066 [-1.217, -0.916], strict wins -2.499 [-3.125, -1.873] pp, equal points 3458
+  leaf 4: rule plays discard, eligible 220
+  trump        mean points 76.186, strict wins 190 (86.364%), ties 8
+  discard      mean points 76.200, strict wins 192 (87.273%), ties 7
+    trump minus discard: points -0.014 [-0.814, +0.787], strict wins -0.909 [-4.479, +2.661] pp, equal points 101
+  leaf 5: rule plays trump, eligible 1478
+  trump        mean points 80.986, strict wins 1358 (91.881%), ties 29
+  discard      mean points 80.888, strict wins 1339 (90.595%), ties 23
+    trump minus discard: points +0.097 [-0.277, +0.472], strict wins +1.286 [+0.079, +2.492] pp, equal points 433
+  leaf 8: rule plays trump, eligible 37552
+  trump        mean points 59.353, strict wins 17904 (47.678%), ties 686
+  discard      mean points 56.565, strict wins 16048 (42.735%), ties 709
+    trump minus discard: points +2.789 [+2.697, +2.880], strict wins +4.942 [+4.584, +5.301] pp, equal points 7863
+  leaf 9: rule plays discard, eligible 876
+  trump        mean points 55.636, strict wins 360 (41.096%), ties 20
+  discard      mean points 56.051, strict wins 371 (42.352%), ties 14
+    trump minus discard: points -0.416 [-0.857, +0.026], strict wins -1.256 [-3.218, +0.707] pp, equal points 300
+  leaf 11: rule plays trump, eligible 1188
+  trump        mean points 53.116, strict wins 445 (37.458%), ties 17
+  discard      mean points 53.073, strict wins 452 (38.047%), ties 17
+    trump minus discard: points +0.043 [-0.410, +0.496], strict wins -0.589 [-2.343, +1.165] pp, equal points 432
+  leaf 12: rule plays discard, eligible 1048
+  trump        mean points 56.741, strict wins 458 (43.702%), ties 17
+  discard      mean points 58.198, strict wins 496 (47.328%), ties 20
+    trump minus discard: points -1.457 [-1.946, -0.968], strict wins -3.626 [-5.612, -1.640] pp, equal points 356
+all-old
+  eligible 52738 (52.738%), rule plays trump 30910 times
+  rule         mean points 58.410, strict wins 24227 (45.938%), ties 1057
+  incumbent    mean points 58.087, strict wins 23820 (45.167%), ties 1062
+    rule minus incumbent: points +0.323 [+0.284, +0.362], strict wins +0.772 [+0.604, +0.940] pp, equal points 38469
+  always trump mean points 58.087, strict wins 23820 (45.167%), ties 1062
+    rule minus always trump: points +0.323 [+0.284, +0.362], strict wins +0.772 [+0.604, +0.940] pp, equal points 38469
+  discard      mean points 57.153, strict wins 22874 (43.373%), ties 1106
+    rule minus discard: points +1.257 [+1.206, +1.308], strict wins +2.566 [+2.348, +2.783] pp, equal points 28901
+  trick-points rule mean points 58.397, strict wins 24128 (45.751%), ties 1068
+    rule minus trick-points rule: points +0.013 [-0.004, +0.029], strict wins +0.188 [+0.123, +0.252] pp, equal points 49495
+  leaf 2: rule plays discard, eligible 20301
+  trump        mean points 50.011, strict wins 5791 (28.526%), ties 400
+  discard      mean points 50.786, strict wins 6164 (30.363%), ties 398
+    trump minus discard: points -0.775 [-0.873, -0.676], strict wins -1.837 [-2.260, -1.414] pp, equal points 6925
+  leaf 4: rule plays discard, eligible 597
+  trump        mean points 74.926, strict wins 502 (84.087%), ties 21
+  discard      mean points 75.419, strict wins 512 (85.762%), ties 21
+    trump minus discard: points -0.492 [-0.924, -0.061], strict wins -1.675 [-3.749, +0.399] pp, equal points 292
+  leaf 5: rule plays trump, eligible 4018
+  trump        mean points 79.515, strict wins 3692 (91.887%), ties 82
+  discard      mean points 79.594, strict wins 3617 (90.020%), ties 90
+    trump minus discard: points -0.080 [-0.272, +0.112], strict wins +1.867 [+1.140, +2.593] pp, equal points 1363
+  leaf 8: rule plays trump, eligible 26531
+  trump        mean points 60.744, strict wins 13317 (50.194%), ties 535
+  discard      mean points 58.234, strict wins 12045 (45.400%), ties 574
+    trump minus discard: points +2.510 [+2.415, +2.606], strict wins +4.794 [+4.380, +5.209] pp, equal points 5557
+  leaf 9: rule plays discard, eligible 532
+  trump        mean points 57.825, strict wins 230 (43.233%), ties 10
+  discard      mean points 58.359, strict wins 233 (43.797%), ties 7
+    trump minus discard: points -0.534 [-1.036, -0.032], strict wins -0.564 [-2.866, +1.739] pp, equal points 206
+  leaf 11: rule plays trump, eligible 361
+  trump        mean points 52.163, strict wins 120 (33.241%), ties 7
+  discard      mean points 52.133, strict wins 114 (31.579%), ties 9
+    trump minus discard: points +0.030 [-0.558, +0.618], strict wins +1.662 [-0.638, +3.962] pp, equal points 153
+  leaf 12: rule plays discard, eligible 398
+  trump        mean points 57.078, strict wins 168 (42.211%), ties 7
+  discard      mean points 58.849, strict wins 189 (47.487%), ties 7
+    trump minus discard: points -1.771 [-2.446, -1.097], strict wins -5.276 [-8.230, -2.322] pp, equal points 136
+mixed
+  eligible 52571 (52.571%), rule plays trump 35681 times
+  rule         mean points 58.506, strict wins 24261 (46.149%), ties 952
+  incumbent    mean points 58.209, strict wins 23906 (45.474%), ties 953
+    rule minus incumbent: points +0.297 [+0.260, +0.333], strict wins +0.675 [+0.520, +0.831] pp, equal points 41162
+  always trump mean points 58.209, strict wins 23906 (45.474%), ties 953
+    rule minus always trump: points +0.297 [+0.260, +0.333], strict wins +0.675 [+0.520, +0.831] pp, equal points 41162
+  discard      mean points 56.879, strict wins 22749 (43.273%), ties 1026
+    rule minus discard: points +1.626 [+1.566, +1.687], strict wins +2.876 [+2.635, +3.117] pp, equal points 24825
+  trick-points rule mean points 58.482, strict wins 24207 (46.046%), ties 946
+    rule minus trick-points rule: points +0.024 [+0.008, +0.040], strict wins +0.103 [+0.041, +0.164] pp, equal points 49836
+  leaf 2: rule plays discard, eligible 15031
+  trump        mean points 50.372, strict wins 4495 (29.905%), ties 291
+  discard      mean points 51.300, strict wins 4819 (32.060%), ties 283
+    trump minus discard: points -0.927 [-1.049, -0.806], strict wins -2.156 [-2.672, -1.639] pp, equal points 4783
+  leaf 4: rule plays discard, eligible 410
+  trump        mean points 76.317, strict wins 355 (86.585%), ties 12
+  discard      mean points 76.700, strict wins 360 (87.805%), ties 11
+    trump minus discard: points -0.383 [-1.011, +0.245], strict wins -1.220 [-3.704, +1.265] pp, equal points 185
+  leaf 5: rule plays trump, eligible 2650
+  trump        mean points 80.148, strict wins 2429 (91.660%), ties 49
+  discard      mean points 80.237, strict wins 2401 (90.604%), ties 51
+    trump minus discard: points -0.089 [-0.341, +0.163], strict wins +1.057 [+0.201, +1.912] pp, equal points 851
+  leaf 8: rule plays trump, eligible 32301
+  trump        mean points 59.986, strict wins 15744 (48.742%), ties 562
+  discard      mean points 57.338, strict wins 14269 (44.175%), ties 634
+    trump minus discard: points +2.648 [+2.554, +2.741], strict wins +4.566 [+4.184, +4.949] pp, equal points 6809
+  leaf 9: rule plays discard, eligible 718
+  trump        mean points 56.790, strict wins 299 (41.643%), ties 16
+  discard      mean points 56.961, strict wins 309 (43.036%), ties 16
+    trump minus discard: points -0.171 [-0.618, +0.275], strict wins -1.393 [-3.506, +0.721] pp, equal points 278
+  leaf 11: rule plays trump, eligible 730
+  trump        mean points 53.834, strict wins 273 (37.397%), ties 12
+  discard      mean points 53.536, strict wins 264 (36.164%), ties 12
+    trump minus discard: points +0.299 [-0.232, +0.829], strict wins +1.233 [-0.758, +3.223] pp, equal points 275
+  leaf 12: rule plays discard, eligible 731
+  trump        mean points 56.943, strict wins 311 (42.544%), ties 11
+  discard      mean points 58.817, strict wins 327 (44.733%), ties 19
+    trump minus discard: points -1.874 [-2.454, -1.295], strict wins -2.189 [-4.583, +0.206] pp, equal points 235

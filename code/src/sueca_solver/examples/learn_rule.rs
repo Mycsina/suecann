@@ -217,10 +217,10 @@ impl Comparison {
         self.equal_points += usize::from(rule == baseline);
     }
 
-    fn print(&self, label: &str, n: usize) {
+    fn print(&self, subject: &str, label: &str, n: usize) {
         self.baseline.print(label, n);
         println!(
-            "    rule minus {label}: points {}, strict wins {} pp, equal points {}",
+            "    {subject} minus {label}: points {}, strict wins {} pp, equal points {}",
             self.point_diff.summary(n, 1.0),
             self.win_diff.summary(n, 100.0),
             self.equal_points,
@@ -258,9 +258,9 @@ impl Report {
         );
         if self.n > 0 {
             self.rule.print("rule", self.n);
-            self.incumbent.print("incumbent", self.n);
-            self.trump.print("always trump", self.n);
-            self.discard.print("discard", self.n);
+            self.incumbent.print("rule", "incumbent", self.n);
+            self.trump.print("rule", "always trump", self.n);
+            self.discard.print("rule", "discard", self.n);
         }
     }
 }
@@ -307,16 +307,66 @@ fn train(deals: usize, seed: u64, check: bool) {
     }
 }
 
+#[derive(Default)]
+struct LeafReport {
+    n: usize,
+    trump: Arm,
+    comparison: Comparison,
+}
+
+impl LeafReport {
+    fn add(&mut self, row: &Observation) {
+        self.n += 1;
+        self.trump.add(row.trump);
+        self.comparison.add(row.trump, row.discard);
+    }
+
+    fn print(&self, index: usize, trumps: bool) {
+        let rule_action = if trumps { "trump" } else { "discard" };
+        println!(
+            "  leaf {index}: rule plays {rule_action}, eligible {}",
+            self.n
+        );
+        if self.n > 0 {
+            self.trump.print("trump", self.n);
+            self.comparison.print("trump", "discard", self.n);
+        }
+    }
+}
+
 fn validate(deals: usize, seed: u64) {
     println!("Single-intervention validation, deals={deals} per policy mix, seed={seed}");
+    println!("The trick-points rule plays trump iff the current trick has points.");
     for policies in [Policies::Current, Policies::Old, Policies::Mixed] {
         println!("{}", policies.label());
         let mut report = Report::default();
+        let mut stump = Comparison::default();
+        let mut leaves: Vec<_> = (0..FROZEN_RULE.len())
+            .map(|_| LeafReport::default())
+            .collect();
         sample(deals, seed, policies, |decision| {
             let rule = choose(&decision.game, decision.trump, decision.discard);
-            report.add(&decision.outcomes(), rule == decision.trump);
+            let row = decision.outcomes();
+            let rule_trumps = rule == decision.trump;
+            let rule_points = if rule_trumps { row.trump } else { row.discard };
+            let stump_points = if decision.game.trick_points > 0 {
+                row.trump
+            } else {
+                row.discard
+            };
+            report.add(&row, rule_trumps);
+            stump.add(rule_points, stump_points);
+            leaves[leaf(FROZEN_RULE, &row.features)].add(&row);
         });
         report.print(deals);
+        if report.n > 0 {
+            stump.print("rule", "trick-points rule", report.n);
+        }
+        for (index, node) in FROZEN_RULE.iter().enumerate() {
+            if let Node::Leaf(trumps) = node {
+                leaves[index].print(index, *trumps);
+            }
+        }
     }
 }
 

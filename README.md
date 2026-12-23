@@ -2,7 +2,13 @@
 
 This project uses simulation to study decisions in Sueca, a Portuguese four-player partnership trick-taking card game. The work on `master` starts with paired experiments and aims to produce strategy rules that can be explained in terms of what a player can observe.
 
-## Trump or discard
+## When to trump or discard
+
+On trick 8 or 9, if you cannot follow a nontrump lead, an opponent is winning, and you could either win with a trump or discard, start with this rule. **Play the lowest winning trump if the trick already contains card points. Otherwise discard your lowest-ranked nontrump.**
+
+The fitted tree adds exceptions based on your team's score, the winning trump's rank, and public card counting. Across seven full-game simulations, the simple rule improved strict win rate by **0.055–0.114 percentage points** over the incumbent heuristic. The tree added **0.024–0.062 percentage points** over the simple rule. These are small gains measured against the tested simulator policies. See the [complete rule and results](docs/strategy-discovery.md#4-extract-and-validate-rules).
+
+### Paired pilot
 
 The first experiment compares playing the lowest trump that beats the current winner with discarding the lowest-ranked nontrump when void in the led suit. It plays both actions on the same deal and measures the difference in the acting team's final card points and strict win rate.
 
@@ -12,7 +18,7 @@ Run the pilot from the repository root with the default 100,000 deals and seed 4
 cargo run --locked --release --manifest-path code/Cargo.toml -p sueca_solver --example trump_or_discard -- 100000 42
 ```
 
-See the [strategy discovery plan](docs/strategy-discovery.md) for the sampling criteria, results, and follow-up experiments.
+See the [strategy discovery report](docs/strategy-discovery.md) for the sampling criteria, results, and follow-up experiments.
 
 ## Legacy WANN research
 

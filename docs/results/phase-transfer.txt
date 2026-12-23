@@ -1,0 +1,93 @@
+deals=100000, seed=188921; same deals and random focal seat in each scenario
+One-shot cohorts use the first eligible decision in each trick on the uninterrupted incumbent path.
+Rows show incumbent/simple and simple-minus-incumbent with paired normal 95% confidence intervals.
+Eligible rows include decisions that stay unchanged. Zero-point rows use only cases where the simple rule discards.
+One-shot outcomes are for the decision seat's team. Repeated outcomes are for one fixed, randomly assigned focal seat per deal.
+
+All current
+Trick 1 eligible     n= 11689 | points 70.948/70.928, delta -0.020 [-0.167, +0.127] | strict wins 7946 (67.98%)/7974 (68.22%), delta +0.240 [-0.220, +0.699] pp | ties 188/192
+Trick 1 zero points  n=  4284 | points 68.577/68.522, delta -0.054 [-0.456, +0.347] | strict wins 2722 (63.54%)/2750 (64.19%), delta +0.654 [-0.601, +1.908] pp | ties 66/70
+Trick 2 eligible     n= 24903 | points 64.298/64.005, delta -0.293 [-0.376, -0.210] | strict wins 14225 (57.12%)/14095 (56.60%), delta -0.522 [-0.792, -0.252] pp | ties 435/415
+Trick 2 zero points  n=  6522 | points 63.150/62.029, delta -1.120 [-1.436, -0.804] | strict wins 3606 (55.29%)/3476 (53.30%), delta -1.993 [-3.022, -0.965] pp | ties 118/98
+Trick 3 eligible     n= 32107 | points 61.115/60.877, delta -0.239 [-0.306, -0.171] | strict wins 16400 (51.08%)/16299 (50.76%), delta -0.315 [-0.536, -0.094] pp | ties 556/557
+Trick 3 zero points  n=  7707 | points 60.210/59.216, delta -0.995 [-1.275, -0.715] | strict wins 3823 (49.60%)/3722 (48.29%), delta -1.310 [-2.231, -0.390] pp | ties 134/135
+Trick 4 eligible     n= 43237 | points 61.132/60.921, delta -0.211 [-0.263, -0.158] | strict wins 22141 (51.21%)/21968 (50.81%), delta -0.400 [-0.577, -0.223] pp | ties 753/768
+Trick 4 zero points  n=  9278 | points 59.656/58.674, delta -0.982 [-1.225, -0.739] | strict wins 4526 (48.78%)/4353 (46.92%), delta -1.865 [-2.690, -1.039] pp | ties 155/170
+Trick 5 eligible     n= 54412 | points 61.287/61.172, delta -0.115 [-0.159, -0.072] | strict wins 28004 (51.47%)/27921 (51.31%), delta -0.153 [-0.301, -0.004] pp | ties 989/1008
+Trick 5 zero points  n= 11078 | points 58.350/57.783, delta -0.567 [-0.778, -0.355] | strict wins 5137 (46.37%)/5054 (45.62%), delta -0.749 [-1.480, -0.018] pp | ties 204/223
+Trick 6 eligible     n= 62882 | points 60.290/60.256, delta -0.034 [-0.071, +0.003] | strict wins 31322 (49.81%)/31300 (49.78%), delta -0.035 [-0.169, +0.099] pp | ties 1141/1161
+Trick 6 zero points  n= 12635 | points 56.755/56.585, delta -0.170 [-0.353, +0.014] | strict wins 5531 (43.78%)/5509 (43.60%), delta -0.174 [-0.839, +0.491] pp | ties 227/247
+Trick 7 eligible     n= 63918 | points 59.010/59.075, delta +0.066 [+0.032, +0.099] | strict wins 30156 (47.18%)/30218 (47.28%), delta +0.097 [-0.031, +0.225] pp | ties 1177/1183
+Trick 7 zero points  n= 13653 | points 55.457/55.764, delta +0.307 [+0.149, +0.465] | strict wins 5620 (41.16%)/5682 (41.62%), delta +0.454 [-0.146, +1.054] pp | ties 254/260
+Trick 8 eligible     n= 49101 | points 58.076/58.252, delta +0.177 [+0.142, +0.211] | strict wins 22292 (45.40%)/22446 (45.71%), delta +0.314 [+0.173, +0.454] pp | ties 914/920
+Trick 8 zero points  n= 11641 | points 55.359/56.104, delta +0.745 [+0.599, +0.891] | strict wins 4749 (40.80%)/4903 (42.12%), delta +1.323 [+0.732, +1.914] pp | ties 211/217
+Trick 9 eligible     n= 21568 | points 58.751/58.956, delta +0.205 [+0.158, +0.251] | strict wins 10089 (46.78%)/10194 (47.26%), delta +0.487 [+0.295, +0.678] pp | ties 400/398
+Trick 9 zero points  n=  5861 | points 55.726/56.480, delta +0.754 [+0.583, +0.925] | strict wins 2405 (41.03%)/2510 (42.83%), delta +1.792 [+1.087, +2.496] pp | ties 112/110
+Repeated, all deals  n=100000 | points 60.020/59.929, delta -0.091 [-0.123, -0.060] | strict wins 49135 (49.13%)/49022 (49.02%), delta -0.113 [-0.222, -0.004] pp | ties 1753/1726
+Repeated rule changed 24064 actions across 21437/100000 focal hands (21.44%).
+
+All old
+Trick 1 eligible     n= 12929 | points 69.418/69.464, delta +0.046 [+0.013, +0.079] | strict wins 8596 (66.49%)/8610 (66.59%), delta +0.108 [+0.003, +0.213] pp | ties 255/255
+Trick 1 zero points  n=   257 | points 65.233/67.549, delta +2.315 [+0.696, +3.935] | strict wins 150 (58.37%)/164 (63.81%), delta +5.447 [+0.196, +10.699] pp | ties 4/4
+Trick 2 eligible     n= 25736 | points 60.645/60.657, delta +0.012 [-0.022, +0.047] | strict wins 12878 (50.04%)/12903 (50.14%), delta +0.097 [-0.019, +0.213] pp | ties 489/483
+Trick 2 zero points  n=  1486 | points 55.674/55.890, delta +0.215 [-0.379, +0.810] | strict wins 592 (39.84%)/617 (41.52%), delta +1.682 [-0.321, +3.686] pp | ties 31/25
+Trick 3 eligible     n= 31421 | points 59.684/59.704, delta +0.020 [-0.018, +0.059] | strict wins 15259 (48.56%)/15254 (48.55%), delta -0.016 [-0.148, +0.117] pp | ties 589/599
+Trick 3 zero points  n=  3077 | points 55.243/55.452, delta +0.209 [-0.189, +0.606] | strict wins 1292 (41.99%)/1287 (41.83%), delta -0.162 [-1.515, +1.190] pp | ties 43/53
+Trick 4 eligible     n= 40305 | points 60.340/60.366, delta +0.025 [-0.013, +0.064] | strict wins 20012 (49.65%)/20049 (49.74%), delta +0.092 [-0.045, +0.229] pp | ties 828/843
+Trick 4 zero points  n=  5664 | points 55.082/55.263, delta +0.181 [-0.093, +0.455] | strict wins 2257 (39.85%)/2294 (40.50%), delta +0.653 [-0.320, +1.626] pp | ties 108/123
+Trick 5 eligible     n= 50330 | points 60.641/60.741, delta +0.100 [+0.062, +0.139] | strict wins 25342 (50.35%)/25477 (50.62%), delta +0.268 [+0.128, +0.409] pp | ties 967/988
+Trick 5 zero points  n= 10431 | points 54.728/55.212, delta +0.485 [+0.299, +0.671] | strict wins 4094 (39.25%)/4229 (40.54%), delta +1.294 [+0.616, +1.972] pp | ties 181/202
+Trick 6 eligible     n= 59493 | points 59.885/60.067, delta +0.182 [+0.142, +0.221] | strict wins 29118 (48.94%)/29355 (49.34%), delta +0.398 [+0.244, +0.553] pp | ties 1229/1211
+Trick 6 zero points  n= 17432 | points 54.840/55.460, delta +0.620 [+0.485, +0.755] | strict wins 6840 (39.24%)/7077 (40.60%), delta +1.360 [+0.834, +1.885] pp | ties 364/346
+Trick 7 eligible     n= 61945 | points 58.631/58.852, delta +0.222 [+0.182, +0.262] | strict wins 28576 (46.13%)/28930 (46.70%), delta +0.571 [+0.412, +0.731] pp | ties 1251/1251
+Trick 7 zero points  n= 24035 | points 54.764/55.336, delta +0.572 [+0.468, +0.675] | strict wins 9314 (38.75%)/9668 (40.22%), delta +1.473 [+1.062, +1.884] pp | ties 482/482
+Trick 8 eligible     n= 48505 | points 58.278/58.572, delta +0.294 [+0.250, +0.338] | strict wins 22103 (45.57%)/22370 (46.12%), delta +0.550 [+0.365, +0.736] pp | ties 1057/1044
+Trick 8 zero points  n= 23221 | points 55.660/56.274, delta +0.614 [+0.522, +0.705] | strict wins 9409 (40.52%)/9676 (41.67%), delta +1.150 [+0.763, +1.537] pp | ties 531/518
+Trick 9 eligible     n= 20711 | points 58.273/58.558, delta +0.285 [+0.224, +0.347] | strict wins 9516 (45.95%)/9605 (46.38%), delta +0.430 [+0.158, +0.702] pp | ties 442/455
+Trick 9 zero points  n= 11079 | points 56.364/56.897, delta +0.533 [+0.418, +0.648] | strict wins 4676 (42.21%)/4765 (43.01%), delta +0.803 [+0.295, +1.312] pp | ties 241/254
+Repeated, all deals  n=100000 | points 60.020/60.160, delta +0.139 [+0.111, +0.167] | strict wins 48907 (48.91%)/49216 (49.22%), delta +0.309 [+0.199, +0.419] pp | ties 1980/1967
+Repeated rule changed 31296 actions across 26593/100000 focal hands (26.59%).
+
+Current focal and partner, old opponents
+Trick 1 eligible     n= 12299 | points 70.473/70.807, delta +0.334 [+0.235, +0.433] | strict wins 8312 (67.58%)/8397 (68.27%), delta +0.691 [+0.374, +1.008] pp | ties 225/238
+Trick 1 zero points  n=  2227 | points 66.502/68.348, delta +1.846 [+1.305, +2.387] | strict wins 1348 (60.53%)/1433 (64.35%), delta +3.817 [+2.070, +5.564] pp | ties 39/52
+Trick 2 eligible     n= 25637 | points 62.114/62.133, delta +0.018 [-0.047, +0.084] | strict wins 13617 (53.11%)/13616 (53.11%), delta -0.004 [-0.217, +0.209] pp | ties 478/456
+Trick 2 zero points  n=  4470 | points 61.230/61.336, delta +0.106 [-0.270, +0.482] | strict wins 2324 (51.99%)/2323 (51.97%), delta -0.022 [-1.245, +1.200] pp | ties 93/71
+Trick 3 eligible     n= 32263 | points 60.211/60.193, delta -0.018 [-0.074, +0.038] | strict wins 15898 (49.28%)/15889 (49.25%), delta -0.028 [-0.218, +0.162] pp | ties 565/604
+Trick 3 zero points  n=  5901 | points 58.154/58.057, delta -0.096 [-0.402, +0.210] | strict wins 2719 (46.08%)/2710 (45.92%), delta -0.153 [-1.190, +0.885] pp | ties 70/109
+Trick 4 eligible     n= 42612 | points 60.981/60.942, delta -0.039 [-0.085, +0.007] | strict wins 21674 (50.86%)/21629 (50.76%), delta -0.106 [-0.261, +0.050] pp | ties 805/822
+Trick 4 zero points  n=  7807 | points 58.086/57.874, delta -0.212 [-0.461, +0.037] | strict wins 3617 (46.33%)/3572 (45.75%), delta -0.576 [-1.425, +0.272] pp | ties 135/152
+Trick 5 eligible     n= 53178 | points 61.151/61.148, delta -0.003 [-0.045, +0.039] | strict wins 27335 (51.40%)/27426 (51.57%), delta +0.171 [+0.023, +0.319] pp | ties 982/975
+Trick 5 zero points  n= 11273 | points 56.788/56.775, delta -0.013 [-0.212, +0.186] | strict wins 4921 (43.65%)/5012 (44.46%), delta +0.807 [+0.108, +1.507] pp | ties 206/199
+Trick 6 eligible     n= 61488 | points 60.291/60.356, delta +0.065 [+0.026, +0.104] | strict wins 30505 (49.61%)/30582 (49.74%), delta +0.125 [-0.018, +0.269] pp | ties 1132/1161
+Trick 6 zero points  n= 15119 | points 56.092/56.356, delta +0.264 [+0.105, +0.424] | strict wins 6379 (42.19%)/6456 (42.70%), delta +0.509 [-0.075, +1.094] pp | ties 266/295
+Trick 7 eligible     n= 62420 | points 58.963/59.105, delta +0.142 [+0.104, +0.180] | strict wins 29447 (47.18%)/29681 (47.55%), delta +0.375 [+0.229, +0.521] pp | ties 1179/1153
+Trick 7 zero points  n= 18168 | points 55.443/55.930, delta +0.487 [+0.357, +0.617] | strict wins 7413 (40.80%)/7647 (42.09%), delta +1.288 [+0.787, +1.789] pp | ties 353/327
+Trick 8 eligible     n= 48524 | points 58.371/58.584, delta +0.213 [+0.173, +0.252] | strict wins 22283 (45.92%)/22465 (46.30%), delta +0.375 [+0.212, +0.538] pp | ties 969/972
+Trick 8 zero points  n= 16407 | points 56.016/56.646, delta +0.629 [+0.513, +0.746] | strict wins 6854 (41.77%)/7036 (42.88%), delta +1.109 [+0.627, +1.591] pp | ties 329/332
+Trick 9 eligible     n= 20962 | points 58.542/58.786, delta +0.244 [+0.191, +0.297] | strict wins 9720 (46.37%)/9830 (46.89%), delta +0.525 [+0.304, +0.745] pp | ties 458/436
+Trick 9 zero points  n=  7911 | points 56.479/57.126, delta +0.647 [+0.508, +0.786] | strict wins 3321 (41.98%)/3431 (43.37%), delta +1.390 [+0.807, +1.974] pp | ties 161/139
+Repeated, all deals  n=100000 | points 62.929/63.002, delta +0.073 [+0.043, +0.104] | strict wins 53914 (53.91%)/54036 (54.04%), delta +0.122 [+0.013, +0.231] pp | ties 1828/1834
+Repeated rule changed 27724 actions across 23892/100000 focal hands (23.89%).
+
+Current focal and opponents, old partner
+Trick 1 eligible     n= 11997 | points 70.795/71.171, delta +0.376 [+0.247, +0.505] | strict wins 8147 (67.91%)/8205 (68.39%), delta +0.483 [+0.085, +0.882] pp | ties 197/208
+Trick 1 zero points  n=  3329 | points 68.163/69.518, delta +1.355 [+0.892, +1.819] | strict wins 2111 (63.41%)/2169 (65.15%), delta +1.742 [+0.306, +3.179] pp | ties 52/63
+Trick 2 eligible     n= 25202 | points 63.060/63.092, delta +0.033 [-0.041, +0.106] | strict wins 13874 (55.05%)/13914 (55.21%), delta +0.159 [-0.080, +0.397] pp | ties 447/433
+Trick 2 zero points  n=  5561 | points 62.330/62.478, delta +0.148 [-0.186, +0.482] | strict wins 2977 (53.53%)/3017 (54.25%), delta +0.719 [-0.361, +1.800] pp | ties 102/88
+Trick 3 eligible     n= 32297 | points 60.592/60.500, delta -0.092 [-0.153, -0.031] | strict wins 16153 (50.01%)/16133 (49.95%), delta -0.062 [-0.269, +0.145] pp | ties 553/552
+Trick 3 zero points  n=  6879 | points 59.531/59.099, delta -0.431 [-0.718, -0.144] | strict wins 3308 (48.09%)/3288 (47.80%), delta -0.291 [-1.263, +0.681] pp | ties 122/121
+Trick 4 eligible     n= 42854 | points 60.871/60.807, delta -0.064 [-0.114, -0.015] | strict wins 21774 (50.81%)/21782 (50.83%), delta +0.019 [-0.148, +0.185] pp | ties 740/732
+Trick 4 zero points  n=  8549 | points 58.560/58.237, delta -0.323 [-0.573, -0.074] | strict wins 3982 (46.58%)/3990 (46.67%), delta +0.094 [-0.739, +0.927] pp | ties 146/138
+Trick 5 eligible     n= 53396 | points 61.245/61.199, delta -0.047 [-0.090, -0.004] | strict wins 27471 (51.45%)/27436 (51.38%), delta -0.066 [-0.213, +0.082] pp | ties 950/965
+Trick 5 zero points  n= 11267 | points 57.580/57.358, delta -0.222 [-0.427, -0.017] | strict wins 5073 (45.03%)/5038 (44.71%), delta -0.311 [-1.011, +0.390] pp | ties 197/212
+Trick 6 eligible     n= 61710 | points 60.173/60.178, delta +0.004 [-0.034, +0.042] | strict wins 30581 (49.56%)/30573 (49.54%), delta -0.013 [-0.150, +0.124] pp | ties 1093/1109
+Trick 6 zero points  n= 13714 | points 56.089/56.108, delta +0.019 [-0.154, +0.191] | strict wins 5787 (42.20%)/5779 (42.14%), delta -0.058 [-0.675, +0.558] pp | ties 232/248
+Trick 7 eligible     n= 63169 | points 59.051/59.187, delta +0.137 [+0.101, +0.173] | strict wins 29947 (47.41%)/30110 (47.67%), delta +0.258 [+0.122, +0.395] pp | ties 1156/1140
+Trick 7 zero points  n= 15884 | points 55.434/55.978, delta +0.544 [+0.401, +0.687] | strict wins 6538 (41.16%)/6701 (42.19%), delta +1.026 [+0.484, +1.569] pp | ties 282/266
+Trick 8 eligible     n= 48790 | points 58.208/58.427, delta +0.219 [+0.181, +0.256] | strict wins 22376 (45.86%)/22566 (46.25%), delta +0.389 [+0.237, +0.542] pp | ties 900/898
+Trick 8 zero points  n= 14085 | points 55.518/56.276, delta +0.758 [+0.628, +0.887] | strict wins 5761 (40.90%)/5951 (42.25%), delta +1.349 [+0.822, +1.876] pp | ties 263/261
+Trick 9 eligible     n= 21152 | points 58.760/59.019, delta +0.259 [+0.209, +0.310] | strict wins 9883 (46.72%)/10001 (47.28%), delta +0.558 [+0.355, +0.761] pp | ties 387/403
+Trick 9 zero points  n=  6844 | points 56.144/56.946, delta +0.802 [+0.647, +0.956] | strict wins 2872 (41.96%)/2990 (43.69%), delta +1.724 [+1.098, +2.350] pp | ties 117/133
+Repeated, all deals  n=100000 | points 58.719/58.775, delta +0.056 [+0.024, +0.088] | strict wins 47029 (47.03%)/47155 (47.16%), delta +0.126 [+0.014, +0.238] pp | ties 1744/1751
+Repeated rule changed 27727 actions across 24135/100000 focal hands (24.14%).

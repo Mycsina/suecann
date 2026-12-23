@@ -20,7 +20,14 @@ pub fn random_deal(rng: &mut StdRng) -> SuecaSimulatorGame {
 }
 
 pub fn eligible_moves(state: &GameState) -> Option<(u8, u8)> {
-    if !(TRICKS_PER_HAND - 3..TRICKS_PER_HAND).contains(&state.trick_number)
+    if state.trick_number < TRICKS_PER_HAND - 3 {
+        return None;
+    }
+    eligible_moves_any_trick(state)
+}
+
+pub fn eligible_moves_any_trick(state: &GameState) -> Option<(u8, u8)> {
+    if state.trick_number >= TRICKS_PER_HAND
         || state.cards_played_in_trick == 0
         || state.led_suit == state.trump
         || state.current_trick_winner % 2 == state.current_player % 2
