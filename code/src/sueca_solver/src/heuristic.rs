@@ -587,53 +587,33 @@ fn get_suit_priority(suit: u8) -> u8 {
 fn get_deterministic_cash_master_card(game: &SuecaSimulatorGame, seat: u8) -> Option<u8> {
     let trump = game.state.trump;
     let hand = game.state.hands[seat as usize];
+    let current_hands =
+        game.state.hands[0] | game.state.hands[1] | game.state.hands[2] | game.state.hands[3];
 
-    // Find all master cards in non-trump suits
-    let mut current_hands = 0u64;
-    for h in &game.state.hands {
-        current_hands |= h;
-    }
+    let mut best_card: Option<u8> = None;
+    let mut best_key = (u32::MAX, u8::MAX);
 
-    let mut master_cards = Vec::new();
-    let mut suit_lengths = [0; 4];
-    for s in 0..4 {
+    for s in 0..4u8 {
+        if s == trump {
+            continue;
+        }
         let mask = 0x3FFu64 << (s * 10);
-        suit_lengths[s as usize] = (hand & mask).count_ones() as usize;
-
-        if s != trump {
-            // Find the highest rank card in suit s that is still in play
-            for r in (0..10).rev() {
-                let card = s * 10 + r;
-                if (current_hands & (1u64 << card)) != 0 {
-                    // This is the highest rank card of suit s still in play.
-                    // If the player holds it, it's a master card for them!
-                    if (hand & (1u64 << card)) != 0 {
-                        master_cards.push(card);
-                    }
-                    break;
-                }
+        let rem = current_hands & mask;
+        if rem == 0 {
+            continue;
+        }
+        let highest_card = 63 - rem.leading_zeros() as u8;
+        if (hand & (1u64 << highest_card)) != 0 {
+            let len = (hand & mask).count_ones();
+            let key = (len, get_suit_priority(s));
+            if key < best_key {
+                best_key = key;
+                best_card = Some(highest_card);
             }
         }
     }
 
-    if master_cards.is_empty() {
-        return None;
-    }
-
-    // Prioritize by shortest suit length, then suit priority
-    master_cards.sort_by(|&a, &b| {
-        let suit_a = crate::engine::CARD_SUIT[a as usize];
-        let suit_b = crate::engine::CARD_SUIT[b as usize];
-        let len_a = suit_lengths[suit_a as usize];
-        let len_b = suit_lengths[suit_b as usize];
-        if len_a != len_b {
-            len_a.cmp(&len_b) // shorter suit first
-        } else {
-            get_suit_priority(suit_a).cmp(&get_suit_priority(suit_b)) // higher priority suit first
-        }
-    });
-
-    Some(master_cards[0])
+    best_card
 }
 
 #[inline]
