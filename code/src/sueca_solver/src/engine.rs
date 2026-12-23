@@ -181,13 +181,8 @@ pub const TURN_ORDER: [u8; 4] = [0, 3, 2, 1];
 
 #[inline(always)]
 pub fn next_player_after(seat: u8) -> u8 {
-    match seat {
-        0 => 3,
-        3 => 2,
-        2 => 1,
-        1 => 0,
-        _ => panic!("Invalid seat: {}", seat),
-    }
+    debug_assert!(seat < 4, "Invalid seat: {}", seat);
+    (seat.wrapping_add(3)) & 3
 }
 
 /// Snapshot of GameState before a move, used for make/unmake in alpha_beta.
@@ -304,12 +299,101 @@ impl GameState {
             self.current_player = next;
         }
     }
+
+    /// Play card with trick completion scoring without updating Zobrist hash.
+    /// Use in rollouts that never query transposition tables.
+    #[inline(always)]
+    pub fn play_card_and_resolve_no_hash(&mut self, card: u8, trick_points: &mut u8) {
+        let seat = self.current_player;
+        self.hands[seat as usize] &= !(1u64 << card);
+        *trick_points += CARD_POINTS[card as usize];
+
+        let card_suit = CARD_SUIT[card as usize];
+        if self.cards_played_in_trick == 0 {
+            self.led_suit = card_suit;
+            self.current_trick_winner = seat;
+            self.current_trick_best_card = card;
+        } else if self.beats(card, self.current_trick_best_card) {
+            self.current_trick_winner = seat;
+            self.current_trick_best_card = card;
+        }
+
+        self.cards_played_in_trick += 1;
+        if self.cards_played_in_trick == 4 {
+            let winner = self.current_trick_winner;
+            if (winner & 1) == 0 {
+                self.team_02_score += *trick_points;
+            } else {
+                self.team_13_score += *trick_points;
+            }
+            *trick_points = 0;
+            self.cards_played_in_trick = 0;
+            self.led_suit = 4;
+            self.current_trick_best_card = 40;
+            self.current_player = winner;
+            self.trick_number += 1;
+        } else {
+            self.current_player = next_player_after(seat);
+        }
+    }
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+    use crate::heuristic::select_card_random;
+    use crate::rng::LcgRng;
     use proptest::prelude::*;
+
+    pub(crate) fn random_deal(rng: &mut LcgRng) -> GameState {
+        let mut deck: [u8; 40] = std::array::from_fn(|card| card as u8);
+        for i in (1..deck.len()).rev() {
+            let j = ((rng.next_u64() >> 32) as usize) % (i + 1);
+            deck.swap(i, j);
+        }
+        let mut hands = [0; 4];
+        for (i, card) in deck.into_iter().enumerate() {
+            hands[i / 10] |= 1u64 << card;
+        }
+        let trump = ((rng.next_u64() >> 32) & 3) as u8;
+        let first = ((rng.next_u64() >> 32) & 3) as u8;
+        GameState::new(hands, trump, first)
+    }
+
+    #[track_caller]
+    pub(crate) fn assert_state_eq_except_hash(
+        expected: GameState,
+        mut actual: GameState,
+        context: fmt::Arguments<'_>,
+    ) {
+        actual.hash = expected.hash;
+        assert_eq!(expected, actual, "{context}");
+    }
+
+    #[test]
+    fn test_no_hash_resolver_matches_full_resolver() {
+        let mut rng = LcgRng::new(0x5EED);
+        for deal in 0..500 {
+            let mut full = random_deal(&mut rng);
+            let mut no_hash = full;
+            let mut full_points = 0;
+            let mut no_hash_points = 0;
+
+            for ply in 1..=40 {
+                let legal = full.legal_moves();
+                assert_ne!(legal, 0, "deal {deal}, ply {ply}");
+                let card = select_card_random(legal, &mut rng);
+                full.play_card_and_resolve(card, &mut full_points);
+                no_hash.play_card_and_resolve_no_hash(card, &mut no_hash_points);
+
+                assert_state_eq_except_hash(full, no_hash, format_args!("deal {deal}, ply {ply}"));
+                assert_eq!(full_points, no_hash_points, "deal {deal}, ply {ply}");
+            }
+
+            assert!(full.is_terminal(), "deal {deal}");
+            assert!(no_hash.is_terminal(), "deal {deal}");
+        }
+    }
 
     #[test]
     fn test_beats() {
@@ -398,10 +482,13 @@ mod tests {
 
     #[test]
     fn test_turn_order() {
-        assert_eq!(next_player_after(0), 3);
-        assert_eq!(next_player_after(3), 2);
-        assert_eq!(next_player_after(2), 1);
-        assert_eq!(next_player_after(1), 0);
+        assert_eq!(TURN_ORDER, [0, 3, 2, 1]);
+        for (i, seat) in TURN_ORDER.into_iter().enumerate() {
+            assert_eq!(
+                next_player_after(seat),
+                TURN_ORDER[(i + 1) % TURN_ORDER.len()]
+            );
+        }
     }
 
     #[test]

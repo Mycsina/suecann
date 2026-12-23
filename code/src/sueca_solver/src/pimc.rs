@@ -405,11 +405,11 @@ pub fn solve_pimc_rollout_stats(
                     let m = legal_moves[i];
                     let mut g = *game;
                     g.state.hands = local_hands;
-                    g.play_card(m);
+                    g.play_card_rollout(m);
                     while g.state.trick_number < 10 {
                         let s = g.state.current_player;
                         let c = select_card_heuristic(&g, s);
-                        g.play_card(c);
+                        g.play_card_rollout(c);
                     }
                     let score = if ego_team == 0 {
                         g.state.team_02_score
@@ -522,11 +522,11 @@ pub fn solve_pimc_rollout_stats_serial(
             let m = legal_moves[i];
             let mut g = *game;
             g.state.hands = local_hands;
-            g.play_card(m);
+            g.play_card_rollout(m);
             while g.state.trick_number < 10 {
                 let s = g.state.current_player;
                 let c = select_card_heuristic(&g, s);
-                g.play_card(c);
+                g.play_card_rollout(c);
             }
             let score = if ego_team == 0 {
                 g.state.team_02_score
@@ -1560,6 +1560,145 @@ mod tests {
             assert!((a.strict_win_prob - b.strict_win_prob).abs() < 1e-12);
             assert!((a.tie_prob - b.tie_prob).abs() < 1e-12);
             assert!((a.match_points_ev - b.match_points_ev).abs() < 1e-12);
+        }
+    }
+
+    #[test]
+    fn test_rollout_stats_with_voids_match_full_play() {
+        use crate::engine::tests::random_deal;
+        use crate::heuristic::select_card_heuristic;
+        use crate::simulator::tests::assert_rollout_state_eq;
+
+        const WORLDS: usize = 32;
+        const TOLERANCE: f64 = 1e-10;
+        let mut rng = LcgRng::new(0x501CE);
+
+        for seed in [42u64, 1337] {
+            let state = random_deal(&mut rng);
+            let mut game = SuecaSimulatorGame::new(state.hands, state.trump, state.current_player);
+            let mut mid_game = None;
+            for ply in 0..32 {
+                let seat = game.state.current_player;
+                let hidden_void = game
+                    .voids
+                    .iter()
+                    .enumerate()
+                    .any(|(i, &voids)| i != seat as usize && voids != 0);
+                if (17..24).contains(&ply)
+                    && game.current_trick_len > 0
+                    && hidden_void
+                    && game.state.legal_moves().count_ones() > 1
+                {
+                    mid_game.get_or_insert(game);
+                }
+                game.play_card(select_card_heuristic(&game, seat));
+            }
+
+            for (stage, game) in [
+                ("mid-game", mid_game.expect("mid-game fixture")),
+                ("late-game", game),
+            ] {
+                let seat = game.state.current_player as usize;
+                assert!(game
+                    .voids
+                    .iter()
+                    .enumerate()
+                    .any(|(i, &voids)| i != seat && voids != 0));
+                let legal = game.state.legal_moves();
+                assert!(legal.count_ones() > 1, "{stage}, seed {seed}");
+
+                let parallel = solve_pimc_rollout_stats(&game, WORLDS, seed);
+                let serial = solve_pimc_rollout_stats_serial(&game, WORLDS, seed);
+                let target_sizes = game.state.hands.map(|hand| hand.count_ones() as u8);
+                let my_hand = game.state.hands[seat];
+                let unknown_mask =
+                    game.state.hands.iter().fold(0, |all, hand| all | hand) & !my_hand;
+                let unknown_cards: Vec<u8> = (0..40)
+                    .filter(|&card| unknown_mask & (1u64 << card) != 0)
+                    .collect();
+                let legal_cards: Vec<u8> = (0..40)
+                    .filter(|&card| legal & (1u64 << card) != 0)
+                    .collect();
+                let mut reference = vec![RolloutWelford::default(); legal_cards.len()];
+
+                for world in 0..WORLDS {
+                    let mut hands = [0; 4];
+                    let mut world_seed =
+                        seed.wrapping_add((world as u64 + 1).wrapping_mul(0x9E3779B97F4A7C15));
+                    assert!(
+                        sample_world(
+                            seat as u8,
+                            my_hand,
+                            &unknown_cards,
+                            game.voids,
+                            target_sizes,
+                            &mut hands,
+                            &mut world_seed
+                        ),
+                        "{stage}, seed {seed}, world {world}"
+                    );
+
+                    for (&opening_card, stats) in legal_cards.iter().zip(&mut reference) {
+                        let mut full = game;
+                        // Rebuild the full-play hash after replacing the hidden hands.
+                        let mut sampled_state = GameState::new(hands, game.state.trump, seat as u8);
+                        sampled_state.set_led_suit(game.state.led_suit);
+                        full.state.hands = sampled_state.hands;
+                        full.state.hash = sampled_state.hash;
+                        let mut rollout = full;
+
+                        full.play_card(opening_card);
+                        rollout.play_card_rollout(opening_card);
+                        let context =
+                            format!("{stage}, seed {seed}, world {world}, card {opening_card}");
+                        assert_rollout_state_eq(&full, &rollout, format_args!("{context}"));
+                        while !full.state.is_terminal() {
+                            let card = select_card_heuristic(&full, full.state.current_player);
+                            let rollout_card =
+                                select_card_heuristic(&rollout, rollout.state.current_player);
+                            assert_eq!(card, rollout_card, "{context}");
+                            full.play_card(card);
+                            rollout.play_card_rollout(rollout_card);
+                            assert_rollout_state_eq(&full, &rollout, format_args!("{context}"));
+                        }
+                        let scores = [full.state.team_02_score, full.state.team_13_score];
+                        stats.update_score(scores[seat % 2]);
+                    }
+                }
+
+                let reference: Vec<_> = reference
+                    .iter()
+                    .zip(legal_cards)
+                    .map(|(stats, card)| stats.to_move_stats(card))
+                    .collect();
+                for actual in [&parallel, &serial] {
+                    assert_eq!(actual.len(), reference.len(), "{stage}, seed {seed}");
+                    for (a, b) in actual.iter().zip(&reference) {
+                        assert_eq!(a.card, b.card, "{stage}, seed {seed}");
+                        assert_eq!(a.worlds, WORLDS as u32, "{stage}, seed {seed}");
+                        assert!(
+                            (a.points_ev - b.points_ev).abs() < TOLERANCE
+                                && (a.points_se - b.points_se).abs() < TOLERANCE,
+                            "{stage}, seed {seed}: {a:?} vs {b:?}"
+                        );
+                        assert_eq!(a.strict_win_prob, b.strict_win_prob, "{stage}, seed {seed}");
+                        assert_eq!(a.tie_prob, b.tie_prob, "{stage}, seed {seed}");
+                        assert_eq!(a.match_points_ev, b.match_points_ev, "{stage}, seed {seed}");
+                    }
+                    for objective in [
+                        PimcObjective::CardPoints,
+                        PimcObjective::StrictWin,
+                        PimcObjective::WinWithHalfTie,
+                        PimcObjective::NetMatchPoints,
+                    ] {
+                        assert_eq!(
+                            select_best_move(actual, objective),
+                            select_best_move(&reference, objective),
+                            "{stage}, seed {seed}, objective {objective:?}"
+                        );
+                    }
+                }
+            }
         }
     }
 }
