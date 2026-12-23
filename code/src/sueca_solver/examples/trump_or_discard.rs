@@ -1,84 +1,26 @@
-use rand::{Rng, SeedableRng, rngs::StdRng, seq::SliceRandom};
-use sueca_solver::engine::{CARD_RANK, CARD_SUIT, GameState};
-use sueca_solver::heuristic::select_card_heuristic;
+mod strategy;
+
+use rand::{SeedableRng, rngs::StdRng};
 use sueca_solver::simulator::SuecaSimulatorGame;
 
-const TRICKS_PER_HAND: u8 = 10;
-const TOTAL_POINTS: u8 = 120;
-const TIE_POINTS: u8 = TOTAL_POINTS / 2;
-
-fn random_deal(rng: &mut StdRng) -> SuecaSimulatorGame {
-    let mut deck = std::array::from_fn::<_, 40, _>(|index| index as u8);
-    deck.shuffle(rng);
-    let mut hands = [0; 4];
-    for (hand, cards) in hands.iter_mut().zip(deck.chunks_exact(10)) {
-        *hand = cards.iter().fold(0, |mask, card| mask | (1 << card));
-    }
-    let trump = rng.random_range(0..4);
-    let first_player = rng.random_range(0..4);
-    SuecaSimulatorGame::new(hands, trump, first_player)
-}
-
-fn eligible_moves(state: &GameState) -> Option<(u8, u8)> {
-    if !(TRICKS_PER_HAND - 3..TRICKS_PER_HAND).contains(&state.trick_number)
-        || state.cards_played_in_trick == 0
-        || state.led_suit == state.trump
-        || state.current_trick_winner % 2 == state.current_player % 2
-    {
-        return None;
-    }
-
-    let legal = state.legal_moves();
-    if legal & (0x3ff << (10 * state.led_suit)) != 0 {
-        return None;
-    }
-
-    let legal_cards = || (0..40).filter(|&card| legal & (1 << card) != 0);
-    let by_rank = |card: &u8| (CARD_RANK[*card as usize], *card);
-    let trump = legal_cards()
-        .filter(|&card| {
-            CARD_SUIT[card as usize] == state.trump
-                && GameState::beats_card(
-                    card,
-                    state.current_trick_best_card,
-                    state.trump,
-                    state.led_suit,
-                )
-        })
-        .min_by_key(by_rank)?;
-    let discard = legal_cards()
-        .filter(|&card| CARD_SUIT[card as usize] != state.trump)
-        .min_by_key(by_rank)?;
-    Some((trump, discard))
-}
-
-fn play_legal(game: &mut SuecaSimulatorGame, card: u8) {
-    assert!(card < 40 && game.state.legal_moves() & (1 << card) != 0);
-    game.play_card(card);
-}
+use strategy::{
+    PairedDifferences, TIE_POINTS, eligible_moves, play_legal, policy_card, random_deal,
+    team_points,
+};
 
 fn play_heuristic(game: &mut SuecaSimulatorGame) {
-    let card = select_card_heuristic(game, game.state.current_player);
+    let card = policy_card(game, [false; 4]);
     play_legal(game, card);
 }
 
 fn finish_hand(mut game: SuecaSimulatorGame, card: u8) -> u8 {
-    let acting_team = game.state.current_player % 2;
+    let acting_seat = game.state.current_player;
     play_legal(&mut game, card);
     while !game.state.is_terminal() {
         play_heuristic(&mut game);
     }
 
-    assert_eq!(game.state.hands, [0; 4]);
-    assert_eq!(
-        game.state.team_02_score + game.state.team_13_score,
-        TOTAL_POINTS
-    );
-    if acting_team == 0 {
-        game.state.team_02_score
-    } else {
-        game.state.team_13_score
-    }
+    team_points(&game.state, acting_seat)
 }
 
 fn first_comparison(mut game: SuecaSimulatorGame) -> Option<(usize, u8, u8)> {
@@ -94,38 +36,6 @@ fn first_comparison(mut game: SuecaSimulatorGame) -> Option<(usize, u8, u8)> {
         play_heuristic(&mut game);
     }
     None
-}
-
-#[derive(Default)]
-struct PairedDifferences {
-    sum: f64,
-    sum_of_squares: f64,
-}
-
-impl PairedDifferences {
-    fn add(&mut self, difference: f64) {
-        self.sum += difference;
-        self.sum_of_squares += difference * difference;
-    }
-
-    fn summary(&self, n: usize, scale: f64) -> String {
-        if n == 0 {
-            return "n/a".to_string();
-        }
-        let count = n as f64;
-        let mean = self.sum / count;
-        if n == 1 {
-            return format!("{:+.3} [n/a]", scale * mean);
-        }
-        let variance = (self.sum_of_squares - self.sum * mean) / (count - 1.0);
-        let half_width = 1.96 * (variance / count).sqrt();
-        format!(
-            "{:+.3} [{:+.3}, {:+.3}]",
-            scale * mean,
-            scale * (mean - half_width),
-            scale * (mean + half_width),
-        )
-    }
 }
 
 #[derive(Default)]
@@ -241,6 +151,7 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sueca_solver::engine::GameState;
 
     fn decision() -> GameState {
         let mut game = SuecaSimulatorGame::new(
