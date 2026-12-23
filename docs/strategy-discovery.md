@@ -144,3 +144,4 @@ cargo run --locked --release --manifest-path code/Cargo.toml -p sueca_solver --e
 - [Hidden-world inference with unknown policies](unknown-policies.md)
 - [Hidden-world inference under misspecified policies](misspecified-policies.md)
 - [Multi-objective PIMC and measurement benchmarks](pimc-objectives.md)
+- [Trump-or-discard discovery under a PIMC teacher](pimc-trump-rule.md)
