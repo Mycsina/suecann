@@ -48,24 +48,12 @@ impl SuecaSimulatorGame {
     }
 }
 
-/// Determine trick winner from the current trick cards.
+/// Determine trick winner from the current trick state in O(1).
 #[inline(always)]
 pub fn trick_winner_seat(game: &SuecaSimulatorGame) -> Option<u8> {
     if game.current_trick_len == 0 {
-        return None;
+        None
+    } else {
+        Some(game.state.current_trick_winner)
     }
-    let trump = game.state.trump;
-    let led_suit = game.current_trick[0] / 10;
-    let mut best_seat = game.current_trick_seats[0];
-    let mut best_card = game.current_trick[0];
-
-    for i in 1..game.current_trick_len {
-        let card = game.current_trick[i];
-        let seat = game.current_trick_seats[i];
-        if crate::engine::GameState::beats_card(card, best_card, trump, led_suit) {
-            best_seat = seat;
-            best_card = card;
-        }
-    }
-    Some(best_seat)
 }

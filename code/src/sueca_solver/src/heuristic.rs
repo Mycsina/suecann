@@ -16,42 +16,33 @@ pub fn select_card_random(legal_mask: u64, rng: &mut LcgRng) -> u8 {
     temp.trailing_zeros() as u8
 }
 
+#[inline(always)]
 fn is_partner_secure(
     game: &SuecaSimulatorGame,
     seat: u8,
     winner_card: u8,
     current_hands: u64,
 ) -> bool {
-    let trump = game.state.trump;
-    let led_suit = game.current_trick[0] / 10;
-
-    // Check if there are any opponents who still have to play in this trick
-    let mut opponents_still_to_play = false;
-    for opp in 0..4 {
-        if opp % 2 != seat % 2
-            && !game.current_trick_seats[0..game.current_trick_len].contains(&opp)
-        {
-            opponents_still_to_play = true;
-            break;
-        }
-    }
-
-    if !opponents_still_to_play {
+    if game.current_trick_len == 3 {
         return true;
     }
 
-    // Check if any card outstanding (excluding our own hand) beats the partner's card
-    let outstanding_cards = current_hands & !game.state.hands[seat as usize];
-    let mut temp = outstanding_cards;
-    while temp != 0 {
-        let card = temp.trailing_zeros() as u8;
-        if GameState::beats_card(card, winner_card, trump, led_suit) {
-            return false;
-        }
-        temp &= temp - 1;
-    }
+    let trump = game.state.trump;
+    let led_suit = game.state.led_suit;
+    let win_suit = crate::engine::CARD_SUIT[winner_card as usize];
+    let trump_mask = 0x3FFu64 << (trump * 10);
+    let higher_than_winner = !((1u64 << (winner_card + 1)) - 1);
 
-    true
+    let beating_mask = if win_suit == trump {
+        trump_mask & higher_than_winner
+    } else if win_suit == led_suit {
+        trump_mask | ((0x3FFu64 << (led_suit * 10)) & higher_than_winner)
+    } else {
+        trump_mask | (0x3FFu64 << (led_suit * 10))
+    };
+
+    let outstanding_cards = current_hands & !game.state.hands[seat as usize];
+    (outstanding_cards & beating_mask) == 0
 }
 
 fn select_smear_card(suited_mask: u64, led_suit: u8, current_hands: u64) -> u8 {
@@ -207,14 +198,8 @@ pub fn select_card_heuristic(game: &SuecaSimulatorGame, seat: u8) -> u8 {
 
     if suited != 0 {
         // Following: try to win cheaply, otherwise dump.
-        let winner_seat = trick_winner_seat(game).unwrap();
-        let mut winner_card = 0;
-        for i in 0..game.current_trick_len {
-            if game.current_trick_seats[i] == winner_seat {
-                winner_card = game.current_trick[i];
-                break;
-            }
-        }
+        let winner_seat = game.state.current_trick_winner;
+        let winner_card = game.state.current_trick_best_card;
 
         if (seat % 2) == (winner_seat % 2) {
             if is_partner_secure(game, seat, winner_card, current_hands) {
@@ -294,13 +279,7 @@ pub fn select_card_heuristic(game: &SuecaSimulatorGame, seat: u8) -> u8 {
 
         if (seat % 2) == (winner_seat % 2) {
             if non_trump != 0 {
-                let mut winner_card = 0;
-                for i in 0..game.current_trick_len {
-                    if game.current_trick_seats[i] == winner_seat {
-                        winner_card = game.current_trick[i];
-                        break;
-                    }
-                }
+                let winner_card = game.state.current_trick_best_card;
                 if is_partner_secure(game, seat, winner_card, current_hands) {
                     return select_bleed_card(non_trump, current_hands);
                 } else {
@@ -311,13 +290,7 @@ pub fn select_card_heuristic(game: &SuecaSimulatorGame, seat: u8) -> u8 {
         }
 
         if trump_cards != 0 {
-            let mut winner_card = 0;
-            for i in 0..game.current_trick_len {
-                if game.current_trick_seats[i] == winner_seat {
-                    winner_card = game.current_trick[i];
-                    break;
-                }
-            }
+            let winner_card = game.state.current_trick_best_card;
 
             if crate::engine::CARD_SUIT[winner_card as usize] == trump {
                 let win_rank = crate::engine::CARD_RANK[winner_card as usize];
