@@ -176,24 +176,104 @@ pub struct PimcResult {
     pub std_error: f64, // standard error of the mean EV (σ/√n)
 }
 
-/// Online mean/variance accumulator (module-level so `solve_pimc_rollout` can use
-/// it across rayon fold/reduce). Mirrors the local `MoveWelford` inside `solve_pimc`
-/// but kept separate so that function is left untouched.
+/// Decision objective maximized when selecting a card from PIMC rollout statistics.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PimcObjective {
+    /// Maximize expected team card points (0..=120).
+    CardPoints,
+    /// Maximize strict win probability (final points > 60; 60 is not a win).
+    /// Breaks ties by expected card points, then lowest card ID.
+    StrictWin,
+    /// Maximize win-plus-half-tie probability (1.0 if >60, 0.5 if ==60, 0.0 if <60).
+    /// Breaks ties by expected card points, then lowest card ID.
+    WinWithHalfTie,
+    /// Maximize expected net Sueca match points (+4 for 120, +2 for 91..=119,
+    /// +1 for 61..=90, 0 for 60, -1 for 30..=59, -2 for 1..=29, -4 for 0).
+    /// Breaks ties by expected card points, then lowest card ID.
+    NetMatchPoints,
+}
+
+/// Multi-objective statistics for a single legal move from paired PIMC rollouts.
+#[derive(Debug, Clone, Copy)]
+pub struct PimcMoveStats {
+    pub card: u8,
+    pub worlds: u32,
+    pub points_ev: f64,
+    pub points_se: f64,
+    pub strict_win_prob: f64,
+    pub tie_prob: f64,
+    pub match_points_ev: f64,
+}
+
+/// Net Sueca match-point differential (own game points minus opponent game points).
+#[inline]
+pub fn net_match_points(team_points: u8) -> i8 {
+    match team_points {
+        120 => 4,
+        91..=119 => 2,
+        61..=90 => 1,
+        60 => 0,
+        30..=59 => -1,
+        1..=29 => -2,
+        0 => -4,
+        _ => unreachable!("Sueca team points must be in 0..=120"),
+    }
+}
+
+/// Select the best card under a chosen objective from multi-objective rollout stats.
+pub fn select_best_move(stats: &[PimcMoveStats], objective: PimcObjective) -> Option<u8> {
+    const TIE_TOL: f64 = 1e-12;
+    let primary = |s: &PimcMoveStats| match objective {
+        PimcObjective::CardPoints => s.points_ev,
+        PimcObjective::StrictWin => s.strict_win_prob,
+        PimcObjective::WinWithHalfTie => s.strict_win_prob + 0.5 * s.tie_prob,
+        PimcObjective::NetMatchPoints => s.match_points_ev,
+    };
+
+    stats
+        .iter()
+        .copied()
+        .max_by(|a, b| {
+            let pa = primary(a);
+            let pb = primary(b);
+            if (pa - pb).abs() > TIE_TOL {
+                pa.total_cmp(&pb)
+            } else if (a.points_ev - b.points_ev).abs() > TIE_TOL {
+                a.points_ev.total_cmp(&b.points_ev)
+            } else {
+                // Prefer lower card ID deterministically on exact ties.
+                b.card.cmp(&a.card)
+            }
+        })
+        .map(|s| s.card)
+}
+
+/// Online multi-objective accumulator for rollout PIMC across rayon fold/reduce.
 #[derive(Clone, Copy, Default)]
 struct RolloutWelford {
     count: u32,
     mean: f64,
     m2: f64,
+    strict_wins: u32,
+    ties: u32,
+    match_points_sum: i64,
 }
 
 impl RolloutWelford {
     #[inline]
-    fn update(&mut self, value: f64) {
+    fn update_score(&mut self, score: u8) {
+        let value = score as f64;
         self.count += 1;
         let delta = value - self.mean;
         self.mean += delta / self.count as f64;
         let delta2 = value - self.mean;
         self.m2 += delta * delta2;
+        if score > 60 {
+            self.strict_wins += 1;
+        } else if score == 60 {
+            self.ties += 1;
+        }
+        self.match_points_sum += i64::from(net_match_points(score));
     }
 
     #[inline]
@@ -212,32 +292,44 @@ impl RolloutWelford {
         self.m2 += other.m2
             + delta * delta * (self.count as f64 * other.count as f64) / total as f64;
         self.count = total;
+        self.strict_wins += other.strict_wins;
+        self.ties += other.ties;
+        self.match_points_sum += other.match_points_sum;
+    }
+
+    #[inline]
+    fn to_move_stats(&self, card: u8) -> PimcMoveStats {
+        let n = self.count.max(1) as f64;
+        let var = if self.count > 1 {
+            self.m2 / (self.count as f64 - 1.0)
+        } else {
+            0.0
+        };
+        PimcMoveStats {
+            card,
+            worlds: self.count,
+            points_ev: self.mean,
+            points_se: (var / n).sqrt(),
+            strict_win_prob: self.strict_wins as f64 / n,
+            tie_prob: self.ties as f64 / n,
+            match_points_ev: self.match_points_sum as f64 / n,
+        }
     }
 }
 
-/// Flat Monte-Carlo PIMC with Elite (HeuristicBot) playouts.
-///
-/// For each legal move of the current player, EV = mean over `n_worlds` determinized
-/// worlds of the **ego team's** final score after playing that move and then letting
-/// Elite play all four seats to terminal. By the rollout policy-improvement theorem
-/// this is >= Elite, and it is cheaper than deep alpha-beta because every playout is
-/// O(remaining cards) of bitboard heuristic decisions (no search tree, no leaf eval).
-///
-/// Determinization reuses the live game's trick/score/void state verbatim and only
-/// overwrites the hidden hands with a sampled world (the ego hand is preserved). The
-/// Zobrist hash becomes stale after the hand swap, but Elite playouts never read it
-/// (only the alpha-beta transposition table does), so the rollout remains correct.
-pub fn solve_pimc_rollout(
+/// Flat Monte-Carlo PIMC with Elite (HeuristicBot) playouts returning all objectives
+/// (expected card points, strict win probability, tie probability, net match points)
+/// from the same paired determinized worlds.
+pub fn solve_pimc_rollout_stats(
     game: &crate::simulator::SuecaSimulatorGame,
     n_worlds: usize,
     seed: u64,
-) -> Vec<PimcResult> {
+) -> Vec<PimcMoveStats> {
     use crate::heuristic::select_card_heuristic;
 
     let my_seat = game.state.current_player;
     let my_hand = game.state.hands[my_seat as usize];
 
-    // 1. Legal moves for the current player (from the live state).
     let legal_mask = game.state.legal_moves();
     let mut legal_moves = [0u8; 10];
     let mut legal_count = 0usize;
@@ -251,15 +343,17 @@ pub fn solve_pimc_rollout(
         return Vec::new();
     }
     if legal_count == 1 {
-        return vec![PimcResult {
+        return vec![PimcMoveStats {
             card: legal_moves[0],
-            ev: 0.0,
-            std_error: 0.0,
+            worlds: 0,
+            points_ev: 0.0,
+            points_se: 0.0,
+            strict_win_prob: 0.0,
+            tie_prob: 0.0,
+            match_points_ev: 0.0,
         }];
     }
 
-    // 2. Unknown pool = cards held by the other three players (everything still in
-    //    a hand that is not mine). Current-trick cards are already out of all hands.
     let all_hands =
         game.state.hands[0] | game.state.hands[1] | game.state.hands[2] | game.state.hands[3];
     let unknown_mask = all_hands & !my_hand;
@@ -273,16 +367,13 @@ pub fn solve_pimc_rollout(
     }
     let unknown_slice = &unknown_cards[..num_unknowns];
 
-    // Target hand sizes = current remaining popcounts (ego entry ignored by sampler).
     let mut target_sizes = [0u8; 4];
     for i in 0..4 {
         target_sizes[i] = game.state.hands[i].count_ones() as u8;
     }
     let voids = game.voids;
-    let ego_team = my_seat % 2; // 0 -> team 0&2, 1 -> team 1&3
+    let ego_team = my_seat % 2;
 
-    // 3. Per-move accumulation over determinized worlds (parallel paired comparison:
-    //    all legal moves share the same sampled world within an iteration).
     let stats: [RolloutWelford; 40] = (0..n_worlds)
         .into_par_iter()
         .fold(
@@ -313,7 +404,7 @@ pub fn solve_pimc_rollout(
                 for i in 0..legal_count {
                     let m = legal_moves[i];
                     let mut g = *game;
-                    g.state.hands = local_hands; // determinize hidden hands (ego unchanged)
+                    g.state.hands = local_hands;
                     g.play_card(m);
                     while g.state.trick_number < 10 {
                         let s = g.state.current_player;
@@ -325,7 +416,7 @@ pub fn solve_pimc_rollout(
                     } else {
                         g.state.team_13_score
                     };
-                    acc[m as usize].update(score as f64);
+                    acc[m as usize].update_score(score);
                 }
                 acc
             },
@@ -340,36 +431,20 @@ pub fn solve_pimc_rollout(
             },
         );
 
-    // 4. Emit one PimcResult per legal move.
     let mut out = Vec::with_capacity(legal_count);
     for i in 0..legal_count {
         let m = legal_moves[i];
-        let w = &stats[m as usize];
-        let n = w.count.max(1) as f64;
-        let var = if w.count > 1 {
-            w.m2 / (w.count as f64 - 1.0)
-        } else {
-            0.0
-        };
-        out.push(PimcResult {
-            card: m,
-            ev: w.mean,
-            std_error: (var / n).sqrt(),
-        });
+        out.push(stats[m as usize].to_move_stats(m));
     }
     out
 }
 
-/// Serial twin of [`solve_pimc_rollout`] with identical semantics, iterating worlds
-/// with a plain loop instead of `into_par_iter`. Use this when calling from inside an
-/// already-parallel rayon region (e.g. the benchmark's per-game `par_iter`), where a
-/// nested parallel iterator on the same global pool deadlocks (all workers park waiting
-/// on each other). Outer parallelism still provides throughput.
-pub fn solve_pimc_rollout_serial(
+/// Serial twin of [`solve_pimc_rollout_stats`] safe to call inside an outer Rayon loop.
+pub fn solve_pimc_rollout_stats_serial(
     game: &crate::simulator::SuecaSimulatorGame,
     n_worlds: usize,
     seed: u64,
-) -> Vec<PimcResult> {
+) -> Vec<PimcMoveStats> {
     use crate::heuristic::select_card_heuristic;
 
     let my_seat = game.state.current_player;
@@ -388,10 +463,14 @@ pub fn solve_pimc_rollout_serial(
         return Vec::new();
     }
     if legal_count == 1 {
-        return vec![PimcResult {
+        return vec![PimcMoveStats {
             card: legal_moves[0],
-            ev: 0.0,
-            std_error: 0.0,
+            worlds: 0,
+            points_ev: 0.0,
+            points_se: 0.0,
+            strict_win_prob: 0.0,
+            tie_prob: 0.0,
+            match_points_ev: 0.0,
         }];
     }
 
@@ -442,7 +521,7 @@ pub fn solve_pimc_rollout_serial(
         for i in 0..legal_count {
             let m = legal_moves[i];
             let mut g = *game;
-            g.state.hands = local_hands; // determinize hidden hands (ego unchanged)
+            g.state.hands = local_hands;
             g.play_card(m);
             while g.state.trick_number < 10 {
                 let s = g.state.current_player;
@@ -454,27 +533,49 @@ pub fn solve_pimc_rollout_serial(
             } else {
                 g.state.team_13_score
             };
-            stats[m as usize].update(score as f64);
+            stats[m as usize].update_score(score);
         }
     }
 
     let mut out = Vec::with_capacity(legal_count);
     for i in 0..legal_count {
         let m = legal_moves[i];
-        let w = &stats[m as usize];
-        let n = w.count.max(1) as f64;
-        let var = if w.count > 1 {
-            w.m2 / (w.count as f64 - 1.0)
-        } else {
-            0.0
-        };
-        out.push(PimcResult {
-            card: m,
-            ev: w.mean,
-            std_error: (var / n).sqrt(),
-        });
+        out.push(stats[m as usize].to_move_stats(m));
     }
     out
+}
+
+/// Flat Monte-Carlo PIMC with Elite (HeuristicBot) playouts.
+/// Returns expected card points and SE per legal move.
+pub fn solve_pimc_rollout(
+    game: &crate::simulator::SuecaSimulatorGame,
+    n_worlds: usize,
+    seed: u64,
+) -> Vec<PimcResult> {
+    solve_pimc_rollout_stats(game, n_worlds, seed)
+        .into_iter()
+        .map(|s| PimcResult {
+            card: s.card,
+            ev: s.points_ev,
+            std_error: s.points_se,
+        })
+        .collect()
+}
+
+/// Serial twin of [`solve_pimc_rollout`] safe to call inside an already-parallel rayon region.
+pub fn solve_pimc_rollout_serial(
+    game: &crate::simulator::SuecaSimulatorGame,
+    n_worlds: usize,
+    seed: u64,
+) -> Vec<PimcResult> {
+    solve_pimc_rollout_stats_serial(game, n_worlds, seed)
+        .into_iter()
+        .map(|s| PimcResult {
+            card: s.card,
+            ev: s.points_ev,
+            std_error: s.points_se,
+        })
+        .collect()
 }
 
 /// Evaluates the Expected Value (EV) of each legal move using PIMC.
@@ -1390,5 +1491,75 @@ mod tests {
         let res = solve_pimc_rollout(&game, 8, 1);
         assert_eq!(res.len(), 1);
         assert_eq!(res[0].card, game.state.legal_moves().trailing_zeros() as u8);
+    }
+
+    #[test]
+    fn test_net_match_points_tiers_and_symmetry() {
+        assert_eq!(net_match_points(120), 4);
+        assert_eq!(net_match_points(91), 2);
+        assert_eq!(net_match_points(90), 1);
+        assert_eq!(net_match_points(61), 1);
+        assert_eq!(net_match_points(60), 0);
+        assert_eq!(net_match_points(59), -1);
+        assert_eq!(net_match_points(30), -1);
+        assert_eq!(net_match_points(29), -2);
+        assert_eq!(net_match_points(1), -2);
+        assert_eq!(net_match_points(0), -4);
+        for pts in 0..=120 {
+            assert_eq!(net_match_points(pts) + net_match_points(120 - pts), 0);
+        }
+    }
+
+    #[test]
+    fn test_select_best_move_distinguishes_safe_win_vs_high_ev() {
+        let safe = PimcMoveStats {
+            card: 5,
+            worlds: 100,
+            points_ev: 61.0,
+            points_se: 0.0,
+            strict_win_prob: 1.0,
+            tie_prob: 0.0,
+            match_points_ev: 1.0,
+        };
+        let risky = PimcMoveStats {
+            card: 9,
+            worlds: 100,
+            points_ev: 65.0,
+            points_se: 2.5,
+            strict_win_prob: 0.5,
+            tie_prob: 0.0,
+            match_points_ev: 0.5,
+        };
+        let capote_gamble = PimcMoveStats {
+            card: 12,
+            worlds: 100,
+            points_ev: 66.0,
+            points_se: 3.0,
+            strict_win_prob: 0.7,
+            tie_prob: 0.0,
+            match_points_ev: 1.1,
+        };
+        let moves = [safe, risky, capote_gamble];
+        assert_eq!(select_best_move(&moves, PimcObjective::CardPoints), Some(12));
+        assert_eq!(select_best_move(&moves, PimcObjective::StrictWin), Some(5));
+        assert_eq!(select_best_move(&moves, PimcObjective::NetMatchPoints), Some(12));
+        assert_eq!(select_best_move(&[safe, risky], PimcObjective::CardPoints), Some(9));
+        assert_eq!(select_best_move(&[safe, risky], PimcObjective::StrictWin), Some(5));
+    }
+
+    #[test]
+    fn test_rollout_stats_parallel_matches_serial() {
+        let game = SuecaSimulatorGame::new(deterministic_deal(), 0, 0);
+        let par = solve_pimc_rollout_stats(&game, 32, 1337);
+        let ser = solve_pimc_rollout_stats_serial(&game, 32, 1337);
+        assert_eq!(par.len(), ser.len());
+        for (a, b) in par.iter().zip(ser.iter()) {
+            assert_eq!(a.card, b.card);
+            assert_eq!(a.worlds, b.worlds);
+            assert!((a.points_ev - b.points_ev).abs() < 1e-10);
+            assert!((a.strict_win_prob - b.strict_win_prob).abs() < 1e-12);
+            assert!((a.tie_prob - b.tie_prob).abs() < 1e-12);
+            assert!((a.match_points_ev - b.match_points_ev).abs() < 1e-12);
+        }
     }
 }
