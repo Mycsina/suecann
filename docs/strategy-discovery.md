@@ -146,3 +146,4 @@ cargo run --locked --release --manifest-path code/Cargo.toml -p sueca_solver --e
 - [Multi-objective PIMC and measurement benchmarks](pimc-objectives.md)
 - [Trump-or-discard discovery under a PIMC teacher](pimc-trump-rule.md)
 - [Partner-feeding rule discovery](partner-feeding.md)
+- [Partner-feeding robustness and rule interactions](feeding-robustness.md)

@@ -1,0 +1,319 @@
+part-b, seed=913457. Each deal uses focal seats 0 and 1.
+Changed actions compare the applied card with the incumbent at the same state.
+Deltas use paired normal 95% confidence intervals clustered by deal.
+
+2-seat adoption, current focal seat, HeuristicCurrent partner, HeuristicCurrent opponents (deals=50000, hands=100000)
+  Factorial pair Depth2 × LateTree
+  feeding alone minus baseline
+    baseline: strict wins 49.146%, ties 1.708%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 52.246%, ties 1.826%, mean pts 61.702, changed actions 93471 (0.9347/hand)
+    card points +1.702 [+1.666, +1.738]
+    individual strict wins +3.100 [+2.951, +3.249] pp
+    individual win margin +6.318 [+6.039, +6.597] pp
+    net match points +0.087 [+0.084, +0.090]
+    legacy paired-deal wins +60.288 [+59.859, +60.717] pp
+  trump alone minus baseline
+    baseline: strict wins 49.146%, ties 1.708%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 49.347%, ties 1.710%, mean pts 60.063, changed actions 9242 (0.0924/hand)
+    card points +0.063 [+0.049, +0.076]
+    individual strict wins +0.201 [+0.146, +0.256] pp
+    individual win margin +0.404 [+0.298, +0.510] pp
+    net match points +0.004 [+0.003, +0.006]
+    legacy paired-deal wins +5.854 [+5.648, +6.060] pp
+  both together minus baseline
+    baseline: strict wins 49.146%, ties 1.708%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 52.409%, ties 1.814%, mean pts 61.738, changed actions 102159 (1.0216/hand)
+    card points +1.738 [+1.700, +1.775]
+    individual strict wins +3.263 [+3.110, +3.416] pp
+    individual win margin +6.632 [+6.346, +6.918] pp
+    net match points +0.090 [+0.087, +0.093]
+    legacy paired-deal wins +60.410 [+59.981, +60.839] pp
+  Interaction (both - feeding - trump + baseline): card points -0.027 [-0.038, -0.017], individual strict wins -0.038 [-0.092, +0.016] pp, net match points -0.001 [-0.002, -0.000]
+  Factorial pair Depth2 × PimcTrumpLate
+  feeding alone minus baseline
+    baseline: strict wins 49.146%, ties 1.708%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 52.246%, ties 1.826%, mean pts 61.702, changed actions 93471 (0.9347/hand)
+    card points +1.702 [+1.666, +1.738]
+    individual strict wins +3.100 [+2.951, +3.249] pp
+    individual win margin +6.318 [+6.039, +6.597] pp
+    net match points +0.087 [+0.084, +0.090]
+    legacy paired-deal wins +60.288 [+59.859, +60.717] pp
+  trump alone minus baseline
+    baseline: strict wins 49.146%, ties 1.708%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 49.247%, ties 1.730%, mean pts 60.038, changed actions 7500 (0.0750/hand)
+    card points +0.038 [+0.026, +0.051]
+    individual strict wins +0.101 [+0.051, +0.151] pp
+    individual win margin +0.224 [+0.127, +0.321] pp
+    net match points +0.003 [+0.001, +0.004]
+    legacy paired-deal wins +4.852 [+4.664, +5.040] pp
+  both together minus baseline
+    baseline: strict wins 49.146%, ties 1.708%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 52.300%, ties 1.830%, mean pts 61.714, changed actions 101510 (1.0151/hand)
+    card points +1.714 [+1.676, +1.751]
+    individual strict wins +3.154 [+3.002, +3.306] pp
+    individual win margin +6.430 [+6.145, +6.715] pp
+    net match points +0.088 [+0.085, +0.091]
+    legacy paired-deal wins +60.086 [+59.657, +60.515] pp
+  Interaction (both - feeding - trump + baseline): card points -0.027 [-0.038, -0.016], individual strict wins -0.047 [-0.100, +0.006] pp, net match points -0.001 [-0.003, -0.000]
+  Factorial pair Depth2 × PimcTrumpAll
+  feeding alone minus baseline
+    baseline: strict wins 49.146%, ties 1.708%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 52.246%, ties 1.826%, mean pts 61.702, changed actions 93471 (0.9347/hand)
+    card points +1.702 [+1.666, +1.738]
+    individual strict wins +3.100 [+2.951, +3.249] pp
+    individual win margin +6.318 [+6.039, +6.597] pp
+    net match points +0.087 [+0.084, +0.090]
+    legacy paired-deal wins +60.288 [+59.859, +60.717] pp
+  trump alone minus baseline
+    baseline: strict wins 49.146%, ties 1.708%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 48.968%, ties 1.725%, mean pts 59.839, changed actions 58936 (0.5894/hand)
+    card points -0.161 [-0.201, -0.122]
+    individual strict wins -0.178 [-0.315, -0.041] pp
+    individual win margin -0.339 [-0.601, -0.077] pp
+    net match points -0.008 [-0.011, -0.005]
+    legacy paired-deal wins +26.080 [+25.695, +26.465] pp
+  both together minus baseline
+    baseline: strict wins 49.146%, ties 1.708%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 51.658%, ties 1.788%, mean pts 61.285, changed actions 146980 (1.4698/hand)
+    card points +1.285 [+1.238, +1.332]
+    individual strict wins +2.512 [+2.340, +2.684] pp
+    individual win margin +5.104 [+4.783, +5.425] pp
+    net match points +0.066 [+0.063, +0.070]
+    legacy paired-deal wins +56.262 [+55.827, +56.697] pp
+  Interaction (both - feeding - trump + baseline): card points -0.256 [-0.286, -0.226], individual strict wins -0.410 [-0.541, -0.279] pp, net match points -0.013 [-0.015, -0.010]
+  Factorial pair Depth3b × LateTree
+  feeding alone minus baseline
+    baseline: strict wins 49.146%, ties 1.708%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 52.161%, ties 1.813%, mean pts 61.660, changed actions 88479 (0.8848/hand)
+    card points +1.660 [+1.625, +1.694]
+    individual strict wins +3.015 [+2.870, +3.160] pp
+    individual win margin +6.135 [+5.864, +6.406] pp
+    net match points +0.085 [+0.082, +0.088]
+    legacy paired-deal wins +59.682 [+59.252, +60.112] pp
+  trump alone minus baseline
+    baseline: strict wins 49.146%, ties 1.708%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 49.347%, ties 1.710%, mean pts 60.063, changed actions 9242 (0.0924/hand)
+    card points +0.063 [+0.049, +0.076]
+    individual strict wins +0.201 [+0.146, +0.256] pp
+    individual win margin +0.404 [+0.298, +0.510] pp
+    net match points +0.004 [+0.003, +0.006]
+    legacy paired-deal wins +5.854 [+5.648, +6.060] pp
+  both together minus baseline
+    baseline: strict wins 49.146%, ties 1.708%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 52.325%, ties 1.807%, mean pts 61.699, changed actions 97185 (0.9718/hand)
+    card points +1.699 [+1.663, +1.735]
+    individual strict wins +3.179 [+3.030, +3.328] pp
+    individual win margin +6.457 [+6.178, +6.736] pp
+    net match points +0.088 [+0.085, +0.091]
+    legacy paired-deal wins +59.878 [+59.448, +60.308] pp
+  Interaction (both - feeding - trump + baseline): card points -0.024 [-0.034, -0.014], individual strict wins -0.037 [-0.089, +0.015] pp, net match points -0.001 [-0.002, -0.000]
+  Factorial pair Depth3b × PimcTrumpLate
+  feeding alone minus baseline
+    baseline: strict wins 49.146%, ties 1.708%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 52.161%, ties 1.813%, mean pts 61.660, changed actions 88479 (0.8848/hand)
+    card points +1.660 [+1.625, +1.694]
+    individual strict wins +3.015 [+2.870, +3.160] pp
+    individual win margin +6.135 [+5.864, +6.406] pp
+    net match points +0.085 [+0.082, +0.088]
+    legacy paired-deal wins +59.682 [+59.252, +60.112] pp
+  trump alone minus baseline
+    baseline: strict wins 49.146%, ties 1.708%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 49.247%, ties 1.730%, mean pts 60.038, changed actions 7500 (0.0750/hand)
+    card points +0.038 [+0.026, +0.051]
+    individual strict wins +0.101 [+0.051, +0.151] pp
+    individual win margin +0.224 [+0.127, +0.321] pp
+    net match points +0.003 [+0.001, +0.004]
+    legacy paired-deal wins +4.852 [+4.664, +5.040] pp
+  both together minus baseline
+    baseline: strict wins 49.146%, ties 1.708%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 52.213%, ties 1.820%, mean pts 61.673, changed actions 96478 (0.9648/hand)
+    card points +1.673 [+1.638, +1.709]
+    individual strict wins +3.067 [+2.919, +3.215] pp
+    individual win margin +6.246 [+5.969, +6.523] pp
+    net match points +0.086 [+0.083, +0.089]
+    legacy paired-deal wins +59.526 [+59.096, +59.956] pp
+  Interaction (both - feeding - trump + baseline): card points -0.025 [-0.035, -0.015], individual strict wins -0.049 [-0.100, +0.002] pp, net match points -0.001 [-0.002, -0.000]
+  Factorial pair Depth3b × PimcTrumpAll
+  feeding alone minus baseline
+    baseline: strict wins 49.146%, ties 1.708%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 52.161%, ties 1.813%, mean pts 61.660, changed actions 88479 (0.8848/hand)
+    card points +1.660 [+1.625, +1.694]
+    individual strict wins +3.015 [+2.870, +3.160] pp
+    individual win margin +6.135 [+5.864, +6.406] pp
+    net match points +0.085 [+0.082, +0.088]
+    legacy paired-deal wins +59.682 [+59.252, +60.112] pp
+  trump alone minus baseline
+    baseline: strict wins 49.146%, ties 1.708%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 48.968%, ties 1.725%, mean pts 59.839, changed actions 58936 (0.5894/hand)
+    card points -0.161 [-0.201, -0.122]
+    individual strict wins -0.178 [-0.315, -0.041] pp
+    individual win margin -0.339 [-0.601, -0.077] pp
+    net match points -0.008 [-0.011, -0.005]
+    legacy paired-deal wins +26.080 [+25.695, +26.465] pp
+  both together minus baseline
+    baseline: strict wins 49.146%, ties 1.708%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 51.617%, ties 1.783%, mean pts 61.253, changed actions 142556 (1.4256/hand)
+    card points +1.253 [+1.207, +1.300]
+    individual strict wins +2.471 [+2.301, +2.641] pp
+    individual win margin +5.017 [+4.699, +5.335] pp
+    net match points +0.065 [+0.061, +0.068]
+    legacy paired-deal wins +55.928 [+55.493, +56.363] pp
+  Interaction (both - feeding - trump + baseline): card points -0.245 [-0.274, -0.217], individual strict wins -0.366 [-0.492, -0.240] pp, net match points -0.012 [-0.014, -0.009]
+
+2-seat adoption, current focal seat, HeuristicCurrent partner, PimcLateStrictWin(16) opponents (deals=3000, hands=6000)
+  Factorial pair Depth2 × LateTree
+  feeding alone minus baseline
+    baseline: strict wins 40.717%, ties 1.433%, mean pts 55.364, changed actions 0 (0.0000/hand)
+    arm: strict wins 43.067%, ties 1.600%, mean pts 56.781, changed actions 5789 (0.9648/hand)
+    card points +1.417 [+1.219, +1.614]
+    individual strict wins +2.350 [+1.644, +3.056] pp
+    individual win margin +4.867 [+3.492, +6.241] pp
+    net match points +0.066 [+0.051, +0.081]
+    legacy paired-deal wins +5.600 [+4.101, +7.099] pp
+  trump alone minus baseline
+    baseline: strict wins 40.717%, ties 1.433%, mean pts 55.364, changed actions 0 (0.0000/hand)
+    arm: strict wins 40.900%, ties 1.533%, mean pts 55.452, changed actions 595 (0.0992/hand)
+    card points +0.087 [+0.037, +0.138]
+    individual strict wins +0.183 [-0.021, +0.387] pp
+    individual win margin +0.467 [+0.051, +0.882] pp
+    net match points +0.004 [+0.000, +0.009]
+    legacy paired-deal wins +0.267 [-0.157, +0.690] pp
+  both together minus baseline
+    baseline: strict wins 40.717%, ties 1.433%, mean pts 55.364, changed actions 0 (0.0000/hand)
+    arm: strict wins 43.400%, ties 1.650%, mean pts 56.836, changed actions 6304 (1.0507/hand)
+    card points +1.472 [+1.270, +1.675]
+    individual strict wins +2.683 [+1.955, +3.411] pp
+    individual win margin +5.583 [+4.162, +7.004] pp
+    net match points +0.073 [+0.057, +0.089]
+    legacy paired-deal wins +5.800 [+4.270, +7.330] pp
+  Interaction (both - feeding - trump + baseline): card points -0.032 [-0.076, +0.013], individual strict wins +0.150 [-0.043, +0.343] pp, net match points +0.002 [-0.002, +0.007]
+  Factorial pair Depth2 × PimcTrumpLate
+  feeding alone minus baseline
+    baseline: strict wins 40.717%, ties 1.433%, mean pts 55.364, changed actions 0 (0.0000/hand)
+    arm: strict wins 43.067%, ties 1.600%, mean pts 56.781, changed actions 5789 (0.9648/hand)
+    card points +1.417 [+1.219, +1.614]
+    individual strict wins +2.350 [+1.644, +3.056] pp
+    individual win margin +4.867 [+3.492, +6.241] pp
+    net match points +0.066 [+0.051, +0.081]
+    legacy paired-deal wins +5.600 [+4.101, +7.099] pp
+  trump alone minus baseline
+    baseline: strict wins 40.717%, ties 1.433%, mean pts 55.364, changed actions 0 (0.0000/hand)
+    arm: strict wins 40.850%, ties 1.433%, mean pts 55.429, changed actions 427 (0.0712/hand)
+    card points +0.066 [+0.020, +0.111]
+    individual strict wins +0.133 [-0.046, +0.312] pp
+    individual win margin +0.267 [-0.082, +0.615] pp
+    net match points +0.002 [-0.002, +0.005]
+    legacy paired-deal wins +0.433 [+0.015, +0.851] pp
+  both together minus baseline
+    baseline: strict wins 40.717%, ties 1.433%, mean pts 55.364, changed actions 0 (0.0000/hand)
+    arm: strict wins 43.283%, ties 1.600%, mean pts 56.838, changed actions 6216 (1.0360/hand)
+    card points +1.474 [+1.272, +1.675]
+    individual strict wins +2.567 [+1.857, +3.277] pp
+    individual win margin +5.300 [+3.914, +6.686] pp
+    net match points +0.070 [+0.055, +0.086]
+    legacy paired-deal wins +6.000 [+4.483, +7.517] pp
+  Interaction (both - feeding - trump + baseline): card points -0.008 [-0.051, +0.035], individual strict wins +0.083 [-0.131, +0.298] pp, net match points +0.003 [-0.002, +0.007]
+  Factorial pair Depth2 × PimcTrumpAll
+  feeding alone minus baseline
+    baseline: strict wins 40.717%, ties 1.433%, mean pts 55.364, changed actions 0 (0.0000/hand)
+    arm: strict wins 43.067%, ties 1.600%, mean pts 56.781, changed actions 5789 (0.9648/hand)
+    card points +1.417 [+1.219, +1.614]
+    individual strict wins +2.350 [+1.644, +3.056] pp
+    individual win margin +4.867 [+3.492, +6.241] pp
+    net match points +0.066 [+0.051, +0.081]
+    legacy paired-deal wins +5.600 [+4.101, +7.099] pp
+  trump alone minus baseline
+    baseline: strict wins 40.717%, ties 1.433%, mean pts 55.364, changed actions 0 (0.0000/hand)
+    arm: strict wins 41.367%, ties 1.433%, mean pts 55.615, changed actions 2484 (0.4140/hand)
+    card points +0.251 [+0.095, +0.407]
+    individual strict wins +0.650 [+0.127, +1.173] pp
+    individual win margin +1.300 [+0.285, +2.315] pp
+    net match points +0.010 [-0.002, +0.021]
+    legacy paired-deal wins +0.533 [-0.575, +1.642] pp
+  both together minus baseline
+    baseline: strict wins 40.717%, ties 1.433%, mean pts 55.364, changed actions 0 (0.0000/hand)
+    arm: strict wins 43.800%, ties 1.550%, mean pts 56.944, changed actions 7924 (1.3207/hand)
+    card points +1.580 [+1.346, +1.814]
+    individual strict wins +3.083 [+2.283, +3.883] pp
+    individual win margin +6.283 [+4.725, +7.842] pp
+    net match points +0.077 [+0.060, +0.095]
+    legacy paired-deal wins +6.533 [+4.879, +8.188] pp
+  Interaction (both - feeding - trump + baseline): card points -0.087 [-0.213, +0.038], individual strict wins +0.083 [-0.418, +0.584] pp, net match points +0.002 [-0.009, +0.012]
+  Factorial pair Depth3b × LateTree
+  feeding alone minus baseline
+    baseline: strict wins 40.717%, ties 1.433%, mean pts 55.364, changed actions 0 (0.0000/hand)
+    arm: strict wins 43.150%, ties 1.533%, mean pts 56.810, changed actions 5587 (0.9312/hand)
+    card points +1.446 [+1.254, +1.638]
+    individual strict wins +2.433 [+1.733, +3.133] pp
+    individual win margin +4.967 [+3.604, +6.329] pp
+    net match points +0.067 [+0.052, +0.082]
+    legacy paired-deal wins +5.400 [+3.914, +6.886] pp
+  trump alone minus baseline
+    baseline: strict wins 40.717%, ties 1.433%, mean pts 55.364, changed actions 0 (0.0000/hand)
+    arm: strict wins 40.900%, ties 1.533%, mean pts 55.452, changed actions 595 (0.0992/hand)
+    card points +0.087 [+0.037, +0.138]
+    individual strict wins +0.183 [-0.021, +0.387] pp
+    individual win margin +0.467 [+0.051, +0.882] pp
+    net match points +0.004 [+0.000, +0.009]
+    legacy paired-deal wins +0.267 [-0.157, +0.690] pp
+  both together minus baseline
+    baseline: strict wins 40.717%, ties 1.433%, mean pts 55.364, changed actions 0 (0.0000/hand)
+    arm: strict wins 43.517%, ties 1.583%, mean pts 56.866, changed actions 6108 (1.0180/hand)
+    card points +1.502 [+1.305, +1.699]
+    individual strict wins +2.800 [+2.079, +3.521] pp
+    individual win margin +5.750 [+4.344, +7.156] pp
+    net match points +0.074 [+0.059, +0.089]
+    legacy paired-deal wins +5.667 [+4.153, +7.180] pp
+  Interaction (both - feeding - trump + baseline): card points -0.031 [-0.076, +0.014], individual strict wins +0.183 [-0.010, +0.377] pp, net match points +0.003 [-0.001, +0.007]
+  Factorial pair Depth3b × PimcTrumpLate
+  feeding alone minus baseline
+    baseline: strict wins 40.717%, ties 1.433%, mean pts 55.364, changed actions 0 (0.0000/hand)
+    arm: strict wins 43.150%, ties 1.533%, mean pts 56.810, changed actions 5587 (0.9312/hand)
+    card points +1.446 [+1.254, +1.638]
+    individual strict wins +2.433 [+1.733, +3.133] pp
+    individual win margin +4.967 [+3.604, +6.329] pp
+    net match points +0.067 [+0.052, +0.082]
+    legacy paired-deal wins +5.400 [+3.914, +6.886] pp
+  trump alone minus baseline
+    baseline: strict wins 40.717%, ties 1.433%, mean pts 55.364, changed actions 0 (0.0000/hand)
+    arm: strict wins 40.850%, ties 1.433%, mean pts 55.429, changed actions 427 (0.0712/hand)
+    card points +0.066 [+0.020, +0.111]
+    individual strict wins +0.133 [-0.046, +0.312] pp
+    individual win margin +0.267 [-0.082, +0.615] pp
+    net match points +0.002 [-0.002, +0.005]
+    legacy paired-deal wins +0.433 [+0.015, +0.851] pp
+  both together minus baseline
+    baseline: strict wins 40.717%, ties 1.433%, mean pts 55.364, changed actions 0 (0.0000/hand)
+    arm: strict wins 43.383%, ties 1.533%, mean pts 56.866, changed actions 6020 (1.0033/hand)
+    card points +1.502 [+1.306, +1.698]
+    individual strict wins +2.667 [+1.963, +3.370] pp
+    individual win margin +5.433 [+4.061, +6.806] pp
+    net match points +0.071 [+0.056, +0.087]
+    legacy paired-deal wins +5.867 [+4.363, +7.371] pp
+  Interaction (both - feeding - trump + baseline): card points -0.009 [-0.051, +0.034], individual strict wins +0.100 [-0.117, +0.317] pp, net match points +0.003 [-0.001, +0.007]
+  Factorial pair Depth3b × PimcTrumpAll
+  feeding alone minus baseline
+    baseline: strict wins 40.717%, ties 1.433%, mean pts 55.364, changed actions 0 (0.0000/hand)
+    arm: strict wins 43.150%, ties 1.533%, mean pts 56.810, changed actions 5587 (0.9312/hand)
+    card points +1.446 [+1.254, +1.638]
+    individual strict wins +2.433 [+1.733, +3.133] pp
+    individual win margin +4.967 [+3.604, +6.329] pp
+    net match points +0.067 [+0.052, +0.082]
+    legacy paired-deal wins +5.400 [+3.914, +6.886] pp
+  trump alone minus baseline
+    baseline: strict wins 40.717%, ties 1.433%, mean pts 55.364, changed actions 0 (0.0000/hand)
+    arm: strict wins 41.367%, ties 1.433%, mean pts 55.615, changed actions 2484 (0.4140/hand)
+    card points +0.251 [+0.095, +0.407]
+    individual strict wins +0.650 [+0.127, +1.173] pp
+    individual win margin +1.300 [+0.285, +2.315] pp
+    net match points +0.010 [-0.002, +0.021]
+    legacy paired-deal wins +0.533 [-0.575, +1.642] pp
+  both together minus baseline
+    baseline: strict wins 40.717%, ties 1.433%, mean pts 55.364, changed actions 0 (0.0000/hand)
+    arm: strict wins 43.917%, ties 1.500%, mean pts 56.972, changed actions 7724 (1.2873/hand)
+    card points +1.608 [+1.377, +1.839]
+    individual strict wins +3.200 [+2.408, +3.992] pp
+    individual win margin +6.467 [+4.923, +8.010] pp
+    net match points +0.079 [+0.062, +0.096]
+    legacy paired-deal wins +6.467 [+4.822, +8.111] pp
+  Interaction (both - feeding - trump + baseline): card points -0.088 [-0.211, +0.034], individual strict wins +0.117 [-0.382, +0.615] pp, net match points +0.003 [-0.008, +0.013]

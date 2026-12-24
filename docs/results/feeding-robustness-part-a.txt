@@ -1,0 +1,275 @@
+part-a, seed=719203. Each deal uses focal seats 0 and 1.
+Changed actions compare the applied card with the incumbent at the same state.
+Deltas use paired normal 95% confidence intervals clustered by deal.
+
+1-seat adoption, current focal seat, HeuristicCurrent partner, HeuristicCurrent opponents (deals=20000, hands=40000)
+  AlwaysFeedMax minus baseline
+    baseline: strict wins 49.157%, ties 1.685%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 50.440%, ties 1.720%, mean pts 60.756, changed actions 25581 (0.6395/hand)
+    card points +0.756 [+0.704, +0.809]
+    individual strict wins +1.282 [+1.081, +1.484] pp
+    individual win margin +2.600 [+2.218, +2.982] pp
+    net match points +0.037 [+0.033, +0.041]
+    legacy paired-deal wins +42.155 [+41.471, +42.839] pp
+  Depth2 minus baseline
+    baseline: strict wins 49.157%, ties 1.685%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 50.580%, ties 1.685%, mean pts 60.820, changed actions 18932 (0.4733/hand)
+    card points +0.820 [+0.777, +0.864]
+    individual strict wins +1.422 [+1.244, +1.601] pp
+    individual win margin +2.845 [+2.508, +3.182] pp
+    net match points +0.040 [+0.036, +0.044]
+    legacy paired-deal wins +38.600 [+37.925, +39.275] pp
+  Depth3 minus baseline
+    baseline: strict wins 49.157%, ties 1.685%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 50.472%, ties 1.683%, mean pts 60.750, changed actions 18633 (0.4658/hand)
+    card points +0.750 [+0.708, +0.793]
+    individual strict wins +1.315 [+1.140, +1.490] pp
+    individual win margin +2.627 [+2.295, +2.960] pp
+    net match points +0.037 [+0.033, +0.040]
+    legacy paired-deal wins +37.545 [+36.874, +38.216] pp
+  Depth3b minus baseline
+    baseline: strict wins 49.157%, ties 1.685%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 50.570%, ties 1.688%, mean pts 60.801, changed actions 17896 (0.4474/hand)
+    card points +0.801 [+0.759, +0.843]
+    individual strict wins +1.413 [+1.240, +1.585] pp
+    individual win margin +2.828 [+2.502, +3.153] pp
+    net match points +0.039 [+0.036, +0.043]
+    legacy paired-deal wins +37.755 [+37.083, +38.427] pp
+
+2-seat adoption, current focal seat, HeuristicCurrent partner, HeuristicCurrent opponents (deals=20000, hands=40000)
+  AlwaysFeedMax minus baseline
+    baseline: strict wins 49.157%, ties 1.685%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 51.852%, ties 1.795%, mean pts 61.565, changed actions 48940 (1.2235/hand)
+    card points +1.565 [+1.497, +1.633]
+    individual strict wins +2.695 [+2.435, +2.955] pp
+    individual win margin +5.500 [+5.014, +5.986] pp
+    net match points +0.077 [+0.071, +0.082]
+    legacy paired-deal wins +60.550 [+59.873, +61.227] pp
+  Depth2 minus baseline
+    baseline: strict wins 49.157%, ties 1.685%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 52.193%, ties 1.792%, mean pts 61.730, changed actions 37153 (0.9288/hand)
+    card points +1.730 [+1.673, +1.786]
+    individual strict wins +3.035 [+2.802, +3.268] pp
+    individual win margin +6.177 [+5.743, +6.612] pp
+    net match points +0.086 [+0.081, +0.091]
+    legacy paired-deal wins +60.705 [+60.028, +61.382] pp
+  Depth3 minus baseline
+    baseline: strict wins 49.157%, ties 1.685%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 51.903%, ties 1.817%, mean pts 61.571, changed actions 36763 (0.9191/hand)
+    card points +1.571 [+1.515, +1.627]
+    individual strict wins +2.745 [+2.516, +2.974] pp
+    individual win margin +5.622 [+5.195, +6.050] pp
+    net match points +0.078 [+0.073, +0.083]
+    legacy paired-deal wins +59.080 [+58.399, +59.761] pp
+  Depth3b minus baseline
+    baseline: strict wins 49.157%, ties 1.685%, mean pts 60.000, changed actions 0 (0.0000/hand)
+    arm: strict wins 52.138%, ties 1.798%, mean pts 61.690, changed actions 35232 (0.8808/hand)
+    card points +1.690 [+1.635, +1.745]
+    individual strict wins +2.980 [+2.754, +3.206] pp
+    individual win margin +6.072 [+5.651, +6.494] pp
+    net match points +0.084 [+0.080, +0.089]
+    legacy paired-deal wins +60.225 [+59.547, +60.903] pp
+
+1-seat adoption, current focal seat, HeuristicCurrent partner, HeuristicOld opponents (deals=20000, hands=40000)
+  AlwaysFeedMax minus baseline
+    baseline: strict wins 54.102%, ties 1.720%, mean pts 62.876, changed actions 0 (0.0000/hand)
+    arm: strict wins 55.555%, ties 1.692%, mean pts 63.651, changed actions 25015 (0.6254/hand)
+    card points +0.775 [+0.724, +0.827]
+    individual strict wins +1.452 [+1.253, +1.652] pp
+    individual win margin +2.877 [+2.494, +3.261] pp
+    net match points +0.039 [+0.035, +0.044]
+    legacy paired-deal wins +4.100 [+3.613, +4.587] pp
+  Depth2 minus baseline
+    baseline: strict wins 54.102%, ties 1.720%, mean pts 62.876, changed actions 0 (0.0000/hand)
+    arm: strict wins 55.745%, ties 1.692%, mean pts 63.729, changed actions 18607 (0.4652/hand)
+    card points +0.853 [+0.810, +0.895]
+    individual strict wins +1.642 [+1.468, +1.817] pp
+    individual win margin +3.257 [+2.924, +3.591] pp
+    net match points +0.044 [+0.040, +0.048]
+    legacy paired-deal wins +4.590 [+4.163, +5.017] pp
+  Depth3 minus baseline
+    baseline: strict wins 54.102%, ties 1.720%, mean pts 62.876, changed actions 0 (0.0000/hand)
+    arm: strict wins 55.610%, ties 1.698%, mean pts 63.680, changed actions 18461 (0.4615/hand)
+    card points +0.804 [+0.762, +0.845]
+    individual strict wins +1.508 [+1.334, +1.681] pp
+    individual win margin +2.993 [+2.662, +3.323] pp
+    net match points +0.041 [+0.038, +0.045]
+    legacy paired-deal wins +4.400 [+3.974, +4.826] pp
+  Depth3b minus baseline
+    baseline: strict wins 54.102%, ties 1.720%, mean pts 62.876, changed actions 0 (0.0000/hand)
+    arm: strict wins 55.742%, ties 1.688%, mean pts 63.733, changed actions 17841 (0.4460/hand)
+    card points +0.857 [+0.816, +0.898]
+    individual strict wins +1.640 [+1.471, +1.809] pp
+    individual win margin +3.247 [+2.925, +3.570] pp
+    net match points +0.044 [+0.041, +0.048]
+    legacy paired-deal wins +4.660 [+4.241, +5.079] pp
+
+2-seat adoption, current focal seat, HeuristicCurrent partner, HeuristicOld opponents (deals=20000, hands=40000)
+  AlwaysFeedMax minus baseline
+    baseline: strict wins 54.102%, ties 1.720%, mean pts 62.876, changed actions 0 (0.0000/hand)
+    arm: strict wins 57.093%, ties 1.695%, mean pts 64.396, changed actions 48103 (1.2026/hand)
+    card points +1.520 [+1.451, +1.590]
+    individual strict wins +2.990 [+2.718, +3.262] pp
+    individual win margin +5.955 [+5.434, +6.476] pp
+    net match points +0.080 [+0.074, +0.086]
+    legacy paired-deal wins +7.985 [+7.365, +8.605] pp
+  Depth2 minus baseline
+    baseline: strict wins 54.102%, ties 1.720%, mean pts 62.876, changed actions 0 (0.0000/hand)
+    arm: strict wins 57.337%, ties 1.752%, mean pts 64.589, changed actions 36470 (0.9117/hand)
+    card points +1.713 [+1.656, +1.771]
+    individual strict wins +3.235 [+2.996, +3.474] pp
+    individual win margin +6.502 [+6.045, +6.960] pp
+    net match points +0.088 [+0.083, +0.093]
+    legacy paired-deal wins +9.235 [+8.681, +9.789] pp
+  Depth3 minus baseline
+    baseline: strict wins 54.102%, ties 1.720%, mean pts 62.876, changed actions 0 (0.0000/hand)
+    arm: strict wins 57.142%, ties 1.755%, mean pts 64.497, changed actions 36354 (0.9089/hand)
+    card points +1.621 [+1.565, +1.678]
+    individual strict wins +3.040 [+2.804, +3.276] pp
+    individual win margin +6.115 [+5.664, +6.566] pp
+    net match points +0.083 [+0.078, +0.088]
+    legacy paired-deal wins +8.910 [+8.359, +9.461] pp
+  Depth3b minus baseline
+    baseline: strict wins 54.102%, ties 1.720%, mean pts 62.876, changed actions 0 (0.0000/hand)
+    arm: strict wins 57.358%, ties 1.760%, mean pts 64.605, changed actions 35058 (0.8764/hand)
+    card points +1.729 [+1.674, +1.784]
+    individual strict wins +3.255 [+3.024, +3.486] pp
+    individual win margin +6.550 [+6.107, +6.993] pp
+    net match points +0.089 [+0.084, +0.094]
+    legacy paired-deal wins +9.355 [+8.813, +9.897] pp
+
+1-seat adoption, current focal seat, HeuristicOld partner, HeuristicCurrent opponents (deals=20000, hands=40000)
+  AlwaysFeedMax minus baseline
+    baseline: strict wins 47.050%, ties 1.655%, mean pts 58.816, changed actions 0 (0.0000/hand)
+    arm: strict wins 48.030%, ties 1.710%, mean pts 59.330, changed actions 22316 (0.5579/hand)
+    card points +0.514 [+0.466, +0.563]
+    individual strict wins +0.980 [+0.787, +1.173] pp
+    individual win margin +2.015 [+1.645, +2.385] pp
+    net match points +0.028 [+0.024, +0.032]
+    legacy paired-deal wins +9.855 [+9.302, +10.408] pp
+  Depth2 minus baseline
+    baseline: strict wins 47.050%, ties 1.655%, mean pts 58.816, changed actions 0 (0.0000/hand)
+    arm: strict wins 48.222%, ties 1.732%, mean pts 59.487, changed actions 16456 (0.4114/hand)
+    card points +0.671 [+0.632, +0.711]
+    individual strict wins +1.172 [+1.004, +1.341] pp
+    individual win margin +2.422 [+2.101, +2.744] pp
+    net match points +0.034 [+0.031, +0.038]
+    legacy paired-deal wins +9.865 [+9.360, +10.370] pp
+  Depth3 minus baseline
+    baseline: strict wins 47.050%, ties 1.655%, mean pts 58.816, changed actions 0 (0.0000/hand)
+    arm: strict wins 48.200%, ties 1.730%, mean pts 59.464, changed actions 16209 (0.4052/hand)
+    card points +0.648 [+0.609, +0.687]
+    individual strict wins +1.150 [+0.984, +1.316] pp
+    individual win margin +2.375 [+2.057, +2.693] pp
+    net match points +0.033 [+0.029, +0.036]
+    legacy paired-deal wins +9.725 [+9.225, +10.225] pp
+  Depth3b minus baseline
+    baseline: strict wins 47.050%, ties 1.655%, mean pts 58.816, changed actions 0 (0.0000/hand)
+    arm: strict wins 48.300%, ties 1.740%, mean pts 59.509, changed actions 15585 (0.3896/hand)
+    card points +0.693 [+0.656, +0.731]
+    individual strict wins +1.250 [+1.087, +1.413] pp
+    individual win margin +2.585 [+2.272, +2.898] pp
+    net match points +0.036 [+0.032, +0.039]
+    legacy paired-deal wins +10.005 [+9.509, +10.501] pp
+
+1-seat adoption, current focal seat, HeuristicCurrent partner, PimcLateStrictWin(16) opponents (deals=2500, hands=5000)
+  AlwaysFeedMax minus baseline
+    baseline: strict wins 41.340%, ties 1.300%, mean pts 55.697, changed actions 0 (0.0000/hand)
+    arm: strict wins 42.780%, ties 1.100%, mean pts 56.292, changed actions 3718 (0.7436/hand)
+    card points +0.595 [+0.407, +0.784]
+    individual strict wins +1.440 [+0.752, +2.128] pp
+    individual win margin +2.680 [+1.349, +4.011] pp
+    net match points +0.034 [+0.020, +0.049]
+    legacy paired-deal wins +2.680 [+1.227, +4.133] pp
+  Depth2 minus baseline
+    baseline: strict wins 41.340%, ties 1.300%, mean pts 55.697, changed actions 0 (0.0000/hand)
+    arm: strict wins 42.900%, ties 1.140%, mean pts 56.449, changed actions 2462 (0.4924/hand)
+    card points +0.752 [+0.596, +0.908]
+    individual strict wins +1.560 [+0.990, +2.130] pp
+    individual win margin +2.960 [+1.866, +4.054] pp
+    net match points +0.041 [+0.028, +0.053]
+    legacy paired-deal wins +2.840 [+1.578, +4.102] pp
+  Depth3 minus baseline
+    baseline: strict wins 41.340%, ties 1.300%, mean pts 55.697, changed actions 0 (0.0000/hand)
+    arm: strict wins 42.800%, ties 1.140%, mean pts 56.392, changed actions 2446 (0.4892/hand)
+    card points +0.695 [+0.540, +0.850]
+    individual strict wins +1.460 [+0.885, +2.035] pp
+    individual win margin +2.760 [+1.656, +3.864] pp
+    net match points +0.038 [+0.026, +0.050]
+    legacy paired-deal wins +2.440 [+1.187, +3.693] pp
+  Depth3b minus baseline
+    baseline: strict wins 41.340%, ties 1.300%, mean pts 55.697, changed actions 0 (0.0000/hand)
+    arm: strict wins 42.920%, ties 1.140%, mean pts 56.456, changed actions 2379 (0.4758/hand)
+    card points +0.759 [+0.606, +0.912]
+    individual strict wins +1.580 [+1.014, +2.146] pp
+    individual win margin +3.000 [+1.914, +4.086] pp
+    net match points +0.041 [+0.029, +0.053]
+    legacy paired-deal wins +2.840 [+1.603, +4.077] pp
+
+2-seat adoption, current focal seat, HeuristicCurrent partner, PimcLateStrictWin(16) opponents (deals=2500, hands=5000)
+  AlwaysFeedMax minus baseline
+    baseline: strict wins 41.340%, ties 1.300%, mean pts 55.697, changed actions 0 (0.0000/hand)
+    arm: strict wins 43.600%, ties 1.300%, mean pts 56.829, changed actions 7079 (1.4158/hand)
+    card points +1.132 [+0.876, +1.388]
+    individual strict wins +2.260 [+1.352, +3.168] pp
+    individual win margin +4.520 [+2.752, +6.288] pp
+    net match points +0.066 [+0.047, +0.086]
+    legacy paired-deal wins +4.720 [+2.874, +6.566] pp
+  Depth2 minus baseline
+    baseline: strict wins 41.340%, ties 1.300%, mean pts 55.697, changed actions 0 (0.0000/hand)
+    arm: strict wins 44.240%, ties 1.220%, mean pts 57.161, changed actions 4720 (0.9440/hand)
+    card points +1.464 [+1.252, +1.676]
+    individual strict wins +2.900 [+2.129, +3.671] pp
+    individual win margin +5.720 [+4.219, +7.221] pp
+    net match points +0.080 [+0.064, +0.097]
+    legacy paired-deal wins +5.640 [+3.971, +7.309] pp
+  Depth3 minus baseline
+    baseline: strict wins 41.340%, ties 1.300%, mean pts 55.697, changed actions 0 (0.0000/hand)
+    arm: strict wins 44.240%, ties 1.160%, mean pts 57.060, changed actions 4702 (0.9404/hand)
+    card points +1.363 [+1.152, +1.574]
+    individual strict wins +2.900 [+2.121, +3.679] pp
+    individual win margin +5.660 [+4.142, +7.178] pp
+    net match points +0.077 [+0.061, +0.094]
+    legacy paired-deal wins +5.200 [+3.534, +6.866] pp
+  Depth3b minus baseline
+    baseline: strict wins 41.340%, ties 1.300%, mean pts 55.697, changed actions 0 (0.0000/hand)
+    arm: strict wins 44.440%, ties 1.140%, mean pts 57.170, changed actions 4565 (0.9130/hand)
+    card points +1.474 [+1.266, +1.681]
+    individual strict wins +3.100 [+2.330, +3.870] pp
+    individual win margin +6.040 [+4.541, +7.539] pp
+    net match points +0.083 [+0.066, +0.099]
+    legacy paired-deal wins +5.880 [+4.242, +7.518] pp
+
+1-seat adoption, current focal seat, PimcLateStrictWin(16) partner, PimcLateStrictWin(16) opponents (deals=2500, hands=5000)
+  AlwaysFeedMax minus baseline
+    baseline: strict wins 46.620%, ties 1.160%, mean pts 58.246, changed actions 0 (0.0000/hand)
+    arm: strict wins 46.960%, ties 1.380%, mean pts 58.531, changed actions 2521 (0.5042/hand)
+    card points +0.286 [+0.125, +0.446]
+    individual strict wins +0.340 [-0.245, +0.925] pp
+    individual win margin +0.900 [-0.238, +2.038] pp
+    net match points +0.010 [-0.002, +0.023]
+    legacy paired-deal wins +1.360 [+0.097, +2.623] pp
+  Depth2 minus baseline
+    baseline: strict wins 46.620%, ties 1.160%, mean pts 58.246, changed actions 0 (0.0000/hand)
+    arm: strict wins 47.420%, ties 1.300%, mean pts 58.752, changed actions 1726 (0.3452/hand)
+    card points +0.506 [+0.374, +0.638]
+    individual strict wins +0.800 [+0.308, +1.292] pp
+    individual win margin +1.740 [+0.784, +2.696] pp
+    net match points +0.023 [+0.013, +0.034]
+    legacy paired-deal wins +2.560 [+1.484, +3.636] pp
+  Depth3 minus baseline
+    baseline: strict wins 46.620%, ties 1.160%, mean pts 58.246, changed actions 0 (0.0000/hand)
+    arm: strict wins 47.380%, ties 1.280%, mean pts 58.756, changed actions 1715 (0.3430/hand)
+    card points +0.510 [+0.379, +0.641]
+    individual strict wins +0.760 [+0.268, +1.252] pp
+    individual win margin +1.640 [+0.679, +2.601] pp
+    net match points +0.023 [+0.012, +0.033]
+    legacy paired-deal wins +2.760 [+1.682, +3.838] pp
+  Depth3b minus baseline
+    baseline: strict wins 46.620%, ties 1.160%, mean pts 58.246, changed actions 0 (0.0000/hand)
+    arm: strict wins 47.520%, ties 1.320%, mean pts 58.776, changed actions 1599 (0.3198/hand)
+    card points +0.530 [+0.404, +0.656]
+    individual strict wins +0.900 [+0.426, +1.374] pp
+    individual win margin +1.960 [+1.034, +2.886] pp
+    net match points +0.026 [+0.016, +0.037]
+    legacy paired-deal wins +2.720 [+1.685, +3.755] pp

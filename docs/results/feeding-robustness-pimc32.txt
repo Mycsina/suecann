@@ -1,0 +1,37 @@
+pimc32, seed=829301. Each deal uses focal seats 0 and 1.
+Changed actions compare the applied card with the incumbent at the same state.
+Deltas use paired normal 95% confidence intervals clustered by deal.
+
+2-seat adoption, current focal seat, HeuristicCurrent partner, PimcLateStrictWin(32) opponents (deals=2500, hands=5000)
+  Depth2 minus baseline
+    baseline: strict wins 38.980%, ties 1.560%, mean pts 54.701, changed actions 0 (0.0000/hand)
+    arm: strict wins 40.980%, ties 1.860%, mean pts 56.074, changed actions 4853 (0.9706/hand)
+    card points +1.374 [+1.170, +1.577]
+    individual strict wins +2.000 [+1.262, +2.738] pp
+    individual win margin +4.300 [+2.870, +5.730] pp
+    net match points +0.067 [+0.051, +0.083]
+    legacy paired-deal wins +5.600 [+4.020, +7.180] pp
+  Depth3 minus baseline
+    baseline: strict wins 38.980%, ties 1.560%, mean pts 54.701, changed actions 0 (0.0000/hand)
+    arm: strict wins 40.960%, ties 1.860%, mean pts 56.011, changed actions 4830 (0.9660/hand)
+    card points +1.310 [+1.105, +1.515]
+    individual strict wins +1.980 [+1.254, +2.706] pp
+    individual win margin +4.260 [+2.851, +5.669] pp
+    net match points +0.066 [+0.050, +0.081]
+    legacy paired-deal wins +5.440 [+3.867, +7.013] pp
+  Depth3b minus baseline
+    baseline: strict wins 38.980%, ties 1.560%, mean pts 54.701, changed actions 0 (0.0000/hand)
+    arm: strict wins 41.040%, ties 1.860%, mean pts 56.075, changed actions 4684 (0.9368/hand)
+    card points +1.375 [+1.174, +1.575]
+    individual strict wins +2.060 [+1.338, +2.782] pp
+    individual win margin +4.420 [+3.022, +5.818] pp
+    net match points +0.070 [+0.054, +0.085]
+    legacy paired-deal wins +5.760 [+4.200, +7.320] pp
+  AlwaysFeedMax minus baseline
+    baseline: strict wins 38.980%, ties 1.560%, mean pts 54.701, changed actions 0 (0.0000/hand)
+    arm: strict wins 40.700%, ties 1.540%, mean pts 55.876, changed actions 7159 (1.4318/hand)
+    card points +1.175 [+0.929, +1.422]
+    individual strict wins +1.720 [+0.858, +2.582] pp
+    individual win margin +3.420 [+1.760, +5.080] pp
+    net match points +0.055 [+0.037, +0.074]
+    legacy paired-deal wins +6.520 [+4.759, +8.281] pp
