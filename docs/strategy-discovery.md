@@ -148,3 +148,4 @@ cargo run --locked --release --manifest-path code/Cargo.toml -p sueca_solver --e
 - [Partner-feeding rule discovery](partner-feeding.md)
 - [Partner-feeding robustness and rule interactions](feeding-robustness.md)
 - [Leading strategy discovery and validation](leading-strategy.md)
+- [Upgrading PIMC rollout policies with validated rules](pimc-rollout-upgrade.md)

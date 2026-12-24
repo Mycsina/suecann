@@ -311,6 +311,150 @@ pub fn select_card_heuristic(game: &SuecaSimulatorGame, seat: u8) -> u8 {
     }
 }
 
+/// Deterministic policies that can run with the simulator's rollout state.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RolloutPolicy {
+    HeuristicCurrent,
+    FeedD3b,
+    FeedAndLead,
+    V2All,
+}
+
+pub fn select_card_with_policy(game: &SuecaSimulatorGame, seat: u8, policy: RolloutPolicy) -> u8 {
+    if policy == RolloutPolicy::HeuristicCurrent || game.state.trick_number >= 9 {
+        return select_card_heuristic(game, seat);
+    }
+
+    let override_card = if game.current_trick_len == 0 {
+        if policy == RolloutPolicy::FeedD3b {
+            None
+        } else {
+            rollout_lead(game, seat)
+        }
+    } else if game.state.current_trick_winner % 2 == seat % 2 {
+        rollout_feed(game, seat)
+    } else if policy == RolloutPolicy::V2All {
+        rollout_discard(game)
+    } else {
+        None
+    };
+    override_card.unwrap_or_else(|| select_card_heuristic(game, seat))
+}
+
+fn rollout_cards(mut mask: u64) -> impl Iterator<Item = u8> {
+    std::iter::from_fn(move || {
+        if mask == 0 {
+            return None;
+        }
+        let card = mask.trailing_zeros() as u8;
+        mask &= mask - 1;
+        Some(card)
+    })
+}
+
+fn rollout_is_master(unplayed: u64, card: u8) -> bool {
+    let suit = crate::engine::CARD_SUIT[card as usize];
+    let suited = unplayed & (0x3FFu64 << (suit * 10));
+    suited >> card == 1
+}
+
+fn rollout_feed(game: &SuecaSimulatorGame, seat: u8) -> Option<u8> {
+    use std::cmp::Reverse;
+
+    if game.current_trick_len < 2 {
+        return None;
+    }
+    let state = &game.state;
+    let legal = state.legal_moves() & !(0x3FFu64 << (state.trump * 10));
+    if legal.count_ones() < 2 {
+        return None;
+    }
+    let [a, b, c, d] = state.hands;
+    let unplayed = a | b | c | d;
+    let points = |card: u8| CARD_POINTS[card as usize];
+    let rank = |card: u8| crate::engine::CARD_RANK[card as usize];
+    let play_low = rollout_cards(legal).min_by_key(|&card| (points(card), rank(card), card))?;
+    let feed_max = rollout_cards(legal).max_by_key(|&card| {
+        (
+            points(card),
+            !rollout_is_master(unplayed, card),
+            Reverse(rank(card)),
+            Reverse(card),
+        )
+    })?;
+    if points(play_low) == points(feed_max) {
+        return None;
+    }
+    if state.hands[seat as usize] & (0x3FFu64 << (state.led_suit * 10)) != 0 {
+        return Some(feed_max);
+    }
+    if !is_partner_secure(game, seat, state.current_trick_best_card, unplayed) {
+        return Some(play_low);
+    }
+    if points(feed_max) <= 10 {
+        return Some(feed_max);
+    }
+    Some(
+        rollout_cards(legal)
+            .filter(|&card| points(card) > points(play_low) && !rollout_is_master(unplayed, card))
+            .max_by_key(|&card| (points(card), Reverse(rank(card)), Reverse(card)))
+            .unwrap_or(play_low),
+    )
+}
+
+fn rollout_lead(game: &SuecaSimulatorGame, seat: u8) -> Option<u8> {
+    let state = &game.state;
+    let hand = state.hands[seat as usize];
+    let own_trumps = hand & (0x3FFu64 << (state.trump * 10));
+    if own_trumps == 0 {
+        return None;
+    }
+    if get_deterministic_cash_master_card(game, seat).is_none() {
+        return (own_trumps.count_ones() >= 4).then(|| own_trumps.trailing_zeros() as u8);
+    }
+
+    let highest_trump = 63 - own_trumps.leading_zeros() as u8;
+    let [a, b, c, d] = state.hands;
+    if !rollout_is_master(a | b | c | d, highest_trump) {
+        return None;
+    }
+    let min_nt_pts = (0..4)
+        .filter(|&suit| suit != state.trump)
+        .filter_map(|suit| {
+            let suited = hand & (0x3FFu64 << (suit * 10));
+            (suited != 0).then(|| CARD_POINTS[suited.trailing_zeros() as usize])
+        })
+        .min()?;
+    (min_nt_pts > 2).then_some(highest_trump)
+}
+
+fn rollout_discard(game: &SuecaSimulatorGame) -> Option<u8> {
+    let state = &game.state;
+    if game.trick_points > 2 || state.led_suit == state.trump {
+        return None;
+    }
+    let hand = state.hands[state.current_player as usize];
+    if hand & (0x3FFu64 << (state.led_suit * 10)) != 0 {
+        return None;
+    }
+    let trumps = hand & (0x3FFu64 << (state.trump * 10));
+    if trumps == 0
+        || !GameState::beats_card(
+            63 - trumps.leading_zeros() as u8,
+            state.current_trick_best_card,
+            state.trump,
+            state.led_suit,
+        )
+    {
+        return None;
+    }
+
+    let discard = rollout_cards(hand & !trumps)
+        .min_by_key(|&card| (crate::engine::CARD_RANK[card as usize], card))?;
+    let [a, b, c, d] = state.hands;
+    (!rollout_is_master(a | b | c | d, discard)).then_some(discard)
+}
+
 /// Strategy-styled card selection used by the intent resolver.
 ///
 /// style 0 = MAX_FORCE (control / draw trumps / aggressive lead)
@@ -1041,6 +1185,46 @@ pub fn select_card_heuristic_old(game: &SuecaSimulatorGame, seat: u8) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_all_rollout_policies_match_full_simulator() {
+        for policy in [
+            RolloutPolicy::HeuristicCurrent,
+            RolloutPolicy::FeedD3b,
+            RolloutPolicy::FeedAndLead,
+            RolloutPolicy::V2All,
+        ] {
+            let mut rng = LcgRng::new(0xCA4D);
+            for deal in 0..300 {
+                let state = crate::engine::tests::random_deal(&mut rng);
+                let mut full =
+                    SuecaSimulatorGame::new(state.hands, state.trump, state.current_player);
+                let mut rollout = full;
+
+                for ply in 0..40 {
+                    let card = select_card_with_policy(&full, full.state.current_player, policy);
+                    let rollout_card =
+                        select_card_with_policy(&rollout, rollout.state.current_player, policy);
+                    let context = format_args!("{policy:?}, deal {deal}, ply {ply}");
+                    assert_eq!(card, rollout_card, "{context}");
+                    assert!(
+                        card < 40 && full.state.legal_moves() & (1u64 << card) != 0,
+                        "{context}"
+                    );
+                    full.play_card(card);
+                    rollout.play_card_rollout(rollout_card);
+                    crate::simulator::tests::assert_rollout_state_eq(&full, &rollout, context);
+                }
+
+                assert!(full.state.is_terminal() && rollout.state.is_terminal());
+                assert_eq!(
+                    (full.state.team_02_score, full.state.team_13_score),
+                    (rollout.state.team_02_score, rollout.state.team_13_score),
+                    "{policy:?}, deal {deal}"
+                );
+            }
+        }
+    }
 
     #[test]
     fn test_archetype_alignment() {

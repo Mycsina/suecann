@@ -1,0 +1,104 @@
+PIMC rollout upgrade benchmark | worlds=32 | seed=741852
+Both seat orientations per deal. Deal-clustered normal 95% confidence intervals.
+
+Part 1 | Standalone policies vs Heuristic(current)
+
+FeedD3b vs Heuristic(current) (50000 paired deals)
+  Card points: +61.665 [+61.630, +61.699]
+  Challenger individual strict wins: +52.228 [+52.089, +52.367]%
+  Opponent individual strict wins: +46.090 [+45.944, +46.236]%
+  Individual ties: 1682/100000
+  Individual win margin: +6.138 [+5.866, +6.410] pp
+  Net match points: +0.086 [+0.083, +0.088]
+
+FeedAndLead vs Heuristic(current) (50000 paired deals)
+  Card points: +61.995 [+61.950, +62.040]
+  Challenger individual strict wins: +52.693 [+52.535, +52.851]%
+  Opponent individual strict wins: +45.654 [+45.491, +45.817]%
+  Individual ties: 1653/100000
+  Individual win margin: +7.039 [+6.729, +7.349] pp
+  Net match points: +0.102 [+0.099, +0.106]
+
+V2All vs Heuristic(current) (50000 paired deals)
+  Card points: +61.572 [+61.520, +61.624]
+  Challenger individual strict wins: +52.119 [+51.947, +52.291]%
+  Opponent individual strict wins: +46.220 [+46.045, +46.395]%
+  Individual ties: 1661/100000
+  Individual win margin: +5.899 [+5.563, +6.235] pp
+  Net match points: +0.082 [+0.078, +0.086]
+
+Part 2 | PIMC-LateStrictWin vs Heuristic(current)
+
+PIMC-LateStrictWin(32, HeuristicCurrent) vs Heuristic(current) (5000 paired deals)
+  Card points: +65.165 [+64.956, +65.374]
+  Challenger individual strict wins: +59.600 [+58.952, +60.248]%
+  Opponent individual strict wins: +39.140 [+38.483, +39.797]%
+  Individual ties: 126/10000
+  Individual win margin: +20.460 [+19.173, +21.747] pp
+  Net match points: +0.281 [+0.266, +0.295]
+
+PIMC-LateStrictWin(32, FeedD3b) vs Heuristic(current) (5000 paired deals)
+  Card points: +65.145 [+64.933, +65.357]
+  Challenger individual strict wins: +59.260 [+58.613, +59.907]%
+  Opponent individual strict wins: +39.450 [+38.796, +40.104]%
+  Individual ties: 129/10000
+  Individual win margin: +19.810 [+18.527, +21.093] pp
+  Net match points: +0.278 [+0.264, +0.292]
+
+PIMC-LateStrictWin(32, FeedAndLead) vs Heuristic(current) (5000 paired deals)
+  Card points: +65.114 [+64.903, +65.325]
+  Challenger individual strict wins: +59.370 [+58.712, +60.028]%
+  Opponent individual strict wins: +39.330 [+38.668, +39.992]%
+  Individual ties: 130/10000
+  Individual win margin: +20.040 [+18.739, +21.341] pp
+  Net match points: +0.279 [+0.265, +0.293]
+
+PIMC-LateStrictWin(32, V2All) vs Heuristic(current) (5000 paired deals)
+  Card points: +64.802 [+64.591, +65.012]
+  Challenger individual strict wins: +58.650 [+57.996, +59.304]%
+  Opponent individual strict wins: +40.200 [+39.542, +40.858]%
+  Individual ties: 115/10000
+  Individual win margin: +18.450 [+17.154, +19.746] pp
+  Net match points: +0.260 [+0.245, +0.274]
+
+Part 3 | PIMC-LateStrictWin head-to-head
+
+PIMC-LateStrictWin(32, FeedD3b) vs PIMC-LateStrictWin(32, HeuristicCurrent) (5000 paired deals)
+  Card points: +60.410 [+60.211, +60.609]
+  Challenger individual strict wins: +49.930 [+49.347, +50.513]%
+  Opponent individual strict wins: +48.810 [+48.224, +49.396]%
+  Individual ties: 126/10000
+  Individual win margin: +1.120 [-0.028, +2.268] pp
+  Net match points: +0.020 [+0.006, +0.033]
+
+PIMC-LateStrictWin(32, FeedAndLead) vs PIMC-LateStrictWin(32, HeuristicCurrent) (5000 paired deals)
+  Card points: +60.338 [+60.142, +60.535]
+  Challenger individual strict wins: +49.980 [+49.384, +50.576]%
+  Opponent individual strict wins: +48.740 [+48.138, +49.342]%
+  Individual ties: 128/10000
+  Individual win margin: +1.240 [+0.062, +2.418] pp
+  Net match points: +0.017 [+0.004, +0.031]
+
+PIMC-LateStrictWin(32, V2All) vs PIMC-LateStrictWin(32, HeuristicCurrent) (5000 paired deals)
+  Card points: +60.311 [+60.112, +60.511]
+  Challenger individual strict wins: +50.150 [+49.554, +50.746]%
+  Opponent individual strict wins: +48.610 [+48.012, +49.208]%
+  Individual ties: 124/10000
+  Individual win margin: +1.540 [+0.367, +2.713] pp
+  Net match points: +0.020 [+0.006, +0.034]
+
+PIMC-LateStrictWin(32, V2All) vs PIMC-LateStrictWin(32, FeedAndLead) (5000 paired deals)
+  Card points: +60.032 [+59.838, +60.226]
+  Challenger individual strict wins: +49.490 [+48.915, +50.065]%
+  Opponent individual strict wins: +49.440 [+48.863, +50.017]%
+  Individual ties: 107/10000
+  Individual win margin: +0.050 [-1.084, +1.184] pp
+  Net match points: -0.002 [-0.016, +0.011]
+
+PIMC-LateStrictWin(32, FeedAndLead) vs PIMC-LateStrictWin(32, FeedD3b) (5000 paired deals)
+  Card points: +60.049 [+59.853, +60.245]
+  Challenger individual strict wins: +49.400 [+48.817, +49.983]%
+  Opponent individual strict wins: +49.290 [+48.705, +49.875]%
+  Individual ties: 131/10000
+  Individual win margin: +0.110 [-1.037, +1.257] pp
+  Net match points: -0.004 [-0.017, +0.010]

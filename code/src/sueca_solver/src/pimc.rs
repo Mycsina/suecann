@@ -1,4 +1,5 @@
 use crate::engine::GameState;
+use crate::heuristic::{select_card_heuristic, select_card_with_policy, RolloutPolicy};
 use crate::search::{alpha_beta, TranspositionTable};
 use rayon::prelude::*;
 /// PIMC (Perfect Information Monte Carlo) engine for Sueca.
@@ -205,6 +206,9 @@ pub struct PimcMoveStats {
     pub match_points_ev: f64,
 }
 
+/// Statistics returned by the policy-aware rollout solvers.
+pub type MoveRolloutStats = PimcMoveStats;
+
 /// Net Sueca match-point differential (own game points minus opponent game points).
 #[inline]
 pub fn net_match_points(team_points: u8) -> i8 {
@@ -325,8 +329,30 @@ pub fn solve_pimc_rollout_stats(
     n_worlds: usize,
     seed: u64,
 ) -> Vec<PimcMoveStats> {
-    use crate::heuristic::select_card_heuristic;
+    solve_pimc_rollout_stats_with_policy(game, n_worlds, seed, RolloutPolicy::HeuristicCurrent)
+}
 
+/// Parallel PIMC rollout statistics using the selected policy in sampled worlds.
+pub fn solve_pimc_rollout_stats_with_policy(
+    game: &crate::simulator::SuecaSimulatorGame,
+    n_worlds: usize,
+    seed: u64,
+    policy: RolloutPolicy,
+) -> Vec<MoveRolloutStats> {
+    if policy == RolloutPolicy::HeuristicCurrent {
+        return rollout_stats_parallel(game, n_worlds, seed, select_card_heuristic);
+    }
+    rollout_stats_parallel(game, n_worlds, seed, |game, seat| {
+        select_card_with_policy(game, seat, policy)
+    })
+}
+
+fn rollout_stats_parallel(
+    game: &crate::simulator::SuecaSimulatorGame,
+    n_worlds: usize,
+    seed: u64,
+    select_card: impl Fn(&crate::simulator::SuecaSimulatorGame, u8) -> u8 + Sync,
+) -> Vec<PimcMoveStats> {
     let my_seat = game.state.current_player;
     let my_hand = game.state.hands[my_seat as usize];
 
@@ -408,7 +434,7 @@ pub fn solve_pimc_rollout_stats(
                     g.play_card_rollout(m);
                     while g.state.trick_number < 10 {
                         let s = g.state.current_player;
-                        let c = select_card_heuristic(&g, s);
+                        let c = select_card(&g, s);
                         g.play_card_rollout(c);
                     }
                     let score = if ego_team == 0 {
@@ -445,8 +471,35 @@ pub fn solve_pimc_rollout_stats_serial(
     n_worlds: usize,
     seed: u64,
 ) -> Vec<PimcMoveStats> {
-    use crate::heuristic::select_card_heuristic;
+    solve_pimc_rollout_stats_serial_with_policy(
+        game,
+        n_worlds,
+        seed,
+        RolloutPolicy::HeuristicCurrent,
+    )
+}
 
+/// Serial PIMC rollout statistics using the selected policy in sampled worlds.
+pub fn solve_pimc_rollout_stats_serial_with_policy(
+    game: &crate::simulator::SuecaSimulatorGame,
+    n_worlds: usize,
+    seed: u64,
+    policy: RolloutPolicy,
+) -> Vec<MoveRolloutStats> {
+    if policy == RolloutPolicy::HeuristicCurrent {
+        return rollout_stats_serial(game, n_worlds, seed, select_card_heuristic);
+    }
+    rollout_stats_serial(game, n_worlds, seed, |game, seat| {
+        select_card_with_policy(game, seat, policy)
+    })
+}
+
+fn rollout_stats_serial(
+    game: &crate::simulator::SuecaSimulatorGame,
+    n_worlds: usize,
+    seed: u64,
+    select_card: impl Fn(&crate::simulator::SuecaSimulatorGame, u8) -> u8,
+) -> Vec<PimcMoveStats> {
     let my_seat = game.state.current_player;
     let my_hand = game.state.hands[my_seat as usize];
 
@@ -525,7 +578,7 @@ pub fn solve_pimc_rollout_stats_serial(
             g.play_card_rollout(m);
             while g.state.trick_number < 10 {
                 let s = g.state.current_player;
-                let c = select_card_heuristic(&g, s);
+                let c = select_card(&g, s);
                 g.play_card_rollout(c);
             }
             let score = if ego_team == 0 {
@@ -1560,6 +1613,49 @@ mod tests {
             assert!((a.strict_win_prob - b.strict_win_prob).abs() < 1e-12);
             assert!((a.tie_prob - b.tie_prob).abs() < 1e-12);
             assert!((a.match_points_ev - b.match_points_ev).abs() < 1e-12);
+        }
+    }
+
+    #[test]
+    fn test_policy_aware_rollout_stats() {
+        let mut rng = LcgRng::new(0x501CE);
+        for seed in [42, 1337, 741852] {
+            let state = crate::engine::tests::random_deal(&mut rng);
+            let game = SuecaSimulatorGame::new(state.hands, state.trump, state.current_player);
+            let legacy = solve_pimc_rollout_stats_serial(&game, 32, seed);
+            let current = solve_pimc_rollout_stats_serial_with_policy(
+                &game,
+                32,
+                seed,
+                RolloutPolicy::HeuristicCurrent,
+            );
+            let parallel = solve_pimc_rollout_stats_with_policy(&game, 32, seed, RolloutPolicy::V2All);
+            let serial =
+                solve_pimc_rollout_stats_serial_with_policy(&game, 32, seed, RolloutPolicy::V2All);
+            assert_eq!(legacy.len(), 10);
+            assert_eq!(legacy.len(), current.len());
+            assert_eq!(parallel.len(), serial.len());
+            assert_eq!(serial.len(), legacy.len());
+            let values = |stats: &PimcMoveStats| {
+                [
+                    stats.points_ev,
+                    stats.points_se,
+                    stats.strict_win_prob,
+                    stats.tie_prob,
+                    stats.match_points_ev,
+                ]
+            };
+            for (a, b) in legacy.iter().zip(&current) {
+                assert_eq!((a.card, a.worlds), (b.card, b.worlds));
+                assert_eq!(values(a).map(f64::to_bits), values(b).map(f64::to_bits));
+            }
+            for (a, b) in parallel.iter().zip(&serial) {
+                assert_eq!((a.card, a.worlds), (b.card, b.worlds));
+                // The parallel Welford merge can round differently from serial updates.
+                for (a, b) in values(a).into_iter().zip(values(b)) {
+                    assert!((a - b).abs() < 1e-10, "{a} vs {b}");
+                }
+            }
         }
     }
 
