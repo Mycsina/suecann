@@ -1,0 +1,133 @@
+Leading strategy validation (seed=628411)
+Both focal teammates adopt the arm. Each deal is played with focal teams 0&2 and 1&3.
+Changed actions compare the chosen card with Heuristic(current) at the same state.
+Arm deltas and the interaction use deal-clustered paired normal 95% CIs.
+
+Heuristic(current) opponents (deals=50000, hands=100000)
+  Baseline | strict wins 49.172% | ties 1.656% | mean pts 60.000 | changed actions 0 (0.0000/hand)
+  L1 | strict wins 49.664% | ties 1.667% | mean pts 60.346 | changed actions 20027 (0.2003/hand)
+    card points +0.346 [+0.313, +0.378]
+    individual strict wins +0.492 [+0.394, +0.590] pp
+    individual win margin +0.995 [+0.806, +1.184] pp
+    net match points +0.017 [+0.015, +0.020]
+  L2 | strict wins 48.963% | ties 1.623% | mean pts 59.986 | changed actions 13135 (0.1313/hand)
+    card points -0.014 [-0.033, +0.005]
+    individual strict wins -0.209 [-0.274, -0.144] pp
+    individual win margin -0.451 [-0.577, -0.325] pp
+    net match points -0.002 [-0.003, -0.000]
+  L3 | strict wins 49.700% | ties 1.637% | mean pts 60.310 | changed actions 52046 (0.5205/hand)
+    card points +0.310 [+0.263, +0.357]
+    individual strict wins +0.528 [+0.371, +0.685] pp
+    individual win margin +1.037 [+0.733, +1.341] pp
+    net match points +0.016 [+0.012, +0.019]
+  L3All | strict wins 50.024% | ties 1.642% | mean pts 60.470 | changed actions 88150 (0.8815/hand)
+    card points +0.470 [+0.418, +0.522]
+    individual strict wins +0.852 [+0.679, +1.025] pp
+    individual win margin +1.690 [+1.360, +2.020] pp
+    net match points +0.023 [+0.019, +0.027]
+  L1+L2 | strict wins 49.474% | ties 1.628% | mean pts 60.341 | changed actions 32852 (0.3285/hand)
+    card points +0.341 [+0.304, +0.377]
+    individual strict wins +0.302 [+0.188, +0.416] pp
+    individual win margin +0.576 [+0.358, +0.794] pp
+    net match points +0.016 [+0.014, +0.019]
+  L1+L2+L3 | strict wins 49.989% | ties 1.588% | mean pts 60.593 | changed actions 74414 (0.7441/hand)
+    card points +0.593 [+0.540, +0.646]
+    individual strict wins +0.817 [+0.649, +0.985] pp
+    individual win margin +1.566 [+1.244, +1.888] pp
+    net match points +0.030 [+0.026, +0.033]
+  FeedD3b | strict wins 52.315% | ties 1.726% | mean pts 61.714 | changed actions 88476 (0.8848/hand)
+    card points +1.714 [+1.679, +1.748]
+    individual strict wins +3.143 [+2.998, +3.288] pp
+    individual win margin +6.356 [+6.086, +6.626] pp
+    net match points +0.087 [+0.084, +0.090]
+  FeedD3b + L1+L2+L3 | strict wins 53.300% | ties 1.645% | mean pts 62.350 | changed actions 163696 (1.6370/hand)
+    card points +2.350 [+2.295, +2.405]
+    individual strict wins +4.128 [+3.939, +4.317] pp
+    individual win margin +8.245 [+7.889, +8.601] pp
+    net match points +0.118 [+0.114, +0.122]
+  2x2 interaction (FeedD3b+Lead - FeedD3b - Lead + Baseline)
+    card points +0.043 [+0.009, +0.078]
+    individual strict wins +0.168 [+0.021, +0.315] pp
+    individual win margin +0.323 [+0.044, +0.602] pp
+    net match points +0.001 [-0.002, +0.004]
+
+PIMC-LateStrictWin(16) opponents (deals=3000, hands=6000)
+  Baseline | strict wins 40.200% | ties 1.283% | mean pts 55.457 | changed actions 0 (0.0000/hand)
+  L1 | strict wins 41.350% | ties 1.083% | mean pts 56.002 | changed actions 1196 (0.1993/hand)
+    card points +0.545 [+0.399, +0.691]
+    individual strict wins +1.150 [+0.686, +1.614] pp
+    individual win margin +2.100 [+1.181, +3.019] pp
+    net match points +0.033 [+0.022, +0.043]
+  L2 | strict wins 40.583% | ties 1.333% | mean pts 55.730 | changed actions 703 (0.1172/hand)
+    card points +0.273 [+0.202, +0.343]
+    individual strict wins +0.383 [+0.133, +0.634] pp
+    individual win margin +0.817 [+0.325, +1.308] pp
+    net match points +0.013 [+0.007, +0.018]
+  L3 | strict wins 39.900% | ties 1.500% | mean pts 55.245 | changed actions 3619 (0.6032/hand)
+    card points -0.212 [-0.457, +0.033]
+    individual strict wins -0.300 [-1.092, +0.492] pp
+    individual win margin -0.383 [-1.951, +1.185] pp
+    net match points -0.008 [-0.025, +0.010]
+  L3All | strict wins 39.650% | ties 1.383% | mean pts 55.127 | changed actions 6518 (1.0863/hand)
+    card points -0.331 [-0.601, -0.061]
+    individual strict wins -0.550 [-1.419, +0.319] pp
+    individual win margin -1.000 [-2.721, +0.721] pp
+    net match points -0.018 [-0.037, +0.001]
+  L1+L2 | strict wins 41.617% | ties 1.117% | mean pts 56.231 | changed actions 1831 (0.3052/hand)
+    card points +0.773 [+0.615, +0.932]
+    individual strict wins +1.417 [+0.908, +1.926] pp
+    individual win margin +2.667 [+1.663, +3.670] pp
+    net match points +0.043 [+0.031, +0.054]
+  L1+L2+L3 | strict wins 41.067% | ties 1.400% | mean pts 56.021 | changed actions 4806 (0.8010/hand)
+    card points +0.564 [+0.295, +0.833]
+    individual strict wins +0.867 [+0.009, +1.724] pp
+    individual win margin +1.850 [+0.150, +3.550] pp
+    net match points +0.031 [+0.012, +0.050]
+  FeedD3b | strict wins 43.333% | ties 1.450% | mean pts 56.951 | changed actions 5520 (0.9200/hand)
+    card points +1.494 [+1.311, +1.676]
+    individual strict wins +3.133 [+2.453, +3.814] pp
+    individual win margin +6.433 [+5.100, +7.766] pp
+    net match points +0.084 [+0.069, +0.098]
+  FeedD3b + L1+L2+L3 | strict wins 44.267% | ties 1.333% | mean pts 57.512 | changed actions 10317 (1.7195/hand)
+    card points +2.054 [+1.761, +2.348]
+    individual strict wins +4.067 [+3.102, +5.032] pp
+    individual win margin +8.183 [+6.274, +10.093] pp
+    net match points +0.113 [+0.091, +0.134]
+  2x2 interaction (FeedD3b+Lead - FeedD3b - Lead + Baseline)
+    card points -0.003 [-0.194, +0.188]
+    individual strict wins +0.067 [-0.677, +0.810] pp
+    individual win margin -0.100 [-1.537, +1.337] pp
+    net match points -0.002 [-0.018, +0.014]
+
+PIMC-LateStrictWin(32) opponents (deals=2000, hands=4000)
+  Baseline | strict wins 38.800% | ties 1.250% | mean pts 54.698 | changed actions 0 (0.0000/hand)
+  L1 | strict wins 39.725% | ties 1.075% | mean pts 55.280 | changed actions 780 (0.1950/hand)
+    card points +0.582 [+0.405, +0.759]
+    individual strict wins +0.925 [+0.353, +1.497] pp
+    individual win margin +1.675 [+0.544, +2.806] pp
+    net match points +0.030 [+0.018, +0.043]
+  L1+L2 | strict wins 40.250% | ties 1.050% | mean pts 55.605 | changed actions 1192 (0.2980/hand)
+    card points +0.907 [+0.713, +1.101]
+    individual strict wins +1.450 [+0.814, +2.086] pp
+    individual win margin +2.700 [+1.443, +3.957] pp
+    net match points +0.045 [+0.031, +0.059]
+  L1+L2+L3 | strict wins 40.250% | ties 1.250% | mean pts 55.447 | changed actions 3199 (0.7997/hand)
+    card points +0.749 [+0.430, +1.067]
+    individual strict wins +1.450 [+0.452, +2.448] pp
+    individual win margin +2.900 [+0.918, +4.882] pp
+    net match points +0.040 [+0.017, +0.063]
+  FeedD3b | strict wins 41.875% | ties 1.350% | mean pts 56.326 | changed actions 3728 (0.9320/hand)
+    card points +1.628 [+1.409, +1.846]
+    individual strict wins +3.075 [+2.262, +3.888] pp
+    individual win margin +6.250 [+4.655, +7.845] pp
+    net match points +0.083 [+0.066, +0.101]
+  FeedD3b + L1+L2+L3 | strict wins 43.225% | ties 1.200% | mean pts 56.900 | changed actions 6874 (1.7185/hand)
+    card points +2.202 [+1.866, +2.538]
+    individual strict wins +4.425 [+3.317, +5.533] pp
+    individual win margin +8.800 [+6.585, +11.015] pp
+    net match points +0.118 [+0.093, +0.143]
+  2x2 interaction (FeedD3b+Lead - FeedD3b - Lead + Baseline)
+    card points -0.174 [-0.417, +0.069]
+    individual strict wins -0.100 [-0.963, +0.763] pp
+    individual win margin -0.350 [-2.044, +1.344] pp
+    net match points -0.005 [-0.024, +0.014]

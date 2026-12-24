@@ -1,0 +1,1305 @@
+Leading strategy discovery (train_deals=6000, test_deals=6000, worlds=16, train_seed=517903, test_seed=14627333965257879927)
+Trajectories: PIMC-LateStrictWin(16) on all seats (CardPoints on tricks 1–5, StrictWin on tricks 6–10).
+Sample one lead uniformly per eligible category and deal on tricks 1–9.
+Effects are relative to each task's baseline with deal-clustered paired 95% CIs.
+
+Diagnostic 0 — held-out PIMC-LateStrictWin(16) lead choices
+  Overlapping labels use table order. Each deal contributes one sampled lead.
+  Choice                    |     overall n=6000  | early (1-3) n=2008  |   mid (4-6) n=1910  |  late (7-9) n=2082 
+  CashMasterShort           |        1207 (20.1%) |         310 (15.4%) |         355 (18.6%) |         542 (26.0%)
+  CashMasterOther           |          182 (3.0%) |           59 (2.9%) |           64 (3.4%) |           59 (2.8%)
+  TrumpHigh                 |          518 (8.6%) |          131 (6.5%) |          164 (8.6%) |         223 (10.7%)
+  TrumpLow                  |         824 (13.7%) |         328 (16.3%) |         234 (12.3%) |         262 (12.6%)
+  NonTrumpLowShort          |        1456 (24.3%) |         316 (15.7%) |         422 (22.1%) |         718 (34.5%)
+  NonTrumpLowLong           |          456 (7.6%) |          138 (6.9%) |         193 (10.1%) |          125 (6.0%)
+  NonTrumpPointNonMaster    |         814 (13.6%) |         390 (19.4%) |         313 (16.4%) |          111 (5.3%)
+  Other                     |          543 (9.1%) |         336 (16.7%) |          165 (8.6%) |           42 (2.0%)
+
+Task M1 — LeadTrumpHigh vs CashMasterShort (train n=4050, test n=4076, min_leaf=162)
+  Always play LeadTrumpHigh on the held-out deals
+    Played alternative 4076/4076 deals
+    PIMC-LateStrictWin card pts -1.152 [-1.540, -0.763] | strict wins -3.238 [-4.453, -2.024] pp | net match pts -0.070 [-0.097, -0.043]
+    Heuristic(current) card pts -1.698 [-2.062, -1.333] | strict wins -3.263 [-4.448, -2.078] pp | net match pts -0.081 [-0.107, -0.054]
+  Held-out strata for always playing the alternative
+    early (1-3) (n=1892)
+      PIMC-LateStrictWin card pts -1.091 [-1.747, -0.435] | strict wins -3.118 [-5.044, -1.193] pp | net match pts -0.068 [-0.112, -0.024]
+      Heuristic(current) card pts -1.984 [-2.583, -1.384] | strict wins -4.387 [-6.273, -2.501] pp | net match pts -0.100 [-0.142, -0.058]
+    mid (4-6) (n=1394)
+      PIMC-LateStrictWin card pts -1.660 [-2.293, -1.027] | strict wins -4.448 [-6.511, -2.384] pp | net match pts -0.093 [-0.139, -0.048]
+      Heuristic(current) card pts -1.730 [-2.337, -1.124] | strict wins -2.296 [-4.261, -0.330] pp | net match pts -0.054 [-0.098, -0.010]
+    late (7-9) (n=790)
+      PIMC-LateStrictWin card pts -0.399 [-0.941, +0.143] | strict wins -1.392 [-3.569, +0.784] pp | net match pts -0.034 [-0.081, +0.012]
+      Heuristic(current) card pts -0.957 [-1.528, -0.386] | strict wins -2.278 [-4.493, -0.064] pp | net match pts -0.082 [-0.129, -0.035]
+    opp_void_master_suit = 0 (n=3557)
+      PIMC-LateStrictWin card pts -1.285 [-1.710, -0.860] | strict wins -3.402 [-4.716, -2.087] pp | net match pts -0.074 [-0.104, -0.045]
+      Heuristic(current) card pts -1.765 [-2.166, -1.365] | strict wins -3.514 [-4.800, -2.228] pp | net match pts -0.084 [-0.113, -0.056]
+    opp_void_master_suit = 1 (n=434)
+      PIMC-LateStrictWin card pts -0.412 [-1.392, +0.567] | strict wins -2.535 [-6.058, +0.989] pp | net match pts -0.055 [-0.131, +0.020]
+      Heuristic(current) card pts -1.403 [-2.300, -0.506] | strict wins -1.843 [-5.161, +1.475] pp | net match pts -0.062 [-0.134, +0.009]
+    opp_void_master_suit = 2 (n=85)
+      PIMC-LateStrictWin card pts +0.647 [-1.578, +2.872] | strict wins +0.000 [-6.561, +6.561] pp | net match pts +0.035 [-0.117, +0.187]
+      Heuristic(current) card pts -0.388 [-2.378, +1.602] | strict wins +0.000 [-6.561, +6.561] pp | net match pts -0.024 [-0.163, +0.116]
+    partner_void_master_suit = 0 (n=3752)
+      PIMC-LateStrictWin card pts -1.128 [-1.538, -0.719] | strict wins -3.438 [-4.721, -2.156] pp | net match pts -0.073 [-0.101, -0.044]
+      Heuristic(current) card pts -1.659 [-2.044, -1.274] | strict wins -3.198 [-4.448, -1.949] pp | net match pts -0.078 [-0.106, -0.051]
+    partner_void_master_suit = 1 (n=324)
+      PIMC-LateStrictWin card pts -1.420 [-2.576, -0.263] | strict wins -0.926 [-4.509, +2.657] pp | net match pts -0.037 [-0.121, +0.047]
+      Heuristic(current) card pts -2.154 [-3.223, -1.085] | strict wins -4.012 [-7.570, -0.455] pp | net match pts -0.108 [-0.190, -0.026]
+    hold_trump_master = 0 (n=2780)
+      PIMC-LateStrictWin card pts -1.642 [-2.124, -1.161] | strict wins -4.137 [-5.695, -2.579] pp | net match pts -0.088 [-0.123, -0.054]
+      Heuristic(current) card pts -2.207 [-2.674, -1.740] | strict wins -3.813 [-5.355, -2.271] pp | net match pts -0.092 [-0.126, -0.058]
+    hold_trump_master = 1 (n=1296)
+      PIMC-LateStrictWin card pts -0.099 [-0.747, +0.550] | strict wins -1.312 [-3.157, +0.534] pp | net match pts -0.030 [-0.073, +0.013]
+      Heuristic(current) card pts -0.606 [-1.158, -0.053] | strict wins -2.083 [-3.798, -0.369] pp | net match pts -0.056 [-0.095, -0.017]
+    own_trumps = 1 (n=1799)
+      PIMC-LateStrictWin card pts -1.343 [-1.886, -0.800] | strict wins -4.113 [-5.881, -2.346] pp | net match pts -0.101 [-0.141, -0.062]
+      Heuristic(current) card pts -3.095 [-3.641, -2.549] | strict wins -5.170 [-6.948, -3.391] pp | net match pts -0.153 [-0.193, -0.114]
+    own_trumps = 2 (n=1303)
+      PIMC-LateStrictWin card pts -0.756 [-1.453, -0.059] | strict wins -1.919 [-4.183, +0.346] pp | net match pts -0.031 [-0.080, +0.019]
+      Heuristic(current) card pts -0.806 [-1.437, -0.175] | strict wins -1.612 [-3.764, +0.541] pp | net match pts -0.018 [-0.065, +0.029]
+    own_trumps = 3 (n=683)
+      PIMC-LateStrictWin card pts -1.792 [-2.837, -0.747] | strict wins -3.367 [-6.327, -0.408] pp | net match pts -0.085 [-0.153, -0.017]
+      Heuristic(current) card pts -0.357 [-1.252, +0.538] | strict wins -2.343 [-5.266, +0.581] pp | net match pts -0.034 [-0.098, +0.031]
+    own_trumps = 4 (n=239)
+      PIMC-LateStrictWin card pts -0.205 [-1.975, +1.565] | strict wins -3.766 [-8.742, +1.210] pp | net match pts -0.008 [-0.124, +0.107]
+      Heuristic(current) card pts -0.439 [-2.047, +1.169] | strict wins -0.837 [-5.026, +3.352] pp | net match pts -0.013 [-0.107, +0.081]
+    own_trumps = 5 (n=47)
+      PIMC-LateStrictWin card pts -1.511 [-5.148, +2.127] | strict wins -2.128 [-11.533, +7.278] pp | net match pts -0.085 [-0.307, +0.137]
+      Heuristic(current) card pts +1.128 [-2.027, +4.282] | strict wins -2.128 [-11.533, +7.278] pp | net match pts -0.043 [-0.295, +0.210]
+    own_trumps = 6 (n=5)
+      PIMC-LateStrictWin card pts +10.200 [-3.027, +23.427] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.200 [-0.192, +0.592]
+      Heuristic(current) card pts -1.400 [-10.244, +7.444] | strict wins +0.000 [+0.000, +0.000] pp | net match pts -0.200 [-0.592, +0.192]
+    shortest_nt_len = 1 (n=2401)
+      PIMC-LateStrictWin card pts -1.057 [-1.542, -0.571] | strict wins -2.707 [-4.237, -1.177] pp | net match pts -0.055 [-0.089, -0.020]
+      Heuristic(current) card pts -1.596 [-2.056, -1.136] | strict wins -2.832 [-4.307, -1.358] pp | net match pts -0.072 [-0.105, -0.040]
+    shortest_nt_len = 2 (n=1280)
+      PIMC-LateStrictWin card pts -0.831 [-1.572, -0.091] | strict wins -2.891 [-5.162, -0.619] pp | net match pts -0.070 [-0.121, -0.020]
+      Heuristic(current) card pts -1.665 [-2.354, -0.976] | strict wins -3.594 [-5.868, -1.320] pp | net match pts -0.076 [-0.126, -0.026]
+    shortest_nt_len = 3 (n=313)
+      PIMC-LateStrictWin card pts -2.786 [-4.254, -1.318] | strict wins -7.029 [-11.657, -2.400] pp | net match pts -0.147 [-0.255, -0.039]
+      Heuristic(current) card pts -2.438 [-3.731, -1.144] | strict wins -4.153 [-8.428, +0.122] pp | net match pts -0.144 [-0.241, -0.046]
+    shortest_nt_len = 4 (n=62)
+      PIMC-LateStrictWin card pts -2.581 [-5.176, +0.014] | strict wins -8.065 [-17.409, +1.280] pp | net match pts -0.210 [-0.440, +0.021]
+      Heuristic(current) card pts -2.161 [-5.117, +0.794] | strict wins -6.452 [-16.399, +3.496] pp | net match pts -0.113 [-0.334, +0.108]
+    shortest_nt_len = 5 (n=20)
+      PIMC-LateStrictWin card pts -3.050 [-7.650, +1.550] | strict wins -15.000 [-31.056, +1.056] pp | net match pts -0.250 [-0.530, +0.030]
+      Heuristic(current) card pts -3.000 [-8.823, +2.823] | strict wins -10.000 [-29.600, +9.600] pp | net match pts -0.300 [-0.705, +0.105]
+    shortest_nt_min_pts = 0 (n=3624)
+      PIMC-LateStrictWin card pts -1.350 [-1.777, -0.923] | strict wins -3.642 [-4.966, -2.318] pp | net match pts -0.081 [-0.110, -0.051]
+      Heuristic(current) card pts -1.932 [-2.331, -1.532] | strict wins -3.587 [-4.876, -2.299] pp | net match pts -0.089 [-0.118, -0.060]
+    shortest_nt_min_pts = 2 (n=125)
+      PIMC-LateStrictWin card pts -0.032 [-1.436, +1.372] | strict wins -4.000 [-9.632, +1.632] pp | net match pts -0.064 [-0.181, +0.053]
+      Heuristic(current) card pts -0.624 [-2.153, +0.905] | strict wins -4.000 [-10.056, +2.056] pp | net match pts -0.088 [-0.214, +0.038]
+    shortest_nt_min_pts = 3 (n=101)
+      PIMC-LateStrictWin card pts -0.426 [-1.966, +1.115] | strict wins +1.980 [-3.522, +7.483] pp | net match pts +0.000 [-0.129, +0.129]
+      Heuristic(current) card pts -0.594 [-2.067, +0.879] | strict wins +1.980 [-3.522, +7.483] pp | net match pts +0.000 [-0.123, +0.123]
+    shortest_nt_min_pts = 4 (n=94)
+      PIMC-LateStrictWin card pts +0.074 [-1.466, +1.615] | strict wins +0.000 [-5.135, +5.135] pp | net match pts +0.000 [-0.103, +0.103]
+      Heuristic(current) card pts +0.351 [-1.016, +1.718] | strict wins -1.064 [-5.746, +3.619] pp | net match pts -0.074 [-0.178, +0.029]
+    shortest_nt_min_pts = 10 (n=85)
+      PIMC-LateStrictWin card pts +2.200 [+0.700, +3.700] | strict wins +2.353 [-4.188, +8.894] pp | net match pts +0.129 [-0.020, +0.279]
+      Heuristic(current) card pts +1.788 [+0.036, +3.540] | strict wins +0.000 [-6.561, +6.561] pp | net match pts +0.106 [-0.041, +0.253]
+    shortest_nt_min_pts = 11 (n=47)
+      PIMC-LateStrictWin card pts +1.085 [-1.553, +3.723] | strict wins +2.128 [-5.148, +9.403] pp | net match pts +0.085 [-0.071, +0.241]
+      Heuristic(current) card pts +0.681 [-1.492, +2.854] | strict wins +2.128 [-5.148, +9.403] pp | net match pts +0.064 [-0.087, +0.215]
+    master_is_ace = 0 (n=1986)
+      PIMC-LateStrictWin card pts -0.843 [-1.329, -0.358] | strict wins -2.417 [-4.065, -0.769] pp | net match pts -0.052 [-0.088, -0.016]
+      Heuristic(current) card pts -1.780 [-2.239, -1.321] | strict wins -3.374 [-4.974, -1.774] pp | net match pts -0.088 [-0.122, -0.053]
+    master_is_ace = 1 (n=2090)
+      PIMC-LateStrictWin card pts -1.444 [-2.045, -0.844] | strict wins -4.019 [-5.796, -2.243] pp | net match pts -0.087 [-0.128, -0.046]
+      Heuristic(current) card pts -1.620 [-2.181, -1.059] | strict wins -3.158 [-4.897, -1.418] pp | net match pts -0.074 [-0.113, -0.035]
+    master_suit_len = 1 (n=1251)
+      PIMC-LateStrictWin card pts -0.689 [-1.276, -0.102] | strict wins -0.879 [-2.740, +0.981] pp | net match pts -0.015 [-0.057, +0.026]
+      Heuristic(current) card pts -1.309 [-1.847, -0.770] | strict wins -1.839 [-3.657, -0.020] pp | net match pts -0.055 [-0.096, -0.015]
+    master_suit_len = 2 (n=1307)
+      PIMC-LateStrictWin card pts -0.372 [-1.046, +0.302] | strict wins -3.060 [-5.290, -0.831] pp | net match pts -0.058 [-0.107, -0.010]
+      Heuristic(current) card pts -0.976 [-1.646, -0.305] | strict wins -2.219 [-4.415, -0.022] pp | net match pts -0.047 [-0.095, +0.001]
+    master_suit_len = 3 (n=931)
+      PIMC-LateStrictWin card pts -2.074 [-2.957, -1.191] | strict wins -4.834 [-7.521, -2.146] pp | net match pts -0.126 [-0.186, -0.065]
+      Heuristic(current) card pts -2.363 [-3.149, -1.577] | strict wins -3.974 [-6.567, -1.381] pp | net match pts -0.111 [-0.169, -0.053]
+    master_suit_len = 4 (n=439)
+      PIMC-LateStrictWin card pts -2.487 [-3.867, -1.108] | strict wins -7.745 [-11.826, -3.664] pp | net match pts -0.153 [-0.248, -0.057]
+      Heuristic(current) card pts -2.727 [-4.009, -1.445] | strict wins -7.289 [-11.126, -3.453] pp | net match pts -0.141 [-0.228, -0.054]
+    master_suit_len = 5 (n=133)
+      PIMC-LateStrictWin card pts -2.203 [-4.885, +0.479] | strict wins -2.256 [-9.932, +5.421] pp | net match pts -0.075 [-0.248, +0.098]
+      Heuristic(current) card pts -3.286 [-5.771, -0.801] | strict wins -8.271 [-16.111, -0.431] pp | net match pts -0.211 [-0.388, -0.033]
+    master_suit_len = 6 (n=14)
+      PIMC-LateStrictWin card pts -0.500 [-7.649, +6.649] | strict wins +7.143 [-6.857, +21.143] pp | net match pts +0.286 [-0.274, +0.846]
+      Heuristic(current) card pts -12.857 [-20.796, -4.919] | strict wins -14.286 [-33.308, +4.737] pp | net match pts -0.500 [-0.993, -0.007]
+    master_suit_len = 7 (n=1)
+      PIMC-LateStrictWin card pts -23.000 [n/a] | strict wins +0.000 [n/a] pp | net match pts +0.000 [n/a]
+      Heuristic(current) card pts +5.000 [n/a] | strict wins +100.000 [n/a] pp | net match pts +2.000 [n/a]
+    own_trumps >= outstanding_trumps is false (n=3307)
+      PIMC-LateStrictWin card pts -1.252 [-1.696, -0.807] | strict wins -3.417 [-4.819, -2.015] pp | net match pts -0.071 [-0.103, -0.040]
+      Heuristic(current) card pts -2.032 [-2.448, -1.616] | strict wins -3.598 [-4.969, -2.228] pp | net match pts -0.085 [-0.115, -0.055]
+    own_trumps >= outstanding_trumps is true (n=769)
+      PIMC-LateStrictWin card pts -0.722 [-1.484, +0.041] | strict wins -2.471 [-4.731, -0.211] pp | net match pts -0.064 [-0.115, -0.012]
+      Heuristic(current) card pts -0.261 [-0.984, +0.461] | strict wins -1.821 [-3.981, +0.340] pp | net match pts -0.062 [-0.113, -0.012]
+  Fit to PIMC-LateStrictWin CardPoints
+    Depth 1
+      If shortest_nt_min_pts <= 2
+        Play CashMasterShort (n=3677, train delta=-1.1042)
+      If shortest_nt_min_pts > 2
+        Play LeadTrumpHigh (n=373, train delta=+0.9035)
+    Played alternative 327/4076 deals
+    PIMC-LateStrictWin card pts +0.050 [-0.019, +0.118] | strict wins +0.123 [-0.118, +0.363] pp | net match pts +0.004 [-0.002, +0.009]
+    Heuristic(current) card pts +0.039 [-0.027, +0.104] | strict wins +0.049 [-0.187, +0.285] pp | net match pts +0.001 [-0.004, +0.006]
+    Depth 2
+      If shortest_nt_min_pts <= 2
+        Play CashMasterShort (n=3677, train delta=-1.1042)
+      If shortest_nt_min_pts > 2
+        If hold_trump_master <= 0
+          Play CashMasterShort (n=168, train delta=-0.0476)
+        If hold_trump_master > 0
+          Play LeadTrumpHigh (n=205, train delta=+1.6829)
+    Played alternative 187/4076 deals
+    PIMC-LateStrictWin card pts +0.117 [+0.069, +0.166] | strict wins +0.172 [-0.002, +0.345] pp | net match pts +0.006 [+0.002, +0.010]
+    Heuristic(current) card pts +0.091 [+0.045, +0.137] | strict wins +0.147 [-0.033, +0.327] pp | net match pts +0.005 [+0.002, +0.009]
+    Depth 3
+      If shortest_nt_min_pts <= 2
+        Play CashMasterShort (n=3677, train delta=-1.1042)
+      If shortest_nt_min_pts > 2
+        If hold_trump_master <= 0
+          Play CashMasterShort (n=168, train delta=-0.0476)
+        If hold_trump_master > 0
+          Play LeadTrumpHigh (n=205, train delta=+1.6829)
+    Played alternative 187/4076 deals
+    PIMC-LateStrictWin card pts +0.117 [+0.069, +0.166] | strict wins +0.172 [-0.002, +0.345] pp | net match pts +0.006 [+0.002, +0.010]
+    Heuristic(current) card pts +0.091 [+0.045, +0.137] | strict wins +0.147 [-0.033, +0.327] pp | net match pts +0.005 [+0.002, +0.009]
+  Fit to PIMC-LateStrictWin StrictWin
+    Depth 1
+      If trick_number <= 7
+        Play CashMasterShort (n=3586, train delta=-0.0270)
+      If trick_number > 7
+        Play LeadTrumpHigh (n=464, train delta=+0.0194)
+    Played alternative 474/4076 deals
+    PIMC-LateStrictWin card pts -0.045 [-0.113, +0.022] | strict wins -0.221 [-0.505, +0.064] pp | net match pts -0.004 [-0.010, +0.002]
+    Heuristic(current) card pts -0.099 [-0.170, -0.028] | strict wins -0.466 [-0.750, -0.182] pp | net match pts -0.011 [-0.017, -0.005]
+    Depth 2
+      If trick_number <= 7
+        If opp_void_master_suit <= 0
+          Play CashMasterShort (n=3252, train delta=-0.0323)
+        If opp_void_master_suit > 0
+          Play LeadTrumpHigh (n=334, train delta=+0.0240)
+      If trick_number > 7
+        If outstanding_trumps <= 1
+          Play CashMasterShort (n=214, train delta=-0.0234)
+        If outstanding_trumps > 1
+          Play LeadTrumpHigh (n=250, train delta=+0.0560)
+    Played alternative 555/4076 deals
+    PIMC-LateStrictWin card pts -0.053 [-0.168, +0.062] | strict wins -0.172 [-0.594, +0.250] pp | net match pts -0.003 [-0.012, +0.006]
+    Heuristic(current) card pts -0.175 [-0.283, -0.067] | strict wins -0.221 [-0.626, +0.184] pp | net match pts -0.008 [-0.017, +0.000]
+    Depth 3
+      If trick_number <= 7
+        If opp_void_master_suit <= 0
+          If own_trump_top_rank <= 3
+            Play LeadTrumpHigh (n=551, train delta=+0.0073)
+          If own_trump_top_rank > 3
+            Play CashMasterShort (n=2701, train delta=-0.0404)
+        If opp_void_master_suit > 0
+          Play LeadTrumpHigh (n=334, train delta=+0.0240)
+      If trick_number > 7
+        If outstanding_trumps <= 1
+          Play CashMasterShort (n=214, train delta=-0.0234)
+        If outstanding_trumps > 1
+          Play LeadTrumpHigh (n=250, train delta=+0.0560)
+    Played alternative 1122/4076 deals
+    PIMC-LateStrictWin card pts -0.092 [-0.280, +0.095] | strict wins -0.589 [-1.223, +0.045] pp | net match pts -0.010 [-0.023, +0.004]
+    Heuristic(current) card pts -0.527 [-0.707, -0.346] | strict wins -0.687 [-1.310, -0.064] pp | net match pts -0.023 [-0.037, -0.010]
+  Fit to Heuristic(current) CardPoints
+    Depth 1
+      If shortest_nt_min_pts <= 2
+        Play CashMasterShort (n=3677, train delta=-1.7561)
+      If shortest_nt_min_pts > 2
+        Play LeadTrumpHigh (n=373, train delta=+0.9169)
+    Played alternative 327/4076 deals
+    PIMC-LateStrictWin card pts +0.050 [-0.019, +0.118] | strict wins +0.123 [-0.118, +0.363] pp | net match pts +0.004 [-0.002, +0.009]
+    Heuristic(current) card pts +0.039 [-0.027, +0.104] | strict wins +0.049 [-0.187, +0.285] pp | net match pts +0.001 [-0.004, +0.006]
+    Depth 2
+      If shortest_nt_min_pts <= 2
+        Play CashMasterShort (n=3677, train delta=-1.7561)
+      If shortest_nt_min_pts > 2
+        If own_score <= 40
+          Play LeadTrumpHigh (n=177, train delta=+2.0565)
+        If own_score > 40
+          Play CashMasterShort (n=196, train delta=-0.1122)
+    Played alternative 155/4076 deals
+    PIMC-LateStrictWin card pts +0.034 [-0.020, +0.087] | strict wins +0.196 [-0.008, +0.400] pp | net match pts +0.004 [+0.000, +0.009]
+    Heuristic(current) card pts +0.018 [-0.028, +0.065] | strict wins +0.147 [-0.057, +0.351] pp | net match pts +0.002 [-0.002, +0.007]
+    Depth 3
+      If shortest_nt_min_pts <= 2
+        Play CashMasterShort (n=3677, train delta=-1.7561)
+      If shortest_nt_min_pts > 2
+        If own_score <= 40
+          Play LeadTrumpHigh (n=177, train delta=+2.0565)
+        If own_score > 40
+          Play CashMasterShort (n=196, train delta=-0.1122)
+    Played alternative 155/4076 deals
+    PIMC-LateStrictWin card pts +0.034 [-0.020, +0.087] | strict wins +0.196 [-0.008, +0.400] pp | net match pts +0.004 [+0.000, +0.009]
+    Heuristic(current) card pts +0.018 [-0.028, +0.065] | strict wins +0.147 [-0.057, +0.351] pp | net match pts +0.002 [-0.002, +0.007]
+  Fit to Heuristic(current) StrictWin
+    Depth 1
+      If outstanding_trumps <= 1
+        Play LeadTrumpHigh (n=488, train delta=+0.0143)
+      If outstanding_trumps > 1
+        Play CashMasterShort (n=3562, train delta=-0.0514)
+    Played alternative 521/4076 deals
+    PIMC-LateStrictWin card pts -0.200 [-0.305, -0.095] | strict wins -0.638 [-0.963, -0.312] pp | net match pts -0.018 [-0.025, -0.010]
+    Heuristic(current) card pts -0.159 [-0.271, -0.047] | strict wins -0.417 [-0.747, -0.088] pp | net match pts -0.015 [-0.023, -0.007]
+    Depth 2
+      If outstanding_trumps <= 1
+        If own_score <= 37
+          Play LeadTrumpHigh (n=187, train delta=+0.0963)
+        If own_score > 37
+          Play CashMasterShort (n=301, train delta=-0.0365)
+      If outstanding_trumps > 1
+        If trick_number <= 7
+          Play CashMasterShort (n=3312, train delta=-0.0562)
+        If trick_number > 7
+          Play LeadTrumpHigh (n=250, train delta=+0.0120)
+    Played alternative 417/4076 deals
+    PIMC-LateStrictWin card pts -0.088 [-0.176, -0.001] | strict wins -0.294 [-0.620, +0.032] pp | net match pts -0.006 [-0.013, +0.001]
+    Heuristic(current) card pts -0.063 [-0.157, +0.032] | strict wins -0.294 [-0.634, +0.046] pp | net match pts -0.007 [-0.015, -0.000]
+    Depth 3
+      If outstanding_trumps <= 1
+        If own_score <= 37
+          Play LeadTrumpHigh (n=187, train delta=+0.0963)
+        If own_score > 37
+          Play CashMasterShort (n=301, train delta=-0.0365)
+      If outstanding_trumps > 1
+        If trick_number <= 7
+          Play CashMasterShort (n=3312, train delta=-0.0562)
+        If trick_number > 7
+          Play LeadTrumpHigh (n=250, train delta=+0.0120)
+    Played alternative 417/4076 deals
+    PIMC-LateStrictWin card pts -0.088 [-0.176, -0.001] | strict wins -0.294 [-0.620, +0.032] pp | net match pts -0.006 [-0.013, +0.001]
+    Heuristic(current) card pts -0.063 [-0.157, +0.032] | strict wins -0.294 [-0.634, +0.046] pp | net match pts -0.007 [-0.015, -0.000]
+
+Task M2 — LeadLowNonTrump vs CashMasterShort (train n=5652, test n=5633, min_leaf=226)
+  Always play LeadLowNonTrump on the held-out deals
+    Played alternative 5633/5633 deals
+    PIMC-LateStrictWin card pts -1.258 [-1.568, -0.947] | strict wins -2.787 [-3.796, -1.778] pp | net match pts -0.076 [-0.099, -0.054]
+    Heuristic(current) card pts -1.336 [-1.609, -1.063] | strict wins -2.255 [-3.197, -1.312] pp | net match pts -0.070 [-0.090, -0.049]
+  Held-out strata for always playing the alternative
+    early (1-3) (n=2143)
+      PIMC-LateStrictWin card pts -0.559 [-1.161, +0.044] | strict wins -0.887 [-2.732, +0.959] pp | net match pts -0.021 [-0.063, +0.021]
+      Heuristic(current) card pts -1.238 [-1.765, -0.711] | strict wins -2.193 [-3.943, -0.443] pp | net match pts -0.066 [-0.104, -0.027]
+    mid (4-6) (n=2023)
+      PIMC-LateStrictWin card pts -1.490 [-1.991, -0.990] | strict wins -2.966 [-4.634, -1.298] pp | net match pts -0.092 [-0.129, -0.055]
+      Heuristic(current) card pts -1.289 [-1.721, -0.857] | strict wins -2.076 [-3.600, -0.553] pp | net match pts -0.059 [-0.093, -0.026]
+    late (7-9) (n=1467)
+      PIMC-LateStrictWin card pts -1.958 [-2.365, -1.550] | strict wins -5.317 [-6.875, -3.759] pp | net match pts -0.136 [-0.169, -0.102]
+      Heuristic(current) card pts -1.545 [-1.933, -1.157] | strict wins -2.590 [-4.061, -1.120] pp | net match pts -0.089 [-0.120, -0.059]
+    opp_void_master_suit = 0 (n=4706)
+      PIMC-LateStrictWin card pts -1.311 [-1.664, -0.957] | strict wins -2.656 [-3.792, -1.520] pp | net match pts -0.076 [-0.101, -0.051]
+      Heuristic(current) card pts -1.388 [-1.699, -1.077] | strict wins -2.274 [-3.341, -1.206] pp | net match pts -0.072 [-0.095, -0.048]
+    opp_void_master_suit = 1 (n=753)
+      PIMC-LateStrictWin card pts -1.000 [-1.651, -0.349] | strict wins -4.382 [-6.706, -2.059] pp | net match pts -0.088 [-0.139, -0.037]
+      Heuristic(current) card pts -1.226 [-1.795, -0.656] | strict wins -2.390 [-4.500, -0.281] pp | net match pts -0.057 [-0.101, -0.013]
+    opp_void_master_suit = 2 (n=174)
+      PIMC-LateStrictWin card pts -0.931 [-2.169, +0.307] | strict wins +0.575 [-4.082, +5.232] pp | net match pts -0.034 [-0.127, +0.059]
+      Heuristic(current) card pts -0.414 [-1.510, +0.682] | strict wins -1.149 [-5.059, +2.760] pp | net match pts -0.069 [-0.148, +0.010]
+    partner_void_master_suit = 0 (n=5079)
+      PIMC-LateStrictWin card pts -1.139 [-1.472, -0.806] | strict wins -2.658 [-3.740, -1.576] pp | net match pts -0.069 [-0.093, -0.045]
+      Heuristic(current) card pts -1.329 [-1.621, -1.038] | strict wins -2.225 [-3.235, -1.215] pp | net match pts -0.069 [-0.091, -0.047]
+    partner_void_master_suit = 1 (n=554)
+      PIMC-LateStrictWin card pts -2.345 [-3.126, -1.563] | strict wins -3.971 [-6.600, -1.342] pp | net match pts -0.143 [-0.201, -0.084]
+      Heuristic(current) card pts -1.399 [-2.143, -0.654] | strict wins -2.527 [-5.022, -0.032] pp | net match pts -0.079 [-0.133, -0.026]
+    hold_trump_master = 0 (n=4546)
+      PIMC-LateStrictWin card pts -1.453 [-1.792, -1.114] | strict wins -3.256 [-4.402, -2.109] pp | net match pts -0.086 [-0.111, -0.061]
+      Heuristic(current) card pts -1.413 [-1.719, -1.107] | strict wins -2.222 [-3.294, -1.149] pp | net match pts -0.069 [-0.093, -0.046]
+    hold_trump_master = 1 (n=1087)
+      PIMC-LateStrictWin card pts -0.441 [-1.197, +0.315] | strict wins -0.828 [-2.908, +1.252] pp | net match pts -0.037 [-0.088, +0.014]
+      Heuristic(current) card pts -1.016 [-1.617, -0.414] | strict wins -2.392 [-4.330, -0.454] pp | net match pts -0.071 [-0.114, -0.027]
+    own_trumps = 0 (n=1924)
+      PIMC-LateStrictWin card pts -1.890 [-2.346, -1.435] | strict wins -4.626 [-6.220, -3.031] pp | net match pts -0.121 [-0.155, -0.086]
+      Heuristic(current) card pts -1.971 [-2.409, -1.534] | strict wins -2.599 [-4.119, -1.078] pp | net match pts -0.096 [-0.129, -0.063]
+    own_trumps = 1 (n=1563)
+      PIMC-LateStrictWin card pts -1.219 [-1.819, -0.620] | strict wins -2.239 [-4.247, -0.231] pp | net match pts -0.081 [-0.125, -0.036]
+      Heuristic(current) card pts -1.324 [-1.844, -0.805] | strict wins -2.175 [-4.007, -0.343] pp | net match pts -0.064 [-0.104, -0.024]
+    own_trumps = 2 (n=1211)
+      PIMC-LateStrictWin card pts -0.896 [-1.598, -0.194] | strict wins -2.064 [-4.346, +0.217] pp | net match pts -0.050 [-0.100, +0.001]
+      Heuristic(current) card pts -0.968 [-1.583, -0.352] | strict wins -2.395 [-4.545, -0.245] pp | net match pts -0.060 [-0.107, -0.014]
+    own_trumps = 3 (n=657)
+      PIMC-LateStrictWin card pts -1.032 [-2.052, -0.012] | strict wins -1.522 [-4.475, +1.431] pp | net match pts -0.044 [-0.112, +0.024]
+      Heuristic(current) card pts -0.519 [-1.346, +0.308] | strict wins -0.913 [-3.681, +1.855] pp | net match pts -0.020 [-0.081, +0.041]
+    own_trumps = 4 (n=230)
+      PIMC-LateStrictWin card pts +0.600 [-1.345, +2.545] | strict wins +0.870 [-4.109, +5.848] pp | net match pts +0.065 [-0.051, +0.182]
+      Heuristic(current) card pts -0.683 [-2.236, +0.871] | strict wins -3.043 [-7.934, +1.847] pp | net match pts -0.074 [-0.186, +0.039]
+    own_trumps = 5 (n=44)
+      PIMC-LateStrictWin card pts +1.136 [-2.710, +4.982] | strict wins +0.000 [-12.745, +12.745] pp | net match pts +0.000 [-0.319, +0.319]
+      Heuristic(current) card pts +0.545 [-1.874, +2.965] | strict wins -2.273 [-10.048, +5.502] pp | net match pts -0.045 [-0.256, +0.165]
+    own_trumps = 6 (n=4)
+      PIMC-LateStrictWin card pts +8.500 [-0.428, +17.428] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.500 [-0.480, +1.480]
+      Heuristic(current) card pts -4.250 [-9.459, +0.959] | strict wins +0.000 [+0.000, +0.000] pp | net match pts -0.500 [-1.066, +0.066]
+    shortest_nt_len = 1 (n=3022)
+      PIMC-LateStrictWin card pts -1.288 [-1.713, -0.863] | strict wins -2.945 [-4.322, -1.568] pp | net match pts -0.074 [-0.105, -0.044]
+      Heuristic(current) card pts -0.962 [-1.324, -0.601] | strict wins -1.655 [-2.951, -0.359] pp | net match pts -0.045 [-0.073, -0.017]
+    shortest_nt_len = 2 (n=1974)
+      PIMC-LateStrictWin card pts -0.964 [-1.471, -0.456] | strict wins -2.280 [-3.977, -0.583] pp | net match pts -0.068 [-0.106, -0.031]
+      Heuristic(current) card pts -1.391 [-1.871, -0.910] | strict wins -2.584 [-4.153, -1.014] pp | net match pts -0.083 [-0.118, -0.048]
+    shortest_nt_len = 3 (n=494)
+      PIMC-LateStrictWin card pts -2.267 [-3.408, -1.126] | strict wins -4.251 [-7.716, -0.786] pp | net match pts -0.111 [-0.189, -0.034]
+      Heuristic(current) card pts -2.812 [-3.718, -1.906] | strict wins -4.251 [-7.381, -1.121] pp | net match pts -0.134 [-0.201, -0.066]
+    shortest_nt_len = 4 (n=108)
+      PIMC-LateStrictWin card pts -1.241 [-3.694, +1.213] | strict wins +1.852 [-5.876, +9.579] pp | net match pts -0.065 [-0.255, +0.125]
+      Heuristic(current) card pts -3.306 [-5.340, -1.271] | strict wins -0.926 [-8.441, +6.590] pp | net match pts -0.130 [-0.291, +0.032]
+    shortest_nt_len = 5 (n=32)
+      PIMC-LateStrictWin card pts -0.656 [-4.063, +2.751] | strict wins -12.500 [-24.142, -0.858] pp | net match pts -0.250 [-0.483, -0.017]
+      Heuristic(current) card pts -3.438 [-7.156, +0.281] | strict wins -12.500 [-27.094, +2.094] pp | net match pts -0.344 [-0.630, -0.057]
+    shortest_nt_len = 6 (n=3)
+      PIMC-LateStrictWin card pts -5.000 [-7.994, -2.006] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+      Heuristic(current) card pts -5.667 [-14.743, +3.410] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+    shortest_nt_min_pts = 0 (n=5264)
+      PIMC-LateStrictWin card pts -1.263 [-1.590, -0.936] | strict wins -2.679 [-3.740, -1.617] pp | net match pts -0.075 [-0.099, -0.052]
+      Heuristic(current) card pts -1.383 [-1.669, -1.097] | strict wins -2.337 [-3.326, -1.347] pp | net match pts -0.071 [-0.093, -0.050]
+    shortest_nt_min_pts = 2 (n=134)
+      PIMC-LateStrictWin card pts -0.657 [-2.019, +0.706] | strict wins -5.970 [-10.954, -0.986] pp | net match pts -0.090 [-0.198, +0.019]
+      Heuristic(current) card pts -0.336 [-1.780, +1.108] | strict wins -0.746 [-5.149, +3.656] pp | net match pts -0.045 [-0.152, +0.063]
+    shortest_nt_min_pts = 3 (n=96)
+      PIMC-LateStrictWin card pts -2.135 [-3.839, -0.432] | strict wins -6.250 [-11.118, -1.382] pp | net match pts -0.167 [-0.278, -0.056]
+      Heuristic(current) card pts -1.490 [-2.979, +0.000] | strict wins -4.167 [-9.124, +0.790] pp | net match pts -0.104 [-0.203, -0.006]
+    shortest_nt_min_pts = 4 (n=74)
+      PIMC-LateStrictWin card pts -1.527 [-3.355, +0.301] | strict wins -1.351 [-8.400, +5.697] pp | net match pts -0.027 [-0.158, +0.103]
+      Heuristic(current) card pts -0.649 [-2.367, +1.070] | strict wins +5.405 [-1.008, +11.819] pp | net match pts +0.068 [-0.054, +0.189]
+    shortest_nt_min_pts = 10 (n=48)
+      PIMC-LateStrictWin card pts -0.167 [-2.330, +1.997] | strict wins -2.083 [-9.206, +5.039] pp | net match pts -0.062 [-0.241, +0.116]
+      Heuristic(current) card pts -1.604 [-3.733, +0.525] | strict wins -8.333 [-18.156, +1.490] pp | net match pts -0.167 [-0.363, +0.030]
+    shortest_nt_min_pts = 11 (n=17)
+      PIMC-LateStrictWin card pts -1.235 [-5.007, +2.536] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [-0.168, +0.168]
+      Heuristic(current) card pts +3.941 [-2.719, +10.602] | strict wins +5.882 [-5.647, +17.412] pp | net match pts +0.176 [-0.208, +0.561]
+    master_is_ace = 0 (n=2928)
+      PIMC-LateStrictWin card pts -1.051 [-1.418, -0.683] | strict wins -3.074 [-4.371, -1.777] pp | net match pts -0.079 [-0.107, -0.050]
+      Heuristic(current) card pts -1.349 [-1.665, -1.034] | strict wins -2.596 [-3.767, -1.424] pp | net match pts -0.077 [-0.102, -0.052]
+    master_is_ace = 1 (n=2705)
+      PIMC-LateStrictWin card pts -1.482 [-1.991, -0.973] | strict wins -2.477 [-4.040, -0.914] pp | net match pts -0.074 [-0.109, -0.039]
+      Heuristic(current) card pts -1.322 [-1.776, -0.868] | strict wins -1.885 [-3.385, -0.386] pp | net match pts -0.062 [-0.095, -0.028]
+    master_suit_len = 1 (n=1450)
+      PIMC-LateStrictWin card pts -1.394 [-1.923, -0.864] | strict wins -2.069 [-3.910, -0.228] pp | net match pts -0.061 [-0.102, -0.021]
+      Heuristic(current) card pts -1.142 [-1.597, -0.687] | strict wins -2.897 [-4.557, -1.236] pp | net match pts -0.074 [-0.109, -0.038]
+    master_suit_len = 2 (n=2026)
+      PIMC-LateStrictWin card pts -1.042 [-1.544, -0.541] | strict wins -3.603 [-5.235, -1.971] pp | net match pts -0.098 [-0.134, -0.062]
+      Heuristic(current) card pts -1.094 [-1.527, -0.661] | strict wins -1.185 [-2.670, +0.301] pp | net match pts -0.050 [-0.083, -0.017]
+    master_suit_len = 3 (n=1331)
+      PIMC-LateStrictWin card pts -1.971 [-2.670, -1.272] | strict wins -3.982 [-6.141, -1.822] pp | net match pts -0.095 [-0.144, -0.047]
+      Heuristic(current) card pts -2.003 [-2.632, -1.374] | strict wins -3.381 [-5.503, -1.259] pp | net match pts -0.100 [-0.146, -0.054]
+    master_suit_len = 4 (n=615)
+      PIMC-LateStrictWin card pts -0.483 [-1.538, +0.572] | strict wins -0.325 [-3.609, +2.959] pp | net match pts -0.033 [-0.108, +0.043]
+      Heuristic(current) card pts -1.439 [-2.387, -0.491] | strict wins -2.602 [-5.785, +0.581] pp | net match pts -0.085 [-0.154, -0.015]
+    master_suit_len = 5 (n=183)
+      PIMC-LateStrictWin card pts -0.311 [-2.231, +1.608] | strict wins +0.000 [-6.960, +6.960] pp | net match pts -0.005 [-0.155, +0.145]
+      Heuristic(current) card pts -0.514 [-2.119, +1.092] | strict wins -0.546 [-6.526, +5.433] pp | net match pts -0.011 [-0.140, +0.118]
+    master_suit_len = 6 (n=24)
+      PIMC-LateStrictWin card pts +2.083 [-3.384, +7.551] | strict wins +8.333 [-11.815, +28.482] pp | net match pts +0.292 [-0.141, +0.725]
+      Heuristic(current) card pts -3.500 [-9.451, +2.451] | strict wins -4.167 [-26.173, +17.839] pp | net match pts -0.125 [-0.555, +0.305]
+    master_suit_len = 7 (n=3)
+      PIMC-LateStrictWin card pts -10.667 [-22.002, +0.668] | strict wins -33.333 [-98.667, +32.000] pp | net match pts -0.667 [-1.973, +0.640]
+      Heuristic(current) card pts +21.333 [+7.928, +34.739] | strict wins +66.667 [+1.333, +132.000] pp | net match pts +2.000 [+0.868, +3.132]
+    master_suit_len = 8 (n=1)
+      PIMC-LateStrictWin card pts +9.000 [n/a] | strict wins +0.000 [n/a] pp | net match pts +0.000 [n/a]
+      Heuristic(current) card pts +11.000 [n/a] | strict wins +0.000 [n/a] pp | net match pts +0.000 [n/a]
+    own_trumps >= outstanding_trumps is false (n=4876)
+      PIMC-LateStrictWin card pts -1.217 [-1.552, -0.882] | strict wins -2.687 [-3.784, -1.589] pp | net match pts -0.071 [-0.096, -0.047]
+      Heuristic(current) card pts -1.329 [-1.626, -1.033] | strict wins -1.928 [-2.967, -0.889] pp | net match pts -0.064 [-0.087, -0.041]
+    own_trumps >= outstanding_trumps is true (n=757)
+      PIMC-LateStrictWin card pts -1.519 [-2.346, -0.692] | strict wins -3.435 [-5.961, -0.908] pp | net match pts -0.108 [-0.167, -0.049]
+      Heuristic(current) card pts -1.379 [-2.069, -0.689] | strict wins -4.359 [-6.457, -2.261] pp | net match pts -0.106 [-0.153, -0.058]
+  Fit to PIMC-LateStrictWin CardPoints
+    Depth 1
+      Play CashMasterShort (n=5652, train delta=-1.0853)
+    Played alternative 0/5633 deals
+    PIMC-LateStrictWin card pts +0.000 [+0.000, +0.000] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+    Heuristic(current) card pts +0.000 [+0.000, +0.000] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+    Depth 2
+      Play CashMasterShort (n=5652, train delta=-1.0853)
+    Played alternative 0/5633 deals
+    PIMC-LateStrictWin card pts +0.000 [+0.000, +0.000] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+    Heuristic(current) card pts +0.000 [+0.000, +0.000] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+    Depth 3
+      Play CashMasterShort (n=5652, train delta=-1.0853)
+    Played alternative 0/5633 deals
+    PIMC-LateStrictWin card pts +0.000 [+0.000, +0.000] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+    Heuristic(current) card pts +0.000 [+0.000, +0.000] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+  Fit to PIMC-LateStrictWin StrictWin
+    Depth 1
+      If shortest_nt_len <= 2
+        Play CashMasterShort (n=4980, train delta=-0.0209)
+      If shortest_nt_len > 2
+        Play LeadLowNonTrump (n=672, train delta=+0.0119)
+    Played alternative 637/5633 deals
+    PIMC-LateStrictWin card pts -0.229 [-0.342, -0.116] | strict wins -0.408 [-0.754, -0.062] pp | net match pts -0.012 [-0.020, -0.005]
+    Heuristic(current) card pts -0.333 [-0.427, -0.238] | strict wins -0.462 [-0.784, -0.139] pp | net match pts -0.016 [-0.023, -0.009]
+    Depth 2
+      If shortest_nt_len <= 2
+        If longest_nt_len <= 4
+          Play CashMasterShort (n=4709, train delta=-0.0225)
+        If longest_nt_len > 4
+          Play LeadLowNonTrump (n=271, train delta=+0.0074)
+      If shortest_nt_len > 2
+        If trick_number <= 5
+          Play LeadLowNonTrump (n=401, train delta=+0.0274)
+        If trick_number > 5
+          Play CashMasterShort (n=271, train delta=-0.0111)
+    Played alternative 664/5633 deals
+    PIMC-LateStrictWin card pts -0.140 [-0.269, -0.011] | strict wins -0.142 [-0.551, +0.267] pp | net match pts -0.006 [-0.016, +0.003]
+    Heuristic(current) card pts -0.285 [-0.392, -0.179] | strict wins -0.373 [-0.733, -0.013] pp | net match pts -0.012 [-0.020, -0.004]
+    Depth 3
+      If shortest_nt_len <= 2
+        If longest_nt_len <= 4
+          Play CashMasterShort (n=4709, train delta=-0.0225)
+        If longest_nt_len > 4
+          Play LeadLowNonTrump (n=271, train delta=+0.0074)
+      If shortest_nt_len > 2
+        If trick_number <= 5
+          Play LeadLowNonTrump (n=401, train delta=+0.0274)
+        If trick_number > 5
+          Play CashMasterShort (n=271, train delta=-0.0111)
+    Played alternative 664/5633 deals
+    PIMC-LateStrictWin card pts -0.140 [-0.269, -0.011] | strict wins -0.142 [-0.551, +0.267] pp | net match pts -0.006 [-0.016, +0.003]
+    Heuristic(current) card pts -0.285 [-0.392, -0.179] | strict wins -0.373 [-0.733, -0.013] pp | net match pts -0.012 [-0.020, -0.004]
+  Fit to Heuristic(current) CardPoints
+    Depth 1
+      If own_trumps <= 2
+        Play CashMasterShort (n=4770, train delta=-1.4767)
+      If own_trumps > 2
+        Play LeadLowNonTrump (n=882, train delta=+0.2528)
+    Played alternative 935/5633 deals
+    PIMC-LateStrictWin card pts -0.081 [-0.227, +0.066] | strict wins -0.142 [-0.554, +0.270] pp | net match pts -0.002 [-0.012, +0.007]
+    Heuristic(current) card pts -0.087 [-0.204, +0.030] | strict wins -0.249 [-0.633, +0.136] pp | net match pts -0.006 [-0.015, +0.003]
+    Depth 2
+      If own_trumps <= 2
+        Play CashMasterShort (n=4770, train delta=-1.4767)
+      If own_trumps > 2
+        If own_score <= 9
+          Play LeadLowNonTrump (n=347, train delta=+1.1844)
+        If own_score > 9
+          Play CashMasterShort (n=535, train delta=-0.3514)
+    Played alternative 381/5633 deals
+    PIMC-LateStrictWin card pts -0.022 [-0.128, +0.084] | strict wins -0.142 [-0.441, +0.157] pp | net match pts +0.000 [-0.007, +0.007]
+    Heuristic(current) card pts +0.053 [-0.029, +0.136] | strict wins +0.071 [-0.216, +0.358] pp | net match pts +0.002 [-0.004, +0.009]
+    Depth 3
+      If own_trumps <= 2
+        Play CashMasterShort (n=4770, train delta=-1.4767)
+      If own_trumps > 2
+        If own_score <= 9
+          Play LeadLowNonTrump (n=347, train delta=+1.1844)
+        If own_score > 9
+          Play CashMasterShort (n=535, train delta=-0.3514)
+    Played alternative 381/5633 deals
+    PIMC-LateStrictWin card pts -0.022 [-0.128, +0.084] | strict wins -0.142 [-0.441, +0.157] pp | net match pts +0.000 [-0.007, +0.007]
+    Heuristic(current) card pts +0.053 [-0.029, +0.136] | strict wins +0.071 [-0.216, +0.358] pp | net match pts +0.002 [-0.004, +0.009]
+  Fit to Heuristic(current) StrictWin
+    Depth 1
+      If own_trumps <= 2
+        Play CashMasterShort (n=4770, train delta=-0.0243)
+      If own_trumps > 2
+        Play LeadLowNonTrump (n=882, train delta=+0.0068)
+    Played alternative 935/5633 deals
+    PIMC-LateStrictWin card pts -0.081 [-0.227, +0.066] | strict wins -0.142 [-0.554, +0.270] pp | net match pts -0.002 [-0.012, +0.007]
+    Heuristic(current) card pts -0.087 [-0.204, +0.030] | strict wins -0.249 [-0.633, +0.136] pp | net match pts -0.006 [-0.015, +0.003]
+    Depth 2
+      If own_trumps <= 2
+        Play CashMasterShort (n=4770, train delta=-0.0243)
+      If own_trumps > 2
+        If own_trumps <= 3
+          Play LeadLowNonTrump (n=629, train delta=+0.0175)
+        If own_trumps > 3
+          Play CashMasterShort (n=253, train delta=-0.0198)
+    Played alternative 657/5633 deals
+    PIMC-LateStrictWin card pts -0.120 [-0.240, -0.001] | strict wins -0.178 [-0.522, +0.167] pp | net match pts -0.005 [-0.013, +0.003]
+    Heuristic(current) card pts -0.061 [-0.157, +0.036] | strict wins -0.107 [-0.429, +0.216] pp | net match pts -0.002 [-0.009, +0.005]
+    Depth 3
+      If own_trumps <= 2
+        Play CashMasterShort (n=4770, train delta=-0.0243)
+      If own_trumps > 2
+        If own_trumps <= 3
+          Play LeadLowNonTrump (n=629, train delta=+0.0175)
+        If own_trumps > 3
+          Play CashMasterShort (n=253, train delta=-0.0198)
+    Played alternative 657/5633 deals
+    PIMC-LateStrictWin card pts -0.120 [-0.240, -0.001] | strict wins -0.178 [-0.522, +0.167] pp | net match pts -0.005 [-0.013, +0.003]
+    Heuristic(current) card pts -0.061 [-0.157, +0.036] | strict wins -0.107 [-0.429, +0.216] pp | net match pts -0.002 [-0.009, +0.005]
+
+Task M3 — CashMasterLong vs CashMasterShort (train n=940, test n=942, min_leaf=150)
+  Always play CashMasterLong on the held-out deals
+    Played alternative 942/942 deals
+    PIMC-LateStrictWin card pts +0.293 [-0.435, +1.021] | strict wins +0.849 [-1.450, +3.148] pp | net match pts +0.035 [-0.017, +0.087]
+    Heuristic(current) card pts +0.378 [-0.057, +0.813] | strict wins +0.955 [-0.822, +2.733] pp | net match pts +0.034 [-0.004, +0.071]
+  Fit to PIMC-LateStrictWin CardPoints
+    Depth 1
+      If longest_nt_len <= 2
+        Play CashMasterShort (n=241, train delta=-1.3485)
+      If longest_nt_len > 2
+        Play CashMasterLong (n=699, train delta=+0.5365)
+    Played alternative 711/942 deals
+    PIMC-LateStrictWin card pts +0.173 [-0.502, +0.848] | strict wins +0.000 [-2.061, +2.061] pp | net match pts +0.018 [-0.030, +0.066]
+    Heuristic(current) card pts +0.330 [-0.067, +0.727] | strict wins +1.062 [-0.495, +2.618] pp | net match pts +0.027 [-0.006, +0.059]
+    Depth 2
+      If longest_nt_len <= 2
+        Play CashMasterShort (n=241, train delta=-1.3485)
+      If longest_nt_len > 2
+        If outstanding_trumps <= 7
+          Play CashMasterLong (n=453, train delta=+1.2163)
+        If outstanding_trumps > 7
+          Play CashMasterShort (n=246, train delta=-0.7154)
+    Played alternative 475/942 deals
+    PIMC-LateStrictWin card pts +0.150 [-0.391, +0.691] | strict wins +0.000 [-1.665, +1.665] pp | net match pts +0.017 [-0.021, +0.055]
+    Heuristic(current) card pts +0.299 [-0.021, +0.619] | strict wins +0.637 [-0.576, +1.850] pp | net match pts +0.018 [-0.008, +0.044]
+    Depth 3
+      If longest_nt_len <= 2
+        Play CashMasterShort (n=241, train delta=-1.3485)
+      If longest_nt_len > 2
+        If outstanding_trumps <= 7
+          Play CashMasterLong (n=453, train delta=+1.2163)
+        If outstanding_trumps > 7
+          Play CashMasterShort (n=246, train delta=-0.7154)
+    Played alternative 475/942 deals
+    PIMC-LateStrictWin card pts +0.150 [-0.391, +0.691] | strict wins +0.000 [-1.665, +1.665] pp | net match pts +0.017 [-0.021, +0.055]
+    Heuristic(current) card pts +0.299 [-0.021, +0.619] | strict wins +0.637 [-0.576, +1.850] pp | net match pts +0.018 [-0.008, +0.044]
+  Fit to PIMC-LateStrictWin StrictWin
+    Depth 1
+      If trick_number <= 3
+        Play CashMasterShort (n=410, train delta=-0.0195)
+      If trick_number > 3
+        Play CashMasterLong (n=530, train delta=+0.0132)
+    Played alternative 535/942 deals
+    PIMC-LateStrictWin card pts +0.322 [-0.132, +0.775] | strict wins +0.425 [-1.161, +2.010] pp | net match pts +0.028 [-0.006, +0.062]
+    Heuristic(current) card pts +0.169 [-0.184, +0.521] | strict wins +0.000 [-1.472, +1.472] pp | net match pts +0.014 [-0.017, +0.045]
+    Depth 2
+      If trick_number <= 3
+        If own_score <= 12
+          Play CashMasterLong (n=216, train delta=+0.0185)
+        If own_score > 12
+          Play CashMasterShort (n=194, train delta=-0.0619)
+      If trick_number > 3
+        If outstanding_trumps <= 3
+          Play CashMasterShort (n=214, train delta=-0.0234)
+        If outstanding_trumps > 3
+          Play CashMasterLong (n=316, train delta=+0.0380)
+    Played alternative 498/942 deals
+    PIMC-LateStrictWin card pts -0.305 [-0.837, +0.228] | strict wins -0.212 [-1.878, +1.453] pp | net match pts -0.012 [-0.050, +0.027]
+    Heuristic(current) card pts -0.072 [-0.379, +0.234] | strict wins -0.106 [-1.372, +1.160] pp | net match pts +0.006 [-0.021, +0.033]
+    Depth 3
+      If trick_number <= 3
+        If own_score <= 12
+          Play CashMasterLong (n=216, train delta=+0.0185)
+        If own_score > 12
+          Play CashMasterShort (n=194, train delta=-0.0619)
+      If trick_number > 3
+        If outstanding_trumps <= 3
+          Play CashMasterShort (n=214, train delta=-0.0234)
+        If outstanding_trumps > 3
+          If outstanding_trumps <= 5
+            Play CashMasterLong (n=150, train delta=+0.0867)
+          If outstanding_trumps > 5
+            Play CashMasterShort (n=166, train delta=-0.0060)
+    Played alternative 352/942 deals
+    PIMC-LateStrictWin card pts -0.448 [-0.927, +0.031] | strict wins -0.425 [-1.926, +1.076] pp | net match pts -0.020 [-0.055, +0.015]
+    Heuristic(current) card pts +0.018 [-0.220, +0.256] | strict wins +0.318 [-0.722, +1.359] pp | net match pts +0.007 [-0.015, +0.030]
+  Fit to Heuristic(current) CardPoints
+    Depth 1
+      If own_score <= 27
+        Play CashMasterLong (n=569, train delta=+0.6415)
+      If own_score > 27
+        Play CashMasterShort (n=371, train delta=-0.4636)
+    Played alternative 549/942 deals
+    PIMC-LateStrictWin card pts +0.137 [-0.487, +0.760] | strict wins +1.062 [-0.822, +2.945] pp | net match pts +0.024 [-0.019, +0.068]
+    Heuristic(current) card pts +0.179 [-0.143, +0.502] | strict wins +0.212 [-1.001, +1.426] pp | net match pts +0.012 [-0.014, +0.037]
+    Depth 2
+      If own_score <= 27
+        Play CashMasterLong (n=569, train delta=+0.6415)
+      If own_score > 27
+        Play CashMasterShort (n=371, train delta=-0.4636)
+    Played alternative 549/942 deals
+    PIMC-LateStrictWin card pts +0.137 [-0.487, +0.760] | strict wins +1.062 [-0.822, +2.945] pp | net match pts +0.024 [-0.019, +0.068]
+    Heuristic(current) card pts +0.179 [-0.143, +0.502] | strict wins +0.212 [-1.001, +1.426] pp | net match pts +0.012 [-0.014, +0.037]
+    Depth 3
+      If own_score <= 27
+        Play CashMasterLong (n=569, train delta=+0.6415)
+      If own_score > 27
+        Play CashMasterShort (n=371, train delta=-0.4636)
+    Played alternative 549/942 deals
+    PIMC-LateStrictWin card pts +0.137 [-0.487, +0.760] | strict wins +1.062 [-0.822, +2.945] pp | net match pts +0.024 [-0.019, +0.068]
+    Heuristic(current) card pts +0.179 [-0.143, +0.502] | strict wins +0.212 [-1.001, +1.426] pp | net match pts +0.012 [-0.014, +0.037]
+  Fit to Heuristic(current) StrictWin
+    Depth 1
+      If hold_trump_master <= 0
+        Play CashMasterShort (n=778, train delta=-0.0090)
+      If hold_trump_master > 0
+        Play CashMasterLong (n=162, train delta=+0.0370)
+    Played alternative 152/942 deals
+    PIMC-LateStrictWin card pts -0.158 [-0.502, +0.186] | strict wins -0.318 [-1.226, +0.589] pp | net match pts -0.013 [-0.035, +0.010]
+    Heuristic(current) card pts +0.149 [-0.009, +0.306] | strict wins +0.106 [-0.584, +0.797] pp | net match pts +0.010 [-0.005, +0.024]
+    Depth 2
+      If hold_trump_master <= 0
+        If longest_nt_len <= 3
+          Play CashMasterShort (n=502, train delta=-0.0179)
+        If longest_nt_len > 3
+          Play CashMasterLong (n=276, train delta=+0.0072)
+      If hold_trump_master > 0
+        Play CashMasterLong (n=162, train delta=+0.0370)
+    Played alternative 426/942 deals
+    PIMC-LateStrictWin card pts +0.035 [-0.506, +0.576] | strict wins +0.106 [-1.520, +1.732] pp | net match pts +0.014 [-0.024, +0.052]
+    Heuristic(current) card pts +0.306 [+0.020, +0.592] | strict wins +0.849 [-0.251, +1.949] pp | net match pts +0.023 [-0.000, +0.047]
+    Depth 3
+      If hold_trump_master <= 0
+        If longest_nt_len <= 3
+          If own_score <= 33
+            Play CashMasterShort (n=284, train delta=-0.0387)
+          If own_score > 33
+            Play CashMasterLong (n=218, train delta=+0.0092)
+        If longest_nt_len > 3
+          Play CashMasterLong (n=276, train delta=+0.0072)
+      If hold_trump_master > 0
+        Play CashMasterLong (n=162, train delta=+0.0370)
+    Played alternative 657/942 deals
+    PIMC-LateStrictWin card pts +0.190 [-0.406, +0.786] | strict wins +0.531 [-1.319, +2.381] pp | net match pts +0.023 [-0.019, +0.065]
+    Heuristic(current) card pts +0.408 [+0.067, +0.749] | strict wins +1.380 [-0.014, +2.774] pp | net match pts +0.035 [+0.005, +0.065]
+
+Task N1 — LeadLowShort vs LeadLowLong (train n=3964, test n=4015, min_leaf=158)
+  Always play LeadLowShort on the held-out deals
+    Played alternative 4015/4015 deals
+    PIMC-LateStrictWin card pts +0.150 [-0.235, +0.535] | strict wins +0.946 [-0.294, +2.187] pp | net match pts +0.027 [-0.001, +0.054]
+    Heuristic(current) card pts +0.456 [+0.133, +0.778] | strict wins +0.324 [-0.773, +1.421] pp | net match pts +0.015 [-0.009, +0.039]
+  Held-out strata for always playing the alternative
+    early (1-3) (n=2080)
+      PIMC-LateStrictWin card pts +0.627 [+0.019, +1.236] | strict wins +2.115 [+0.256, +3.975] pp | net match pts +0.055 [+0.014, +0.097]
+      Heuristic(current) card pts +0.527 [+0.032, +1.023] | strict wins -0.048 [-1.650, +1.554] pp | net match pts +0.013 [-0.022, +0.048]
+    mid (4-6) (n=1491)
+      PIMC-LateStrictWin card pts -0.630 [-1.186, -0.075] | strict wins -1.006 [-2.995, +0.983] pp | net match pts -0.019 [-0.063, +0.024]
+      Heuristic(current) card pts +0.485 [-0.000, +0.970] | strict wins +1.140 [-0.618, +2.899] pp | net match pts +0.027 [-0.011, +0.066]
+    late (7-9) (n=444)
+      PIMC-LateStrictWin card pts +0.532 [-0.162, +1.225] | strict wins +2.027 [-0.262, +4.316] pp | net match pts +0.047 [-0.006, +0.101]
+      Heuristic(current) card pts +0.020 [-0.660, +0.701] | strict wins -0.676 [-3.363, +2.012] pp | net match pts -0.018 [-0.077, +0.041]
+    opp_void_master_suit = 0 (n=4015)
+      PIMC-LateStrictWin card pts +0.150 [-0.235, +0.535] | strict wins +0.946 [-0.294, +2.187] pp | net match pts +0.027 [-0.001, +0.054]
+      Heuristic(current) card pts +0.456 [+0.133, +0.778] | strict wins +0.324 [-0.773, +1.421] pp | net match pts +0.015 [-0.009, +0.039]
+    partner_void_master_suit = 0 (n=4015)
+      PIMC-LateStrictWin card pts +0.150 [-0.235, +0.535] | strict wins +0.946 [-0.294, +2.187] pp | net match pts +0.027 [-0.001, +0.054]
+      Heuristic(current) card pts +0.456 [+0.133, +0.778] | strict wins +0.324 [-0.773, +1.421] pp | net match pts +0.015 [-0.009, +0.039]
+    hold_trump_master = 0 (n=3058)
+      PIMC-LateStrictWin card pts +0.211 [-0.222, +0.645] | strict wins +0.687 [-0.728, +2.101] pp | net match pts +0.021 [-0.010, +0.052]
+      Heuristic(current) card pts +0.347 [-0.024, +0.718] | strict wins +0.131 [-1.129, +1.390] pp | net match pts +0.005 [-0.023, +0.033]
+    hold_trump_master = 1 (n=957)
+      PIMC-LateStrictWin card pts -0.047 [-0.878, +0.784] | strict wins +1.776 [-0.805, +4.358] pp | net match pts +0.045 [-0.012, +0.102]
+      Heuristic(current) card pts +0.803 [+0.147, +1.458] | strict wins +0.940 [-1.294, +3.175] pp | net match pts +0.046 [-0.002, +0.094]
+    own_trumps = 0 (n=1005)
+      PIMC-LateStrictWin card pts +0.032 [-0.651, +0.714] | strict wins +0.000 [-2.225, +2.225] pp | net match pts -0.004 [-0.053, +0.045]
+      Heuristic(current) card pts -0.003 [-0.572, +0.566] | strict wins +0.299 [-1.662, +2.259] pp | net match pts -0.006 [-0.050, +0.039]
+    own_trumps = 1 (n=1045)
+      PIMC-LateStrictWin card pts -0.298 [-1.032, +0.437] | strict wins +0.287 [-2.167, +2.741] pp | net match pts +0.013 [-0.040, +0.067]
+      Heuristic(current) card pts +0.765 [+0.153, +1.377] | strict wins +1.818 [-0.294, +3.930] pp | net match pts +0.043 [-0.003, +0.089]
+    own_trumps = 2 (n=1018)
+      PIMC-LateStrictWin card pts +0.323 [-0.493, +1.140] | strict wins +1.179 [-1.332, +3.689] pp | net match pts +0.048 [-0.009, +0.105]
+      Heuristic(current) card pts +0.540 [-0.134, +1.215] | strict wins +1.179 [-1.083, +3.441] pp | net match pts +0.028 [-0.020, +0.077]
+    own_trumps = 3 (n=628)
+      PIMC-LateStrictWin card pts +0.318 [-0.691, +1.328] | strict wins +1.274 [-2.118, +4.665] pp | net match pts +0.030 [-0.043, +0.103]
+      Heuristic(current) card pts +0.204 [-0.685, +1.092] | strict wins -3.025 [-6.093, +0.042] pp | net match pts -0.049 [-0.115, +0.016]
+    own_trumps = 4 (n=247)
+      PIMC-LateStrictWin card pts +0.700 [-1.026, +2.427] | strict wins +4.858 [-0.617, +10.334] pp | net match pts +0.109 [-0.014, +0.233]
+      Heuristic(current) card pts +1.069 [-0.363, +2.501] | strict wins -0.810 [-5.579, +3.960] pp | net match pts +0.053 [-0.055, +0.160]
+    own_trumps = 5 (n=61)
+      PIMC-LateStrictWin card pts +2.262 [-1.138, +5.662] | strict wins +1.639 [-6.922, +10.201] pp | net match pts +0.016 [-0.186, +0.219]
+      Heuristic(current) card pts +1.279 [-1.458, +4.015] | strict wins +0.000 [-6.480, +6.480] pp | net match pts +0.148 [-0.017, +0.312]
+    own_trumps = 6 (n=11)
+      PIMC-LateStrictWin card pts +3.636 [-5.970, +13.243] | strict wins +18.182 [-5.724, +42.087] pp | net match pts +0.091 [-0.581, +0.762]
+      Heuristic(current) card pts +1.182 [-6.881, +9.245] | strict wins +0.000 [-26.429, +26.429] pp | net match pts +0.091 [-0.526, +0.708]
+    shortest_nt_len = 1 (n=2404)
+      PIMC-LateStrictWin card pts +0.235 [-0.249, +0.718] | strict wins +1.373 [-0.235, +2.980] pp | net match pts +0.034 [-0.001, +0.070]
+      Heuristic(current) card pts +0.567 [+0.164, +0.970] | strict wins +0.125 [-1.223, +1.472] pp | net match pts +0.020 [-0.010, +0.050]
+    shortest_nt_len = 2 (n=1369)
+      PIMC-LateStrictWin card pts +0.099 [-0.574, +0.772] | strict wins +0.073 [-2.027, +2.173] pp | net match pts +0.015 [-0.031, +0.062]
+      Heuristic(current) card pts +0.221 [-0.354, +0.795] | strict wins -0.073 [-2.073, +1.927] pp | net match pts -0.007 [-0.050, +0.036]
+    shortest_nt_len = 3 (n=231)
+      PIMC-LateStrictWin card pts -0.355 [-2.200, +1.490] | strict wins +2.165 [-3.273, +7.602] pp | net match pts +0.017 [-0.108, +0.143]
+      Heuristic(current) card pts +0.606 [-0.880, +2.092] | strict wins +4.762 [-0.231, +9.755] pp | net match pts +0.087 [-0.024, +0.197]
+    shortest_nt_len = 4 (n=11)
+      PIMC-LateStrictWin card pts -1.545 [-8.128, +5.037] | strict wins -9.091 [-26.909, +8.727] pp | net match pts +0.000 [-0.458, +0.458]
+      Heuristic(current) card pts +2.182 [-5.045, +9.409] | strict wins +0.000 [-26.429, +26.429] pp | net match pts +0.091 [-0.467, +0.649]
+    shortest_nt_min_pts = 0 (n=3972)
+      PIMC-LateStrictWin card pts +0.112 [-0.275, +0.499] | strict wins +0.906 [-0.342, +2.155] pp | net match pts +0.025 [-0.003, +0.053]
+      Heuristic(current) card pts +0.453 [+0.128, +0.778] | strict wins +0.352 [-0.753, +1.458] pp | net match pts +0.015 [-0.009, +0.039]
+    shortest_nt_min_pts = 2 (n=21)
+      PIMC-LateStrictWin card pts +3.429 [-0.719, +7.577] | strict wins +0.000 [-13.525, +13.525] pp | net match pts +0.143 [-0.222, +0.508]
+      Heuristic(current) card pts +0.524 [-2.170, +3.217] | strict wins +4.762 [-4.571, +14.095] pp | net match pts +0.095 [-0.135, +0.326]
+    shortest_nt_min_pts = 3 (n=9)
+      PIMC-LateStrictWin card pts +10.111 [+1.684, +18.538] | strict wins +11.111 [-10.667, +32.889] pp | net match pts +0.667 [+0.205, +1.129]
+      Heuristic(current) card pts +5.222 [-3.307, +13.752] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.333 [+0.007, +0.660]
+    shortest_nt_min_pts = 4 (n=10)
+      PIMC-LateStrictWin card pts -0.300 [-10.122, +9.522] | strict wins +10.000 [-25.183, +45.183] pp | net match pts -0.100 [-1.045, +0.845]
+      Heuristic(current) card pts -2.900 [-9.344, +3.544] | strict wins -20.000 [-46.133, +6.133] pp | net match pts -0.400 [-0.923, +0.123]
+    shortest_nt_min_pts = 10 (n=3)
+      PIMC-LateStrictWin card pts -1.333 [-3.947, +1.280] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+      Heuristic(current) card pts +0.000 [-7.921, +7.921] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+    master_is_ace = 0 (n=4015)
+      PIMC-LateStrictWin card pts +0.150 [-0.235, +0.535] | strict wins +0.946 [-0.294, +2.187] pp | net match pts +0.027 [-0.001, +0.054]
+      Heuristic(current) card pts +0.456 [+0.133, +0.778] | strict wins +0.324 [-0.773, +1.421] pp | net match pts +0.015 [-0.009, +0.039]
+    master_suit_len = 0 (n=4015)
+      PIMC-LateStrictWin card pts +0.150 [-0.235, +0.535] | strict wins +0.946 [-0.294, +2.187] pp | net match pts +0.027 [-0.001, +0.054]
+      Heuristic(current) card pts +0.456 [+0.133, +0.778] | strict wins +0.324 [-0.773, +1.421] pp | net match pts +0.015 [-0.009, +0.039]
+    own_trumps >= outstanding_trumps is false (n=3471)
+      PIMC-LateStrictWin card pts +0.098 [-0.319, +0.515] | strict wins +0.951 [-0.387, +2.288] pp | net match pts +0.025 [-0.005, +0.054]
+      Heuristic(current) card pts +0.409 [+0.061, +0.757] | strict wins +0.375 [-0.822, +1.571] pp | net match pts +0.011 [-0.015, +0.037]
+    own_trumps >= outstanding_trumps is true (n=544)
+      PIMC-LateStrictWin card pts +0.480 [-0.521, +1.480] | strict wins +0.919 [-2.405, +4.243] pp | net match pts +0.039 [-0.036, +0.113]
+      Heuristic(current) card pts +0.754 [-0.113, +1.620] | strict wins +0.000 [-2.699, +2.699] pp | net match pts +0.039 [-0.023, +0.100]
+  Fit to PIMC-LateStrictWin CardPoints
+    Depth 1
+      If own_score <= 24
+        Play LeadLowLong (n=2333, train delta=-0.8153)
+      If own_score > 24
+        Play LeadLowShort (n=1631, train delta=+0.4304)
+    Played alternative 1653/4015 deals
+    PIMC-LateStrictWin card pts -0.078 [-0.279, +0.124] | strict wins -0.025 [-0.760, +0.711] pp | net match pts +0.004 [-0.012, +0.020]
+    Heuristic(current) card pts +0.212 [+0.037, +0.388] | strict wins +0.448 [-0.214, +1.110] pp | net match pts +0.010 [-0.004, +0.025]
+    Depth 2
+      If own_score <= 24
+        If own_trumps <= 3
+          Play LeadLowLong (n=2033, train delta=-0.9956)
+        If own_trumps > 3
+          Play LeadLowShort (n=300, train delta=+0.4067)
+      If own_score > 24
+        If own_trump_top_rank <= 1
+          Play LeadLowLong (n=692, train delta=-0.1301)
+        If own_trump_top_rank > 1
+          Play LeadLowShort (n=939, train delta=+0.8435)
+    Played alternative 1228/4015 deals
+    PIMC-LateStrictWin card pts -0.012 [-0.207, +0.183] | strict wins +0.249 [-0.424, +0.922] pp | net match pts +0.009 [-0.005, +0.024]
+    Heuristic(current) card pts +0.289 [+0.122, +0.456] | strict wins +0.249 [-0.349, +0.847] pp | net match pts +0.013 [+0.000, +0.026]
+    Depth 3
+      If own_score <= 24
+        If own_trumps <= 3
+          If longest_nt_len <= 4
+            Play LeadLowLong (n=1845, train delta=-1.1133)
+          If longest_nt_len > 4
+            Play LeadLowShort (n=188, train delta=+0.1596)
+        If own_trumps > 3
+          Play LeadLowShort (n=300, train delta=+0.4067)
+      If own_score > 24
+        If own_trump_top_rank <= 1
+          If own_score <= 34
+            Play LeadLowShort (n=227, train delta=+1.3965)
+          If own_score > 34
+            Play LeadLowLong (n=465, train delta=-0.8753)
+        If own_trump_top_rank > 1
+          If trick_number <= 3
+            Play LeadLowLong (n=193, train delta=-0.3886)
+          If trick_number > 3
+            Play LeadLowShort (n=746, train delta=+1.1622)
+    Played alternative 1474/4015 deals
+    PIMC-LateStrictWin card pts -0.080 [-0.302, +0.143] | strict wins +0.100 [-0.650, +0.850] pp | net match pts +0.001 [-0.016, +0.017]
+    Heuristic(current) card pts +0.180 [-0.006, +0.365] | strict wins +0.249 [-0.406, +0.904] pp | net match pts +0.009 [-0.005, +0.023]
+  Fit to PIMC-LateStrictWin StrictWin
+    Depth 1
+      If own_score <= 25
+        Play LeadLowLong (n=2398, train delta=-0.0229)
+      If own_score > 25
+        Play LeadLowShort (n=1566, train delta=+0.0077)
+    Played alternative 1568/4015 deals
+    PIMC-LateStrictWin card pts -0.083 [-0.277, +0.111] | strict wins +0.075 [-0.648, +0.797] pp | net match pts +0.004 [-0.011, +0.020]
+    Heuristic(current) card pts +0.189 [+0.021, +0.358] | strict wins +0.448 [-0.192, +1.088] pp | net match pts +0.010 [-0.004, +0.024]
+    Depth 2
+      If own_score <= 25
+        If longest_nt_len <= 4
+          Play LeadLowLong (n=2207, train delta=-0.0267)
+        If longest_nt_len > 4
+          Play LeadLowShort (n=191, train delta=+0.0209)
+      If own_score > 25
+        If own_score <= 52
+          Play LeadLowShort (n=1260, train delta=+0.0127)
+        If own_score > 52
+          Play LeadLowLong (n=306, train delta=-0.0131)
+    Played alternative 1465/4015 deals
+    PIMC-LateStrictWin card pts -0.084 [-0.297, +0.128] | strict wins +0.000 [-0.772, +0.772] pp | net match pts +0.001 [-0.015, +0.018]
+    Heuristic(current) card pts +0.184 [+0.010, +0.359] | strict wins +0.448 [-0.210, +1.107] pp | net match pts +0.010 [-0.004, +0.024]
+    Depth 3
+      If own_score <= 25
+        If longest_nt_len <= 4
+          If outstanding_trumps <= 2
+            Play LeadLowShort (n=237, train delta=+0.0042)
+          If outstanding_trumps > 2
+            Play LeadLowLong (n=1970, train delta=-0.0305)
+        If longest_nt_len > 4
+          Play LeadLowShort (n=191, train delta=+0.0209)
+      If own_score > 25
+        If own_score <= 52
+          If trick_number <= 6
+            Play LeadLowShort (n=1047, train delta=+0.0181)
+          If trick_number > 6
+            Play LeadLowLong (n=213, train delta=-0.0141)
+        If own_score > 52
+          Play LeadLowLong (n=306, train delta=-0.0131)
+    Played alternative 1491/4015 deals
+    PIMC-LateStrictWin card pts -0.070 [-0.291, +0.150] | strict wins -0.025 [-0.811, +0.761] pp | net match pts +0.003 [-0.014, +0.020]
+    Heuristic(current) card pts +0.218 [+0.033, +0.404] | strict wins +0.747 [+0.096, +1.398] pp | net match pts +0.016 [+0.001, +0.030]
+  Fit to Heuristic(current) CardPoints
+    Depth 1
+      If own_trump_top_rank <= 7
+        Play LeadLowLong (n=2722, train delta=-0.3560)
+      If own_trump_top_rank > 7
+        Play LeadLowShort (n=1242, train delta=+1.0572)
+    Played alternative 1287/4015 deals
+    PIMC-LateStrictWin card pts +0.139 [-0.089, +0.367] | strict wins +0.623 [-0.109, +1.355] pp | net match pts +0.018 [+0.002, +0.035]
+    Heuristic(current) card pts +0.271 [+0.082, +0.460] | strict wins +0.050 [-0.590, +0.690] pp | net match pts +0.008 [-0.005, +0.022]
+    Depth 2
+      If own_trump_top_rank <= 7
+        If trick_number <= 5
+          Play LeadLowLong (n=1999, train delta=-0.6603)
+        If trick_number > 5
+          Play LeadLowShort (n=723, train delta=+0.4855)
+      If own_trump_top_rank > 7
+        Play LeadLowShort (n=1242, train delta=+1.0572)
+    Played alternative 2007/4015 deals
+    PIMC-LateStrictWin card pts +0.112 [-0.142, +0.366] | strict wins +0.548 [-0.289, +1.385] pp | net match pts +0.018 [-0.001, +0.036]
+    Heuristic(current) card pts +0.314 [+0.101, +0.527] | strict wins +0.299 [-0.445, +1.042] pp | net match pts +0.013 [-0.003, +0.029]
+    Depth 3
+      If own_trump_top_rank <= 7
+        If trick_number <= 5
+          Play LeadLowLong (n=1999, train delta=-0.6603)
+        If trick_number > 5
+          If own_trump_top_rank <= 2
+            Play LeadLowShort (n=539, train delta=+0.7236)
+          If own_trump_top_rank > 2
+            Play LeadLowLong (n=184, train delta=-0.2120)
+      If own_trump_top_rank > 7
+        Play LeadLowShort (n=1242, train delta=+1.0572)
+    Played alternative 1809/4015 deals
+    PIMC-LateStrictWin card pts +0.169 [-0.078, +0.417] | strict wins +0.648 [-0.148, +1.444] pp | net match pts +0.020 [+0.002, +0.038]
+    Heuristic(current) card pts +0.311 [+0.105, +0.518] | strict wins +0.224 [-0.488, +0.937] pp | net match pts +0.012 [-0.004, +0.027]
+  Fit to Heuristic(current) StrictWin
+    Depth 1
+      If outstanding_trumps <= 3
+        Play LeadLowShort (n=1177, train delta=+0.0127)
+      If outstanding_trumps > 3
+        Play LeadLowLong (n=2787, train delta=-0.0190)
+    Played alternative 1185/4015 deals
+    PIMC-LateStrictWin card pts -0.071 [-0.251, +0.109] | strict wins -0.025 [-0.633, +0.583] pp | net match pts +0.000 [-0.014, +0.014]
+    Heuristic(current) card pts +0.109 [-0.049, +0.266] | strict wins +0.324 [-0.209, +0.856] pp | net match pts +0.006 [-0.006, +0.018]
+    Depth 2
+      If outstanding_trumps <= 3
+        If own_score <= 20
+          Play LeadLowLong (n=287, train delta=-0.0105)
+        If own_score > 20
+          Play LeadLowShort (n=890, train delta=+0.0202)
+      If outstanding_trumps > 3
+        If trick_number <= 1
+          Play LeadLowShort (n=743, train delta=+0.0188)
+        If trick_number > 1
+          Play LeadLowLong (n=2044, train delta=-0.0328)
+    Played alternative 1647/4015 deals
+    PIMC-LateStrictWin card pts +0.113 [-0.142, +0.367] | strict wins +0.623 [-0.154, +1.399] pp | net match pts +0.014 [-0.003, +0.032]
+    Heuristic(current) card pts +0.157 [-0.048, +0.361] | strict wins +0.000 [-0.673, +0.673] pp | net match pts -0.001 [-0.016, +0.014]
+    Depth 3
+      If outstanding_trumps <= 3
+        If own_score <= 20
+          Play LeadLowLong (n=287, train delta=-0.0105)
+        If own_score > 20
+          Play LeadLowShort (n=890, train delta=+0.0202)
+      If outstanding_trumps > 3
+        If trick_number <= 1
+          If own_trump_top_rank <= 7
+            Play LeadLowLong (n=401, train delta=-0.0125)
+          If own_trump_top_rank > 7
+            Play LeadLowShort (n=342, train delta=+0.0556)
+        If trick_number > 1
+          Play LeadLowLong (n=2044, train delta=-0.0328)
+    Played alternative 1236/4015 deals
+    PIMC-LateStrictWin card pts -0.029 [-0.231, +0.172] | strict wins +0.374 [-0.290, +1.038] pp | net match pts +0.006 [-0.009, +0.020]
+    Heuristic(current) card pts +0.133 [-0.036, +0.302] | strict wins +0.174 [-0.422, +0.770] pp | net match pts +0.003 [-0.010, +0.016]
+
+Task N2 — LeadTrumpHigh vs LeadLowLong (train n=4881, test n=4850, min_leaf=195)
+  Always play LeadTrumpHigh on the held-out deals
+    Played alternative 4850/4850 deals
+    PIMC-LateStrictWin card pts -1.707 [-2.064, -1.351] | strict wins -3.567 [-4.698, -2.436] pp | net match pts -0.085 [-0.110, -0.059]
+    Heuristic(current) card pts -2.291 [-2.617, -1.964] | strict wins -4.722 [-5.812, -3.631] pp | net match pts -0.126 [-0.150, -0.102]
+  Held-out strata for always playing the alternative
+    early (1-3) (n=2159)
+      PIMC-LateStrictWin card pts -1.240 [-1.867, -0.614] | strict wins -2.918 [-4.737, -1.099] pp | net match pts -0.065 [-0.108, -0.022]
+      Heuristic(current) card pts -1.973 [-2.513, -1.433] | strict wins -4.169 [-5.911, -2.426] pp | net match pts -0.108 [-0.147, -0.069]
+    mid (4-6) (n=1689)
+      PIMC-LateStrictWin card pts -2.423 [-2.994, -1.851] | strict wins -4.263 [-6.256, -2.269] pp | net match pts -0.096 [-0.139, -0.053]
+      Heuristic(current) card pts -2.438 [-2.994, -1.883] | strict wins -5.210 [-7.051, -3.370] pp | net match pts -0.137 [-0.178, -0.097]
+    late (7-9) (n=1002)
+      PIMC-LateStrictWin card pts -1.508 [-1.975, -1.040] | strict wins -3.792 [-5.613, -1.972] pp | net match pts -0.108 [-0.148, -0.067]
+      Heuristic(current) card pts -2.727 [-3.241, -2.212] | strict wins -5.090 [-7.127, -3.052] pp | net match pts -0.146 [-0.189, -0.102]
+    opp_void_master_suit = 0 (n=4850)
+      PIMC-LateStrictWin card pts -1.707 [-2.064, -1.351] | strict wins -3.567 [-4.698, -2.436] pp | net match pts -0.085 [-0.110, -0.059]
+      Heuristic(current) card pts -2.291 [-2.617, -1.964] | strict wins -4.722 [-5.812, -3.631] pp | net match pts -0.126 [-0.150, -0.102]
+    partner_void_master_suit = 0 (n=4850)
+      PIMC-LateStrictWin card pts -1.707 [-2.064, -1.351] | strict wins -3.567 [-4.698, -2.436] pp | net match pts -0.085 [-0.110, -0.059]
+      Heuristic(current) card pts -2.291 [-2.617, -1.964] | strict wins -4.722 [-5.812, -3.631] pp | net match pts -0.126 [-0.150, -0.102]
+    hold_trump_master = 0 (n=3078)
+      PIMC-LateStrictWin card pts -1.966 [-2.422, -1.510] | strict wins -4.094 [-5.539, -2.648] pp | net match pts -0.101 [-0.134, -0.068]
+      Heuristic(current) card pts -2.719 [-3.156, -2.283] | strict wins -5.815 [-7.243, -4.388] pp | net match pts -0.150 [-0.182, -0.119]
+    hold_trump_master = 1 (n=1772)
+      PIMC-LateStrictWin card pts -1.258 [-1.827, -0.690] | strict wins -2.652 [-4.463, -0.842] pp | net match pts -0.055 [-0.097, -0.014]
+      Heuristic(current) card pts -1.546 [-2.017, -1.075] | strict wins -2.822 [-4.480, -1.164] pp | net match pts -0.084 [-0.119, -0.048]
+    own_trumps = 1 (n=1788)
+      PIMC-LateStrictWin card pts -2.356 [-2.908, -1.804] | strict wins -3.915 [-5.728, -2.102] pp | net match pts -0.111 [-0.152, -0.071]
+      Heuristic(current) card pts -3.976 [-4.513, -3.439] | strict wins -6.152 [-7.918, -4.387] pp | net match pts -0.209 [-0.248, -0.169]
+    own_trumps = 2 (n=1548)
+      PIMC-LateStrictWin card pts -1.490 [-2.100, -0.880] | strict wins -3.941 [-5.839, -2.042] pp | net match pts -0.089 [-0.133, -0.046]
+      Heuristic(current) card pts -1.769 [-2.338, -1.199] | strict wins -4.070 [-5.976, -2.164] pp | net match pts -0.103 [-0.145, -0.061]
+    own_trumps = 3 (n=969)
+      PIMC-LateStrictWin card pts -1.883 [-2.725, -1.041] | strict wins -4.128 [-6.920, -1.336] pp | net match pts -0.101 [-0.163, -0.039]
+      Heuristic(current) card pts -1.105 [-1.837, -0.373] | strict wins -4.850 [-7.495, -2.206] pp | net match pts -0.088 [-0.144, -0.031]
+    own_trumps = 4 (n=415)
+      PIMC-LateStrictWin card pts +0.024 [-1.365, +1.413] | strict wins +0.000 [-4.012, +4.012] pp | net match pts +0.041 [-0.056, +0.137]
+      Heuristic(current) card pts -0.330 [-1.418, +0.758] | strict wins -2.169 [-5.733, +1.395] pp | net match pts +0.002 [-0.077, +0.082]
+    own_trumps = 5 (n=108)
+      PIMC-LateStrictWin card pts -0.296 [-2.946, +2.353] | strict wins -3.704 [-10.963, +3.556] pp | net match pts +0.000 [-0.193, +0.193]
+      Heuristic(current) card pts -0.269 [-2.422, +1.885] | strict wins -0.926 [-6.971, +5.119] pp | net match pts -0.019 [-0.152, +0.115]
+    own_trumps = 6 (n=21)
+      PIMC-LateStrictWin card pts +4.143 [-4.242, +12.528] | strict wins +9.524 [-13.528, +32.575] pp | net match pts +0.381 [-0.200, +0.962]
+      Heuristic(current) card pts -0.857 [-6.405, +4.690] | strict wins +4.762 [-11.671, +21.195] pp | net match pts +0.333 [-0.101, +0.768]
+    own_trumps = 7 (n=1)
+      PIMC-LateStrictWin card pts -2.000 [n/a] | strict wins +0.000 [n/a] pp | net match pts +0.000 [n/a]
+      Heuristic(current) card pts -7.000 [n/a] | strict wins +0.000 [n/a] pp | net match pts +0.000 [n/a]
+    shortest_nt_len = 1 (n=2718)
+      PIMC-LateStrictWin card pts -1.681 [-2.154, -1.208] | strict wins -3.826 [-5.363, -2.290] pp | net match pts -0.091 [-0.126, -0.056]
+      Heuristic(current) card pts -2.280 [-2.716, -1.844] | strict wins -5.592 [-7.045, -4.140] pp | net match pts -0.133 [-0.166, -0.101]
+    shortest_nt_len = 2 (n=1554)
+      PIMC-LateStrictWin card pts -1.672 [-2.294, -1.050] | strict wins -3.732 [-5.662, -1.803] pp | net match pts -0.083 [-0.127, -0.039]
+      Heuristic(current) card pts -2.340 [-2.916, -1.765] | strict wins -4.054 [-6.035, -2.073] pp | net match pts -0.128 [-0.171, -0.085]
+    shortest_nt_len = 3 (n=426)
+      PIMC-LateStrictWin card pts -1.235 [-2.527, +0.058] | strict wins -1.174 [-4.886, +2.538] pp | net match pts -0.035 [-0.121, +0.050]
+      Heuristic(current) card pts -1.648 [-2.723, -0.573] | strict wins -1.643 [-5.117, +1.831] pp | net match pts -0.068 [-0.146, +0.010]
+    shortest_nt_len = 4 (n=121)
+      PIMC-LateStrictWin card pts -3.116 [-5.363, -0.868] | strict wins -0.826 [-8.279, +6.626] pp | net match pts -0.066 [-0.236, +0.104]
+      Heuristic(current) card pts -2.694 [-4.831, -0.557] | strict wins -4.959 [-11.802, +1.885] pp | net match pts -0.107 [-0.251, +0.036]
+    shortest_nt_len = 5 (n=27)
+      PIMC-LateStrictWin card pts -6.222 [-10.868, -1.576] | strict wins -18.519 [-39.539, +2.502] pp | net match pts -0.370 [-0.791, +0.050]
+      Heuristic(current) card pts -8.037 [-13.107, -2.967] | strict wins -3.704 [-10.963, +3.556] pp | net match pts -0.259 [-0.483, -0.035]
+    shortest_nt_len = 6 (n=4)
+      PIMC-LateStrictWin card pts -10.500 [-23.415, +2.415] | strict wins +0.000 [+0.000, +0.000] pp | net match pts -0.250 [-0.740, +0.240]
+      Heuristic(current) card pts -7.500 [-24.025, +9.025] | strict wins +0.000 [+0.000, +0.000] pp | net match pts -0.250 [-1.188, +0.688]
+    shortest_nt_min_pts = 0 (n=4665)
+      PIMC-LateStrictWin card pts -1.741 [-2.109, -1.374] | strict wins -3.773 [-4.938, -2.607] pp | net match pts -0.088 [-0.115, -0.062]
+      Heuristic(current) card pts -2.318 [-2.654, -1.983] | strict wins -4.823 [-5.938, -3.708] pp | net match pts -0.129 [-0.154, -0.104]
+    shortest_nt_min_pts = 2 (n=99)
+      PIMC-LateStrictWin card pts -0.222 [-1.702, +1.258] | strict wins +1.010 [-4.251, +6.271] pp | net match pts +0.030 [-0.094, +0.154]
+      Heuristic(current) card pts -3.414 [-5.020, -1.808] | strict wins -7.071 [-14.107, -0.034] pp | net match pts -0.162 [-0.293, -0.031]
+    shortest_nt_min_pts = 3 (n=54)
+      PIMC-LateStrictWin card pts -1.759 [-3.985, +0.467] | strict wins +1.852 [-4.474, +8.178] pp | net match pts -0.019 [-0.169, +0.132]
+      Heuristic(current) card pts +0.019 [-2.304, +2.341] | strict wins +0.000 [-8.974, +8.974] pp | net match pts +0.019 [-0.185, +0.222]
+    shortest_nt_min_pts = 4 (n=22)
+      PIMC-LateStrictWin card pts -0.364 [-3.574, +2.846] | strict wins +4.545 [-4.364, +13.455] pp | net match pts +0.045 [-0.158, +0.248]
+      Heuristic(current) card pts +1.273 [-3.213, +5.759] | strict wins +9.091 [-8.727, +26.909] pp | net match pts +0.136 [-0.235, +0.508]
+    shortest_nt_min_pts = 10 (n=10)
+      PIMC-LateStrictWin card pts -3.400 [-9.922, +3.122] | strict wins +0.000 [-29.218, +29.218] pp | net match pts -0.200 [-0.904, +0.504]
+      Heuristic(current) card pts +1.500 [-1.554, +4.554] | strict wins +10.000 [-9.600, +29.600] pp | net match pts +0.200 [-0.192, +0.592]
+    master_is_ace = 0 (n=4850)
+      PIMC-LateStrictWin card pts -1.707 [-2.064, -1.351] | strict wins -3.567 [-4.698, -2.436] pp | net match pts -0.085 [-0.110, -0.059]
+      Heuristic(current) card pts -2.291 [-2.617, -1.964] | strict wins -4.722 [-5.812, -3.631] pp | net match pts -0.126 [-0.150, -0.102]
+    master_suit_len = 0 (n=4850)
+      PIMC-LateStrictWin card pts -1.707 [-2.064, -1.351] | strict wins -3.567 [-4.698, -2.436] pp | net match pts -0.085 [-0.110, -0.059]
+      Heuristic(current) card pts -2.291 [-2.617, -1.964] | strict wins -4.722 [-5.812, -3.631] pp | net match pts -0.126 [-0.150, -0.102]
+    own_trumps >= outstanding_trumps is false (n=3586)
+      PIMC-LateStrictWin card pts -1.646 [-2.070, -1.222] | strict wins -3.318 [-4.652, -1.985] pp | net match pts -0.079 [-0.109, -0.048]
+      Heuristic(current) card pts -2.390 [-2.777, -2.003] | strict wins -5.215 [-6.519, -3.910] pp | net match pts -0.137 [-0.166, -0.108]
+    own_trumps >= outstanding_trumps is true (n=1264)
+      PIMC-LateStrictWin card pts -1.881 [-2.529, -1.232] | strict wins -4.272 [-6.397, -2.147] pp | net match pts -0.101 [-0.150, -0.052]
+      Heuristic(current) card pts -2.009 [-2.613, -1.405] | strict wins -3.323 [-5.276, -1.369] pp | net match pts -0.094 [-0.138, -0.051]
+  Fit to PIMC-LateStrictWin CardPoints
+    Depth 1
+      Play LeadLowLong (n=4881, train delta=-1.8039)
+    Played alternative 0/4850 deals
+    PIMC-LateStrictWin card pts +0.000 [+0.000, +0.000] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+    Heuristic(current) card pts +0.000 [+0.000, +0.000] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+    Depth 2
+      Play LeadLowLong (n=4881, train delta=-1.8039)
+    Played alternative 0/4850 deals
+    PIMC-LateStrictWin card pts +0.000 [+0.000, +0.000] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+    Heuristic(current) card pts +0.000 [+0.000, +0.000] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+    Depth 3
+      Play LeadLowLong (n=4881, train delta=-1.8039)
+    Played alternative 0/4850 deals
+    PIMC-LateStrictWin card pts +0.000 [+0.000, +0.000] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+    Heuristic(current) card pts +0.000 [+0.000, +0.000] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+  Fit to PIMC-LateStrictWin StrictWin
+    Depth 1
+      If trick_number <= 8
+        Play LeadLowLong (n=4680, train delta=-0.0355)
+      If trick_number > 8
+        Play LeadTrumpHigh (n=201, train delta=+0.0199)
+    Played alternative 188/4850 deals
+    PIMC-LateStrictWin card pts -0.039 [-0.069, -0.008] | strict wins -0.021 [-0.155, +0.113] pp | net match pts -0.002 [-0.005, +0.001]
+    Heuristic(current) card pts -0.091 [-0.125, -0.056] | strict wins -0.082 [-0.210, +0.045] pp | net match pts -0.005 [-0.008, -0.002]
+    Depth 2
+      If trick_number <= 8
+        If outstanding_trumps <= 8
+          Play LeadLowLong (n=4422, train delta=-0.0380)
+        If outstanding_trumps > 8
+          Play LeadTrumpHigh (n=258, train delta=+0.0078)
+      If trick_number > 8
+        Play LeadTrumpHigh (n=201, train delta=+0.0199)
+    Played alternative 480/4850 deals
+    PIMC-LateStrictWin card pts -0.125 [-0.224, -0.026] | strict wins -0.206 [-0.519, +0.107] pp | net match pts -0.008 [-0.016, -0.001]
+    Heuristic(current) card pts -0.280 [-0.367, -0.194] | strict wins -0.351 [-0.650, -0.051] pp | net match pts -0.016 [-0.023, -0.009]
+    Depth 3
+      If trick_number <= 8
+        If outstanding_trumps <= 8
+          Play LeadLowLong (n=4422, train delta=-0.0380)
+        If outstanding_trumps > 8
+          Play LeadTrumpHigh (n=258, train delta=+0.0078)
+      If trick_number > 8
+        Play LeadTrumpHigh (n=201, train delta=+0.0199)
+    Played alternative 480/4850 deals
+    PIMC-LateStrictWin card pts -0.125 [-0.224, -0.026] | strict wins -0.206 [-0.519, +0.107] pp | net match pts -0.008 [-0.016, -0.001]
+    Heuristic(current) card pts -0.280 [-0.367, -0.194] | strict wins -0.351 [-0.650, -0.051] pp | net match pts -0.016 [-0.023, -0.009]
+  Fit to Heuristic(current) CardPoints
+    Depth 1
+      Play LeadLowLong (n=4881, train delta=-2.0582)
+    Played alternative 0/4850 deals
+    PIMC-LateStrictWin card pts +0.000 [+0.000, +0.000] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+    Heuristic(current) card pts +0.000 [+0.000, +0.000] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+    Depth 2
+      Play LeadLowLong (n=4881, train delta=-2.0582)
+    Played alternative 0/4850 deals
+    PIMC-LateStrictWin card pts +0.000 [+0.000, +0.000] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+    Heuristic(current) card pts +0.000 [+0.000, +0.000] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+    Depth 3
+      Play LeadLowLong (n=4881, train delta=-2.0582)
+    Played alternative 0/4850 deals
+    PIMC-LateStrictWin card pts +0.000 [+0.000, +0.000] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+    Heuristic(current) card pts +0.000 [+0.000, +0.000] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+  Fit to Heuristic(current) StrictWin
+    Depth 1
+      Play LeadLowLong (n=4881, train delta=-0.0418)
+    Played alternative 0/4850 deals
+    PIMC-LateStrictWin card pts +0.000 [+0.000, +0.000] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+    Heuristic(current) card pts +0.000 [+0.000, +0.000] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+    Depth 2
+      Play LeadLowLong (n=4881, train delta=-0.0418)
+    Played alternative 0/4850 deals
+    PIMC-LateStrictWin card pts +0.000 [+0.000, +0.000] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+    Heuristic(current) card pts +0.000 [+0.000, +0.000] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+    Depth 3
+      Play LeadLowLong (n=4881, train delta=-0.0418)
+    Played alternative 0/4850 deals
+    PIMC-LateStrictWin card pts +0.000 [+0.000, +0.000] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+    Heuristic(current) card pts +0.000 [+0.000, +0.000] | strict wins +0.000 [+0.000, +0.000] pp | net match pts +0.000 [+0.000, +0.000]
+
+Task N3 — LeadTrumpLow vs LeadLowLong (train n=4881, test n=4850, min_leaf=195)
+  Always play LeadTrumpLow on the held-out deals
+    Played alternative 4850/4850 deals
+    PIMC-LateStrictWin card pts -1.089 [-1.446, -0.731] | strict wins -1.959 [-3.087, -0.831] pp | net match pts -0.056 [-0.082, -0.031]
+    Heuristic(current) card pts -1.653 [-1.984, -1.323] | strict wins -3.485 [-4.577, -2.392] pp | net match pts -0.094 [-0.118, -0.070]
+  Held-out strata for always playing the alternative
+    early (1-3) (n=2159)
+      PIMC-LateStrictWin card pts -0.287 [-0.906, +0.332] | strict wins -0.695 [-2.495, +1.105] pp | net match pts -0.023 [-0.065, +0.019]
+      Heuristic(current) card pts -0.823 [-1.370, -0.276] | strict wins -1.853 [-3.588, -0.117] pp | net match pts -0.045 [-0.084, -0.006]
+    mid (4-6) (n=1689)
+      PIMC-LateStrictWin card pts -2.016 [-2.604, -1.428] | strict wins -2.960 [-4.952, -0.968] pp | net match pts -0.078 [-0.122, -0.034]
+      Heuristic(current) card pts -2.068 [-2.630, -1.506] | strict wins -4.440 [-6.311, -2.570] pp | net match pts -0.123 [-0.163, -0.082]
+    late (7-9) (n=1002)
+      PIMC-LateStrictWin card pts -1.252 [-1.727, -0.778] | strict wins -2.994 [-4.862, -1.126] pp | net match pts -0.091 [-0.132, -0.050]
+      Heuristic(current) card pts -2.744 [-3.254, -2.233] | strict wins -5.389 [-7.395, -3.383] pp | net match pts -0.153 [-0.195, -0.110]
+    opp_void_master_suit = 0 (n=4850)
+      PIMC-LateStrictWin card pts -1.089 [-1.446, -0.731] | strict wins -1.959 [-3.087, -0.831] pp | net match pts -0.056 [-0.082, -0.031]
+      Heuristic(current) card pts -1.653 [-1.984, -1.323] | strict wins -3.485 [-4.577, -2.392] pp | net match pts -0.094 [-0.118, -0.070]
+    partner_void_master_suit = 0 (n=4850)
+      PIMC-LateStrictWin card pts -1.089 [-1.446, -0.731] | strict wins -1.959 [-3.087, -0.831] pp | net match pts -0.056 [-0.082, -0.031]
+      Heuristic(current) card pts -1.653 [-1.984, -1.323] | strict wins -3.485 [-4.577, -2.392] pp | net match pts -0.094 [-0.118, -0.070]
+    hold_trump_master = 0 (n=3078)
+      PIMC-LateStrictWin card pts -0.949 [-1.401, -0.496] | strict wins -1.559 [-3.002, -0.117] pp | net match pts -0.050 [-0.083, -0.018]
+      Heuristic(current) card pts -1.400 [-1.832, -0.968] | strict wins -3.216 [-4.629, -1.804] pp | net match pts -0.084 [-0.115, -0.053]
+    hold_trump_master = 1 (n=1772)
+      PIMC-LateStrictWin card pts -1.332 [-1.916, -0.748] | strict wins -2.652 [-4.456, -0.849] pp | net match pts -0.067 [-0.108, -0.026]
+      Heuristic(current) card pts -2.094 [-2.597, -1.590] | strict wins -3.950 [-5.662, -2.239] pp | net match pts -0.112 [-0.149, -0.075]
+    own_trumps = 1 (n=1788)
+      PIMC-LateStrictWin card pts -2.356 [-2.908, -1.804] | strict wins -3.915 [-5.728, -2.102] pp | net match pts -0.111 [-0.152, -0.071]
+      Heuristic(current) card pts -3.976 [-4.513, -3.439] | strict wins -6.152 [-7.918, -4.387] pp | net match pts -0.209 [-0.248, -0.169]
+    own_trumps = 2 (n=1548)
+      PIMC-LateStrictWin card pts -0.966 [-1.590, -0.341] | strict wins -2.842 [-4.791, -0.894] pp | net match pts -0.072 [-0.116, -0.028]
+      Heuristic(current) card pts -1.264 [-1.834, -0.695] | strict wins -2.972 [-4.920, -1.023] pp | net match pts -0.068 [-0.111, -0.026]
+    own_trumps = 3 (n=969)
+      PIMC-LateStrictWin card pts -0.377 [-1.225, +0.471] | strict wins -0.206 [-2.966, +2.554] pp | net match pts -0.023 [-0.084, +0.039]
+      Heuristic(current) card pts +0.285 [-0.466, +1.036] | strict wins -1.961 [-4.510, +0.588] pp | net match pts -0.027 [-0.081, +0.028]
+    own_trumps = 4 (n=415)
+      PIMC-LateStrictWin card pts +1.039 [-0.275, +2.352] | strict wins +4.337 [+0.519, +8.156] pp | net match pts +0.116 [+0.028, +0.203]
+      Heuristic(current) card pts +1.113 [+0.023, +2.203] | strict wins +0.241 [-3.512, +3.994] pp | net match pts +0.065 [-0.015, +0.145]
+    own_trumps = 5 (n=108)
+      PIMC-LateStrictWin card pts +2.306 [-0.376, +4.988] | strict wins -0.926 [-6.971, +5.119] pp | net match pts +0.037 [-0.120, +0.194]
+      Heuristic(current) card pts +2.611 [+0.421, +4.802] | strict wins +2.778 [-2.667, +8.222] pp | net match pts +0.130 [-0.002, +0.261]
+    own_trumps = 6 (n=21)
+      PIMC-LateStrictWin card pts +4.952 [-1.215, +11.120] | strict wins +19.048 [+1.838, +36.257] pp | net match pts +0.333 [-0.142, +0.808]
+      Heuristic(current) card pts +1.143 [-3.133, +5.418] | strict wins +9.524 [-3.341, +22.389] pp | net match pts +0.333 [-0.033, +0.700]
+    own_trumps = 7 (n=1)
+      PIMC-LateStrictWin card pts +8.000 [n/a] | strict wins +0.000 [n/a] pp | net match pts +0.000 [n/a]
+      Heuristic(current) card pts +3.000 [n/a] | strict wins +0.000 [n/a] pp | net match pts +0.000 [n/a]
+    shortest_nt_len = 1 (n=2718)
+      PIMC-LateStrictWin card pts -0.976 [-1.449, -0.503] | strict wins -1.803 [-3.343, -0.262] pp | net match pts -0.052 [-0.087, -0.017]
+      Heuristic(current) card pts -1.585 [-2.024, -1.147] | strict wins -4.489 [-5.921, -3.056] pp | net match pts -0.102 [-0.133, -0.070]
+    shortest_nt_len = 2 (n=1554)
+      PIMC-LateStrictWin card pts -1.019 [-1.655, -0.382] | strict wins -2.574 [-4.508, -0.640] pp | net match pts -0.062 [-0.105, -0.018]
+      Heuristic(current) card pts -1.578 [-2.163, -0.993] | strict wins -2.638 [-4.593, -0.684] pp | net match pts -0.090 [-0.133, -0.047]
+    shortest_nt_len = 3 (n=426)
+      PIMC-LateStrictWin card pts -1.202 [-2.452, +0.048] | strict wins -1.174 [-4.710, +2.363] pp | net match pts -0.056 [-0.138, +0.025]
+      Heuristic(current) card pts -1.467 [-2.560, -0.375] | strict wins +0.469 [-3.439, +4.378] pp | net match pts -0.038 [-0.122, +0.047]
+    shortest_nt_len = 4 (n=121)
+      PIMC-LateStrictWin card pts -2.306 [-4.452, -0.160] | strict wins +4.132 [-2.919, +11.184] pp | net match pts +0.025 [-0.134, +0.183]
+      Heuristic(current) card pts -2.562 [-4.865, -0.259] | strict wins -4.959 [-12.536, +2.619] pp | net match pts -0.107 [-0.261, +0.047]
+    shortest_nt_len = 5 (n=27)
+      PIMC-LateStrictWin card pts -7.037 [-12.019, -2.055] | strict wins -18.519 [-39.539, +2.502] pp | net match pts -0.444 [-0.867, -0.022]
+      Heuristic(current) card pts -8.704 [-13.109, -4.299] | strict wins -3.704 [-10.963, +3.556] pp | net match pts -0.296 [-0.501, -0.092]
+    shortest_nt_len = 6 (n=4)
+      PIMC-LateStrictWin card pts -16.000 [-30.819, -1.181] | strict wins -25.000 [-74.000, +24.000] pp | net match pts -0.750 [-1.688, +0.188]
+      Heuristic(current) card pts -22.000 [-35.075, -8.925] | strict wins -25.000 [-74.000, +24.000] pp | net match pts -1.000 [-1.800, -0.200]
+    shortest_nt_min_pts = 0 (n=4665)
+      PIMC-LateStrictWin card pts -1.092 [-1.461, -0.724] | strict wins -2.079 [-3.240, -0.919] pp | net match pts -0.058 [-0.084, -0.032]
+      Heuristic(current) card pts -1.651 [-1.991, -1.310] | strict wins -3.516 [-4.634, -2.397] pp | net match pts -0.095 [-0.120, -0.070]
+    shortest_nt_min_pts = 2 (n=99)
+      PIMC-LateStrictWin card pts +0.000 [-1.460, +1.460] | strict wins +0.000 [-5.628, +5.628] pp | net match pts +0.010 [-0.120, +0.141]
+      Heuristic(current) card pts -3.162 [-4.759, -1.564] | strict wins -6.061 [-13.409, +1.287] pp | net match pts -0.152 [-0.293, -0.010]
+    shortest_nt_min_pts = 3 (n=54)
+      PIMC-LateStrictWin card pts -1.796 [-3.957, +0.364] | strict wins +1.852 [-4.474, +8.178] pp | net match pts -0.019 [-0.160, +0.123]
+      Heuristic(current) card pts +0.037 [-2.256, +2.330] | strict wins +0.000 [-8.974, +8.974] pp | net match pts +0.000 [-0.201, +0.201]
+    shortest_nt_min_pts = 4 (n=22)
+      PIMC-LateStrictWin card pts -2.409 [-7.484, +2.666] | strict wins +4.545 [-11.129, +20.219] pp | net match pts +0.000 [-0.341, +0.341]
+      Heuristic(current) card pts -0.773 [-4.420, +2.875] | strict wins +0.000 [-12.896, +12.896] pp | net match pts -0.045 [-0.318, +0.227]
+    shortest_nt_min_pts = 10 (n=10)
+      PIMC-LateStrictWin card pts -3.400 [-9.922, +3.122] | strict wins +0.000 [-29.218, +29.218] pp | net match pts -0.200 [-0.904, +0.504]
+      Heuristic(current) card pts +0.900 [-2.450, +4.250] | strict wins +10.000 [-9.600, +29.600] pp | net match pts +0.200 [-0.192, +0.592]
+    master_is_ace = 0 (n=4850)
+      PIMC-LateStrictWin card pts -1.089 [-1.446, -0.731] | strict wins -1.959 [-3.087, -0.831] pp | net match pts -0.056 [-0.082, -0.031]
+      Heuristic(current) card pts -1.653 [-1.984, -1.323] | strict wins -3.485 [-4.577, -2.392] pp | net match pts -0.094 [-0.118, -0.070]
+    master_suit_len = 0 (n=4850)
+      PIMC-LateStrictWin card pts -1.089 [-1.446, -0.731] | strict wins -1.959 [-3.087, -0.831] pp | net match pts -0.056 [-0.082, -0.031]
+      Heuristic(current) card pts -1.653 [-1.984, -1.323] | strict wins -3.485 [-4.577, -2.392] pp | net match pts -0.094 [-0.118, -0.070]
+    own_trumps >= outstanding_trumps is false (n=3586)
+      PIMC-LateStrictWin card pts -0.914 [-1.336, -0.491] | strict wins -1.478 [-2.808, -0.148] pp | net match pts -0.042 [-0.071, -0.012]
+      Heuristic(current) card pts -1.615 [-2.006, -1.225] | strict wins -3.486 [-4.798, -2.173] pp | net match pts -0.093 [-0.122, -0.065]
+    own_trumps >= outstanding_trumps is true (n=1264)
+      PIMC-LateStrictWin card pts -1.585 [-2.251, -0.918] | strict wins -3.323 [-5.442, -1.204] pp | net match pts -0.098 [-0.146, -0.050]
+      Heuristic(current) card pts -1.761 [-2.378, -1.144] | strict wins -3.481 [-5.409, -1.553] pp | net match pts -0.097 [-0.140, -0.053]
+  Fit to PIMC-LateStrictWin CardPoints
+    Depth 1
+      If own_trumps <= 3
+        Play LeadLowLong (n=4316, train delta=-1.3515)
+      If own_trumps > 3
+        Play LeadTrumpLow (n=565, train delta=+1.4814)
+    Played alternative 545/4850 deals
+    PIMC-LateStrictWin card pts +0.163 [+0.033, +0.294] | strict wins +0.433 [+0.069, +0.797] pp | net match pts +0.012 [+0.004, +0.021]
+    Heuristic(current) card pts +0.159 [+0.051, +0.266] | strict wins +0.124 [-0.224, +0.471] pp | net match pts +0.010 [+0.002, +0.018]
+    Depth 2
+      If own_trumps <= 3
+        Play LeadLowLong (n=4316, train delta=-1.3515)
+      If own_trumps > 3
+        Play LeadTrumpLow (n=565, train delta=+1.4814)
+    Played alternative 545/4850 deals
+    PIMC-LateStrictWin card pts +0.163 [+0.033, +0.294] | strict wins +0.433 [+0.069, +0.797] pp | net match pts +0.012 [+0.004, +0.021]
+    Heuristic(current) card pts +0.159 [+0.051, +0.266] | strict wins +0.124 [-0.224, +0.471] pp | net match pts +0.010 [+0.002, +0.018]
+    Depth 3
+      If own_trumps <= 3
+        Play LeadLowLong (n=4316, train delta=-1.3515)
+      If own_trumps > 3
+        Play LeadTrumpLow (n=565, train delta=+1.4814)
+    Played alternative 545/4850 deals
+    PIMC-LateStrictWin card pts +0.163 [+0.033, +0.294] | strict wins +0.433 [+0.069, +0.797] pp | net match pts +0.012 [+0.004, +0.021]
+    Heuristic(current) card pts +0.159 [+0.051, +0.266] | strict wins +0.124 [-0.224, +0.471] pp | net match pts +0.010 [+0.002, +0.018]
+  Fit to PIMC-LateStrictWin StrictWin
+    Depth 1
+      If trick_number <= 8
+        Play LeadLowLong (n=4680, train delta=-0.0194)
+      If trick_number > 8
+        Play LeadTrumpLow (n=201, train delta=+0.0199)
+    Played alternative 188/4850 deals
+    PIMC-LateStrictWin card pts -0.039 [-0.069, -0.008] | strict wins -0.021 [-0.155, +0.113] pp | net match pts -0.002 [-0.005, +0.001]
+    Heuristic(current) card pts -0.091 [-0.125, -0.056] | strict wins -0.082 [-0.210, +0.045] pp | net match pts -0.005 [-0.008, -0.002]
+    Depth 2
+      If trick_number <= 8
+        If outstanding_trumps <= 8
+          Play LeadLowLong (n=4422, train delta=-0.0210)
+        If outstanding_trumps > 8
+          Play LeadTrumpLow (n=258, train delta=+0.0078)
+      If trick_number > 8
+        Play LeadTrumpLow (n=201, train delta=+0.0199)
+    Played alternative 480/4850 deals
+    PIMC-LateStrictWin card pts -0.125 [-0.224, -0.026] | strict wins -0.206 [-0.519, +0.107] pp | net match pts -0.008 [-0.016, -0.001]
+    Heuristic(current) card pts -0.280 [-0.367, -0.194] | strict wins -0.351 [-0.650, -0.051] pp | net match pts -0.016 [-0.023, -0.009]
+    Depth 3
+      If trick_number <= 8
+        If outstanding_trumps <= 8
+          Play LeadLowLong (n=4422, train delta=-0.0210)
+        If outstanding_trumps > 8
+          Play LeadTrumpLow (n=258, train delta=+0.0078)
+      If trick_number > 8
+        Play LeadTrumpLow (n=201, train delta=+0.0199)
+    Played alternative 480/4850 deals
+    PIMC-LateStrictWin card pts -0.125 [-0.224, -0.026] | strict wins -0.206 [-0.519, +0.107] pp | net match pts -0.008 [-0.016, -0.001]
+    Heuristic(current) card pts -0.280 [-0.367, -0.194] | strict wins -0.351 [-0.650, -0.051] pp | net match pts -0.016 [-0.023, -0.009]
+  Fit to Heuristic(current) CardPoints
+    Depth 1
+      If own_trumps <= 2
+        Play LeadLowLong (n=3328, train delta=-2.3308)
+      If own_trumps > 2
+        Play LeadTrumpLow (n=1553, train delta=+0.8268)
+    Played alternative 1514/4850 deals
+    PIMC-LateStrictWin card pts +0.088 [-0.126, +0.302] | strict wins +0.392 [-0.269, +1.052] pp | net match pts +0.008 [-0.007, +0.023]
+    Heuristic(current) card pts +0.216 [+0.031, +0.400] | strict wins -0.268 [-0.885, +0.349] pp | net match pts +0.005 [-0.009, +0.018]
+    Depth 2
+      If own_trumps <= 2
+        Play LeadLowLong (n=3328, train delta=-2.3308)
+      If own_trumps > 2
+        If own_score <= 31
+          Play LeadTrumpLow (n=1223, train delta=+1.2747)
+        If own_score > 31
+          Play LeadLowLong (n=330, train delta=-0.8333)
+    Played alternative 1192/4850 deals
+    PIMC-LateStrictWin card pts +0.111 [-0.094, +0.315] | strict wins +0.309 [-0.315, +0.934] pp | net match pts +0.005 [-0.009, +0.019]
+    Heuristic(current) card pts +0.206 [+0.031, +0.381] | strict wins -0.206 [-0.795, +0.382] pp | net match pts +0.004 [-0.009, +0.016]
+    Depth 3
+      If own_trumps <= 2
+        Play LeadLowLong (n=3328, train delta=-2.3308)
+      If own_trumps > 2
+        If own_score <= 31
+          Play LeadTrumpLow (n=1223, train delta=+1.2747)
+        If own_score > 31
+          Play LeadLowLong (n=330, train delta=-0.8333)
+    Played alternative 1192/4850 deals
+    PIMC-LateStrictWin card pts +0.111 [-0.094, +0.315] | strict wins +0.309 [-0.315, +0.934] pp | net match pts +0.005 [-0.009, +0.019]
+    Heuristic(current) card pts +0.206 [+0.031, +0.381] | strict wins -0.206 [-0.795, +0.382] pp | net match pts +0.004 [-0.009, +0.016]
+  Fit to Heuristic(current) StrictWin
+    Depth 1
+      If own_trumps <= 2
+        Play LeadLowLong (n=3328, train delta=-0.0409)
+      If own_trumps > 2
+        Play LeadTrumpLow (n=1553, train delta=+0.0161)
+    Played alternative 1514/4850 deals
+    PIMC-LateStrictWin card pts +0.088 [-0.126, +0.302] | strict wins +0.392 [-0.269, +1.052] pp | net match pts +0.008 [-0.007, +0.023]
+    Heuristic(current) card pts +0.216 [+0.031, +0.400] | strict wins -0.268 [-0.885, +0.349] pp | net match pts +0.005 [-0.009, +0.018]
+    Depth 2
+      If own_trumps <= 2
+        If trick_number <= 1
+          Play LeadTrumpLow (n=327, train delta=+0.0183)
+        If trick_number > 1
+          Play LeadLowLong (n=3001, train delta=-0.0473)
+      If own_trumps > 2
+        If hold_trump_master <= 0
+          Play LeadTrumpLow (n=914, train delta=+0.0394)
+        If hold_trump_master > 0
+          Play LeadLowLong (n=639, train delta=-0.0172)
+    Played alternative 1240/4850 deals
+    PIMC-LateStrictWin card pts -0.053 [-0.254, +0.147] | strict wins +0.103 [-0.495, +0.701] pp | net match pts -0.004 [-0.018, +0.010]
+    Heuristic(current) card pts +0.223 [+0.050, +0.396] | strict wins -0.041 [-0.618, +0.536] pp | net match pts +0.007 [-0.006, +0.019]
+    Depth 3
+      If own_trumps <= 2
+        If trick_number <= 1
+          Play LeadTrumpLow (n=327, train delta=+0.0183)
+        If trick_number > 1
+          Play LeadLowLong (n=3001, train delta=-0.0473)
+      If own_trumps > 2
+        If hold_trump_master <= 0
+          If own_score <= 25
+            Play LeadTrumpLow (n=676, train delta=+0.0621)
+          If own_score > 25
+            Play LeadLowLong (n=238, train delta=-0.0252)
+        If hold_trump_master > 0
+          If longest_nt_len <= 2
+            Play LeadLowLong (n=332, train delta=-0.0452)
+          If longest_nt_len > 2
+            Play LeadTrumpLow (n=307, train delta=+0.0130)
+    Played alternative 1339/4850 deals
+    PIMC-LateStrictWin card pts -0.017 [-0.242, +0.207] | strict wins +0.000 [-0.634, +0.634] pp | net match pts -0.004 [-0.018, +0.011]
+    Heuristic(current) card pts +0.024 [-0.165, +0.212] | strict wins -0.351 [-0.954, +0.253] pp | net match pts -0.004 [-0.018, +0.009]
