@@ -1,0 +1,99 @@
+Beta sweep | seed=20261301 | worlds=128
+Both seat orientations per deal. Deal-clustered normal 95% confidence intervals.
+v1 beta=0.00 vs Corrected PIMC (1500 paired deals)
+  Card points       60.000000 [60.000000, 60.000000]
+  Strict wins       49.466667 [49.206644, 49.726689]%
+  Win margin        0.000000 [0.000000, 0.000000]pp
+  Net match points  0.000000 [0.000000, 0.000000]
+v1 beta=0.25 vs Corrected PIMC (1500 paired deals)
+  Card points       60.096000 [59.864247, 60.327753]
+  Strict wins       49.566667 [48.796453, 50.336880]%
+  Win margin        0.033333 [-1.461285, 1.527951]pp
+  Net match points  -0.000667 [-0.017609, 0.016275]
+v1 beta=0.50 vs Corrected PIMC (1500 paired deals)
+  Card points       60.306333 [60.032247, 60.580420]
+  Strict wins       50.100000 [49.150676, 51.049324]%
+  Win margin        1.066667 [-0.787988, 2.921322]pp
+  Net match points  0.008667 [-0.012405, 0.029738]
+v1 beta=0.75 vs Corrected PIMC (1500 paired deals)
+  Card points       60.159333 [59.854616, 60.464051]
+  Strict wins       50.000000 [49.004540, 50.995460]%
+  Win margin        1.033333 [-0.908010, 2.974677]pp
+  Net match points  0.004667 [-0.018047, 0.027380]
+v1 beta=1.00 vs Corrected PIMC (1500 paired deals)
+  Card points       60.069000 [59.751528, 60.386472]
+  Strict wins       50.033333 [49.075041, 50.991626]%
+  Win margin        1.466667 [-0.401060, 3.334394]pp
+  Net match points  0.010333 [-0.012253, 0.032920]
+v2b beta=0.00 vs Corrected PIMC (1500 paired deals)
+  Card points       60.000000 [60.000000, 60.000000]
+  Strict wins       49.466667 [49.206644, 49.726689]%
+  Win margin        0.000000 [0.000000, 0.000000]pp
+  Net match points  0.000000 [0.000000, 0.000000]
+v2b beta=0.25 vs Corrected PIMC (1500 paired deals)
+  Card points       60.388667 [60.140101, 60.637232]
+  Strict wins       50.566667 [49.769422, 51.363912]%
+  Win margin        1.966667 [0.402672, 3.530662]pp
+  Net match points  0.022000 [0.004041, 0.039959]
+v2b beta=0.50 vs Corrected PIMC (1500 paired deals)
+  Card points       60.602667 [60.308423, 60.896910]
+  Strict wins       50.966667 [50.036786, 51.896547]%
+  Win margin        2.566667 [0.728517, 4.404816]pp
+  Net match points  0.028667 [0.007418, 0.049915]
+v2b beta=0.75 vs Corrected PIMC (1500 paired deals)
+  Card points       60.404000 [60.079451, 60.728549]
+  Strict wins       50.133333 [49.108301, 51.158366]%
+  Win margin        1.200000 [-0.807090, 3.207090]pp
+  Net match points  0.016667 [-0.006406, 0.039739]
+v2b beta=1.00 vs Corrected PIMC (1500 paired deals)
+  Card points       60.175000 [59.843263, 60.506737]
+  Strict wins       50.266667 [49.196842, 51.336491]%
+  Win margin        1.500000 [-0.591006, 3.591006]pp
+  Net match points  0.014667 [-0.009192, 0.038525]
+Belief diagnostics on v2b QHybrid self-play (500 deals)
+  beta=0.00 Early   roots=5040 ESS=128.000000 ESS/worlds=1.000000 max_weight=0.007812 unique_worlds=128.000000 action_change_rate=0.000000
+  beta=0.00 Mid     roots=3201 ESS=128.000000 ESS/worlds=1.000000 max_weight=0.008005 unique_worlds=127.938769 action_change_rate=0.000000
+  beta=0.00 Late    roots=6327 ESS=128.000000 ESS/worlds=1.000000 max_weight=0.090246 unique_worlds=81.101944 action_change_rate=0.000000
+  beta=0.00 Overall roots=14568 ESS=128.000000 ESS/worlds=1.000000 max_weight=0.043656 unique_worlds=107.618342 action_change_rate=0.000000
+  beta=0.25 Early   roots=5040 ESS=115.442541 ESS/worlds=0.901895 max_weight=0.016061 unique_worlds=128.000000 action_change_rate=0.061310
+  beta=0.25 Mid     roots=3201 ESS=105.099371 ESS/worlds=0.821089 max_weight=0.021612 unique_worlds=127.938769 action_change_rate=0.081849
+  beta=0.25 Late    roots=6327 ESS=109.741222 ESS/worlds=0.857353 max_weight=0.111211 unique_worlds=81.101944 action_change_rate=0.048206
+  beta=0.25 Overall roots=14568 ESS=110.693727 ESS/worlds=0.864795 max_weight=0.058605 unique_worlds=107.618342 action_change_rate=0.060132
+  beta=0.50 Early   roots=5040 ESS=92.180198 ESS/worlds=0.720158 max_weight=0.031232 unique_worlds=128.000000 action_change_rate=0.119643
+  beta=0.50 Mid     roots=3201 ESS=69.954959 ESS/worlds=0.546523 max_weight=0.049838 unique_worlds=127.938769 action_change_rate=0.158388
+  beta=0.50 Late    roots=6327 ESS=82.513660 ESS/worlds=0.644638 max_weight=0.146550 unique_worlds=81.101944 action_change_rate=0.084874
+  beta=0.50 Overall roots=14568 ESS=83.098432 ESS/worlds=0.649206 max_weight=0.085404 unique_worlds=107.618342 action_change_rate=0.113056
+  beta=0.75 Early   roots=5040 ESS=71.236102 ESS/worlds=0.556532 max_weight=0.054521 unique_worlds=128.000000 action_change_rate=0.163095
+  beta=0.75 Mid     roots=3201 ESS=45.016240 ESS/worlds=0.351689 max_weight=0.093251 unique_worlds=127.938769 action_change_rate=0.215870
+  beta=0.75 Late    roots=6327 ESS=62.439273 ESS/worlds=0.487807 max_weight=0.188005 unique_worlds=81.101944 action_change_rate=0.112692
+  beta=0.75 Overall roots=14568 ESS=61.654326 ESS/worlds=0.481674 max_weight=0.121004 unique_worlds=107.618342 action_change_rate=0.152801
+  beta=1.00 Early   roots=5040 ESS=55.313173 ESS/worlds=0.432134 max_weight=0.085004 unique_worlds=128.000000 action_change_rate=0.197619
+  beta=1.00 Mid     roots=3201 ESS=29.776767 ESS/worlds=0.232631 max_weight=0.146919 unique_worlds=127.938769 action_change_rate=0.269291
+  beta=1.00 Late    roots=6327 ESS=49.088168 ESS/worlds=0.383501 max_weight=0.231967 unique_worlds=81.101944 action_change_rate=0.130394
+  beta=1.00 Overall roots=14568 ESS=46.998535 ESS/worlds=0.367176 max_weight=0.162436 unique_worlds=107.618342 action_change_rate=0.184171
+Belief diagnostics on Corrected PIMC(32) self-play (500 deals)
+  beta=0.00 Early   roots=4978 ESS=128.000000 ESS/worlds=1.000000 max_weight=0.007812 unique_worlds=128.000000 action_change_rate=0.000000
+  beta=0.00 Mid     roots=3171 ESS=128.000000 ESS/worlds=1.000000 max_weight=0.007948 unique_worlds=127.960896 action_change_rate=0.000000
+  beta=0.00 Late    roots=6414 ESS=128.000000 ESS/worlds=1.000000 max_weight=0.092718 unique_worlds=80.892579 action_change_rate=0.000000
+  beta=0.00 Overall roots=14563 ESS=128.000000 ESS/worlds=1.000000 max_weight=0.045237 unique_worlds=107.243906 action_change_rate=0.000000
+  beta=0.25 Early   roots=4978 ESS=115.744989 ESS/worlds=0.904258 max_weight=0.015879 unique_worlds=128.000000 action_change_rate=0.057252
+  beta=0.25 Mid     roots=3171 ESS=106.174522 ESS/worlds=0.829488 max_weight=0.020850 unique_worlds=127.960896 action_change_rate=0.082624
+  beta=0.25 Late    roots=6414 ESS=110.812891 ESS/worlds=0.865726 max_weight=0.111830 unique_worlds=80.892579 action_change_rate=0.047240
+  beta=0.25 Overall roots=14563 ESS=111.488831 ESS/worlds=0.871006 max_weight=0.059221 unique_worlds=107.243906 action_change_rate=0.058367
+  beta=0.50 Early   roots=4978 ESS=92.739645 ESS/worlds=0.724528 max_weight=0.030535 unique_worlds=128.000000 action_change_rate=0.111491
+  beta=0.50 Mid     roots=3171 ESS=71.879854 ESS/worlds=0.561561 max_weight=0.047075 unique_worlds=127.960896 action_change_rate=0.153579
+  beta=0.50 Late    roots=6414 ESS=84.108381 ESS/worlds=0.657097 max_weight=0.145095 unique_worlds=80.892579 action_change_rate=0.078734
+  beta=0.50 Overall roots=14563 ESS=84.396081 ESS/worlds=0.659344 max_weight=0.084592 unique_worlds=107.243906 action_change_rate=0.106228
+  beta=0.75 Early   roots=4978 ESS=71.754259 ESS/worlds=0.560580 max_weight=0.052973 unique_worlds=128.000000 action_change_rate=0.150462
+  beta=0.75 Mid     roots=3171 ESS=46.941810 ESS/worlds=0.366733 max_weight=0.087703 unique_worlds=127.960896 action_change_rate=0.210344
+  beta=0.75 Late    roots=6414 ESS=63.983806 ESS/worlds=0.499873 max_weight=0.185173 unique_worlds=80.892579 action_change_rate=0.106174
+  beta=0.75 Overall roots=14563 ESS=62.929157 ESS/worlds=0.491634 max_weight=0.118760 unique_worlds=107.243906 action_change_rate=0.143995
+  beta=1.00 Early   roots=4978 ESS=55.694760 ESS/worlds=0.435115 max_weight=0.082364 unique_worlds=128.000000 action_change_rate=0.183608
+  beta=1.00 Mid     roots=3171 ESS=31.428409 ESS/worlds=0.245534 max_weight=0.138728 unique_worlds=127.960896 action_change_rate=0.250394
+  beta=1.00 Late    roots=6414 ESS=50.521748 ESS/worlds=0.394701 max_weight=0.228301 unique_worlds=80.892579 action_change_rate=0.123636
+  beta=1.00 Overall roots=14563 ESS=48.132562 ESS/worlds=0.376036 max_weight=0.158912 unique_worlds=107.243906 action_change_rate=0.171737
+v2b beta=0.50 vs v1 beta=1.00 (1500 paired deals)
+  Card points       60.498333 [60.202571, 60.794096]
+  Strict wins       50.000000 [49.021854, 50.978146]%
+  Win margin        1.000000 [-0.929250, 2.929250]pp
+  Net match points  0.015667 [-0.006376, 0.037709]

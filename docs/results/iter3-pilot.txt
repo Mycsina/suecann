@@ -1,0 +1,58 @@
+Pilot | seed=20261304 | challenger worlds=128 | beta=0.5000
+Both seat orientations per deal. Deal-clustered normal 95% confidence intervals.
+FastRolloutNet vs FeedAndLead (1000 paired deals)
+  Card points       63.946500 [63.508569, 64.384431]
+  Strict wins       58.250000 [56.850352, 59.649648]%
+  Win margin        17.500000 [14.724156, 20.275844]pp
+  Net match points  0.215000 [0.184477, 0.245523]
+FastRolloutNet vs v2b Direct (1000 paired deals)
+  Card points       59.386000 [58.996984, 59.775016]
+  Strict wins       48.550000 [47.270999, 49.829001]%
+  Win margin        -1.200000 [-3.710178, 1.310178]pp
+  Net match points  -0.026500 [-0.055056, 0.002056]
+Stage 1 — throughput and diagnostics
+v2b Belief(FeedAndLead)(128) | roots=4096 ESS=84.313468 max_weight=0.080971 unique_worlds=108.097656 rollout_calls=13299.500000 critic_calls=0.000000
+CriticDepth1PIMC(128) | roots=4096 ESS=84.313468 max_weight=0.080971 unique_worlds=108.097656 rollout_calls=756.621826 critic_calls=465.889893
+FastRolloutPIMC(128) | roots=4096 ESS=84.313468 max_weight=0.080971 unique_worlds=108.097656 rollout_calls=8658.077881 critic_calls=0.000000
+Stage 2 — ground-truth regret (16 worlds)
+  OldDepth1 early card points | roots=1500 deals=256 | 2.073215 [1.925747, 2.220684]
+  OldDepth1 late strict wins (pp) | roots=548 deals=240 | 3.173646 [2.505366, 3.841926]
+  CriticDepth1 early card points | roots=1500 deals=256 | 1.276189 [1.179262, 1.373116]
+  CriticDepth1 late strict wins (pp) | roots=548 deals=240 | 2.031341 [1.513255, 2.549426]
+  FastRollout early card points | roots=1500 deals=256 | 1.397747 [1.288476, 1.507017]
+  FastRollout late strict wins (pp) | roots=548 deals=240 | 1.788891 [1.402331, 2.175451]
+  Belief early card points | roots=1500 deals=256 | 1.501070 [1.391002, 1.611137]
+  Belief late strict wins (pp) | roots=548 deals=240 | 2.776300 [2.185660, 3.366939]
+OldDepth1 minus CriticDepth1 paired deal-clustered 95% intervals
+  Overall, pooled (percentage of objective range) | roots=2048 deals=256 | 0.792122 [0.595844, 0.988400]
+  Overall, early card points | roots=1500 deals=256 | 0.797026 [0.641261, 0.952791]
+  Overall, late strict wins (pp) | roots=548 deals=240 | 1.142305 [0.488055, 1.796556]
+  Non-ego winner (ground-truth best or OldDepth1 move), pooled (percentage of objective range) | roots=1674 deals=256 | 0.970949 [0.742013, 1.199885]
+  Non-ego winner (ground-truth best or OldDepth1 move), early card points | roots=1227 deals=256 | 0.983557 [0.810940, 1.156175]
+  Non-ego winner (ground-truth best or OldDepth1 move), late strict wins (pp) | roots=447 deals=224 | 1.386311 [0.632285, 2.140337]
+  Ground-truth best winner ego, pooled (percentage of objective range) | roots=497 deals=231 | 0.847287 [0.446933, 1.247640]
+  Ground-truth best winner ego, early card points | roots=360 deals=206 | 0.695758 [0.376323, 1.015193]
+  Ground-truth best winner ego, late strict wins (pp) | roots=137 deals=117 | 1.550175 [0.273863, 2.826486]
+  Ground-truth best winner partner, pooled (percentage of objective range) | roots=522 deals=238 | 1.219251 [0.809863, 1.628639]
+  Ground-truth best winner partner, early card points | roots=386 deals=219 | 1.140666 [0.843750, 1.437581]
+  Ground-truth best winner partner, late strict wins (pp) | roots=136 deals=113 | 1.981873 [0.678291, 3.285455]
+  Ground-truth best winner opponent, pooled (percentage of objective range) | roots=1029 deals=256 | 0.548800 [0.269890, 0.827710]
+  Ground-truth best winner opponent, early card points | roots=754 deals=249 | 0.669455 [0.477780, 0.861130]
+  Ground-truth best winner opponent, late strict wins (pp) | roots=275 deals=187 | 0.523908 [-0.430799, 1.478615]
+  Ego hand points >= 15, pooled (percentage of objective range) | roots=1413 deals=256 | 0.780964 [0.556571, 1.005358]
+  Ego hand points >= 15, early card points | roots=1193 deals=256 | 0.847988 [0.669306, 1.026670]
+  Ego hand points >= 15, late strict wins (pp) | roots=220 deals=151 | 1.183915 [-0.057042, 2.424872]
+  Ego hand points < 15, pooled (percentage of objective range) | roots=635 deals=240 | 0.816950 [0.427735, 1.206165]
+  Ego hand points < 15, early card points | roots=307 deals=178 | 0.598988 [0.303033, 0.894943]
+  Ego hand points < 15, late strict wins (pp) | roots=328 deals=194 | 1.114397 [0.405104, 1.823689]
+Stage 3 — teacher strength
+CriticDepth1PIMC(128) vs v2b Belief128 (1500 paired deals)
+  Card points       60.580333 [60.218866, 60.941801]
+  Strict wins       51.166667 [50.100390, 52.232944]%
+  Win margin        3.466667 [1.356203, 5.577131]pp
+  Net match points  0.039667 [0.014974, 0.064360]
+FastRolloutPIMC(128) vs v2b Belief128 (1500 paired deals)
+  Card points       60.469667 [60.110352, 60.828982]
+  Strict wins       51.200000 [50.172581, 52.227419]%
+  Win margin        3.300000 [1.270341, 5.329659]pp
+  Net match points  0.046667 [0.022717, 0.070617]
