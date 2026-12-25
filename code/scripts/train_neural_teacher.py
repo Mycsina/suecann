@@ -16,7 +16,8 @@ from torch.nn import functional as F
 
 
 MAGIC = b"SUECADS1"
-WEIGHTS_MAGIC = b"SUECANN1"
+WEIGHTS_MAGIC = {1: b"SUECANN1", 2: b"SUECANN2"}
+VALUE_OUTPUTS = {1: 2, 2: 4}
 HEADER = struct.Struct("<8sIII")
 RECORD_BYTES = 487
 RECORD_DTYPE = np.dtype([
@@ -147,11 +148,14 @@ class Batch(NamedTuple):
     best_card: torch.Tensor
     final_win: torch.Tensor
     final_points: torch.Tensor
+    final_outcome: torch.Tensor
 
 
 def make_batch(records: np.ndarray, device: torch.device) -> Batch:
     # Trim the common trailing padding while retaining a valid GRU input for empty histories.
     steps = max(1, int(records["seq_len"].max()))
+    points = records["final_own_points"]
+    outcome = np.where(points > 60, 0, np.where(points == 60, 1, 2)).astype(np.int64)
     return Batch(*(torch.from_numpy(array).to(device) for array in (
         records["history_cards"][:, :steps].astype(np.int64),
         records["history_seats"][:, :steps].astype(np.int64),
@@ -163,7 +167,8 @@ def make_batch(records: np.ndarray, device: torch.device) -> Batch:
         records["q_win"].astype(np.float32),
         records["best_card"].astype(np.int64),
         records["final_win"].astype(np.float32),
-        records["final_own_points"].astype(np.float32) / 120.0,
+        points.astype(np.float32) / 120.0,
+        outcome,
     )))
 
 
@@ -189,8 +194,9 @@ class Predictions(NamedTuple):
 
 
 class SuecaMultiTaskNet(nn.Module):
-    def __init__(self):
+    def __init__(self, arch_version: int = 2):
         super().__init__()
+        self.arch_version = arch_version
         self.card_emb = nn.Embedding(41, 32, padding_idx=40)
         self.seat_emb = nn.Embedding(5, 8, padding_idx=4)
         self.pos_emb = nn.Embedding(4, 8)
@@ -202,7 +208,7 @@ class SuecaMultiTaskNet(nn.Module):
         self.q_pts_head = nn.Linear(256, 40)
         self.q_win_head = nn.Linear(256, 40)
         self.policy_head = nn.Linear(256, 40)
-        self.value_head = nn.Linear(256, 2)
+        self.value_head = nn.Linear(256, VALUE_OUTPUTS[arch_version])
         self.register_buffer("positions", torch.arange(39) % 4, persistent=False)
 
     def history_embedding(self, cards, seats):
@@ -242,10 +248,13 @@ def loss_totals(pred: Predictions, batch: Batch):
     q_points = F.smooth_l1_loss(pred.q_points, batch.q_points, beta=0.05, reduction="none")
     q_win = F.binary_cross_entropy_with_logits(pred.q_win, batch.q_win, reduction="none")
     policy = F.cross_entropy(pred.policy, batch.best_card, reduction="sum")
-    value = (
-        F.binary_cross_entropy_with_logits(pred.value[:, 0], batch.final_win, reduction="sum")
-        + F.smooth_l1_loss(pred.value[:, 1], batch.final_points, reduction="sum")
-    )
+    if pred.value.shape[1] == VALUE_OUTPUTS[2]:
+        outcome_loss = F.cross_entropy(pred.value[:, :3], batch.final_outcome, reduction="sum")
+    else:
+        outcome_loss = F.binary_cross_entropy_with_logits(
+            pred.value[:, 0], batch.final_win, reduction="sum"
+        )
+    value = outcome_loss + F.smooth_l1_loss(pred.value[:, -1], batch.final_points, reduction="sum")
     sums = torch.stack([
         belief.reshape_as(owner).masked_fill(~batch.unseen, 0.0).sum(),
         q_points.masked_fill(~legal, 0.0).sum(),
@@ -262,7 +271,7 @@ def loss_totals(pred: Predictions, batch: Batch):
 def masked_beliefs(logits: torch.Tensor, state: torch.Tensor) -> torch.Tensor:
     voids = state[:, 169:181].reshape(-1, 3, 4).transpose(1, 2)
     impossible = voids.repeat_interleave(10, dim=1).bool()
-    return logits.masked_fill(impossible, -torch.inf)
+    return logits.masked_fill(impossible & ~impossible.all(dim=-1, keepdim=True), -1e9)
 
 
 def hybrid_choice(points: torch.Tensor, win_prob: torch.Tensor, legal: torch.Tensor,
@@ -276,7 +285,7 @@ def hybrid_choice(points: torch.Tensor, win_prob: torch.Tensor, legal: torch.Ten
 
 METRIC_NAMES = (
     "belief_acc", "belief_void_acc", "q_pts_mae_points", "q_win_mae",
-    "hybrid_match", "policy_match", "q_regret_points", "late_win_regret",
+    "hybrid_match", "policy_match", "early_pts_regret", "late_win_regret",
 )
 
 
@@ -285,12 +294,14 @@ def metric_totals(pred: Predictions, batch: Batch, counts: torch.Tensor):
     late = batch.state[:, 181:182] >= 5.0 / 9.0
     win_prob = pred.q_win.sigmoid()
     choice = hybrid_choice(pred.q_points, win_prob, legal, late)
-    best = batch.best_card[:, None]
+    early = ~late.squeeze(1)
+    late_regret = late.squeeze(1) & (batch.state[:, 181] <= 8.0 / 9.0)
     chosen = choice[:, None]
     # Card-point opportunity cost and late-phase win opportunity cost have distinct units.
     points_regret = (batch.q_points.masked_fill(~legal, -torch.inf).amax(dim=1)
                      - batch.q_points.gather(1, chosen).squeeze(1))
-    win_regret = (batch.q_win.gather(1, best) - batch.q_win.gather(1, chosen)).clamp_min(0)
+    win_regret = (batch.q_win.masked_fill(~legal, -torch.inf).amax(dim=1)
+                  - batch.q_win.gather(1, chosen).squeeze(1))
     values = torch.stack([
         ((pred.belief.argmax(dim=-1) == batch.owners) & batch.unseen).sum(),
         ((masked_beliefs(pred.belief, batch.state).argmax(dim=-1) == batch.owners)
@@ -299,17 +310,17 @@ def metric_totals(pred: Predictions, batch: Batch, counts: torch.Tensor):
         (win_prob - batch.q_win).abs().masked_fill(~legal, 0.0).sum(),
         (choice == batch.best_card).sum(),
         (pred.policy.argmax(dim=1) == batch.best_card).sum(),
-        points_regret.sum() * 120,
-        win_regret.masked_fill(~late, 0.0).sum(),
+        points_regret.masked_fill(~early, 0.0).sum() * 120,
+        win_regret.masked_fill(~late_regret, 0.0).sum(),
     ])
     denominators = torch.stack([
         counts[0], counts[0], counts[1], counts[1],
-        counts[3], counts[3], counts[3], late.sum(dtype=torch.float32),
+        counts[3], counts[3], early.sum(dtype=torch.float32), late_regret.sum(dtype=torch.float32),
     ])
     return values, denominators
 
 
-def export_suecann1(model: SuecaMultiTaskNet, path: Path) -> None:
+def weight_tensors(model: SuecaMultiTaskNet) -> list[torch.Tensor]:
     tensors = [
         model.card_emb.weight[:40], model.seat_emb.weight[:4], model.pos_emb.weight,
         model.gru.weight_ih_l0, model.gru.weight_hh_l0, model.gru.bias_ih_l0, model.gru.bias_hh_l0,
@@ -321,15 +332,19 @@ def export_suecann1(model: SuecaMultiTaskNet, path: Path) -> None:
                    model.value_head))
     for layer in layers:
         tensors.extend((layer.weight, layer.bias))
+    return tensors
 
+
+def export_weights(model: SuecaMultiTaskNet, path: Path) -> None:
+    version = model.arch_version
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     # Keep the previous best export intact if writing the replacement fails.
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as target:
         temp_path = Path(target.name)
         try:
-            target.write(WEIGHTS_MAGIC + struct.pack("<I", 1))
-            for tensor in tensors:
+            target.write(WEIGHTS_MAGIC[version] + struct.pack("<I", version))
+            for tensor in weight_tensors(model):
                 target.write(tensor.detach().cpu().numpy().astype("<f4", copy=False).tobytes())
             target.close()
             temp_path.replace(path)
@@ -406,11 +421,12 @@ def format_stats(prefix: str, stats: dict[str, float]) -> str:
         f"belief_acc={100*stats['belief_acc']:.2f}% void_acc={100*stats['belief_void_acc']:.2f}% "
         f"q_pts_mae={stats['q_pts_mae_points']:.2f}pts q_win_mae={stats['q_win_mae']:.4f} "
         f"hybrid_match={100*stats['hybrid_match']:.2f}% policy_match={100*stats['policy_match']:.2f}% "
-        f"q_regret={stats['q_regret_points']:.3f}pts late_win_reg={100*stats['late_win_regret']:.2f}pp"
+        f"early_pts_regret={stats['early_pts_regret']:.3f}pts "
+        f"late_win_regret={100*stats['late_win_regret']:.2f}pp"
     )
 
 
-def expected_weight_bytes() -> int:
+def expected_weight_bytes(arch_version: int) -> int:
     floats = (
         40 * 32 + 4 * 8 + 4 * 8
         + 384 * 48 + 384 * 128 + 384 + 384
@@ -420,7 +436,7 @@ def expected_weight_bytes() -> int:
         + 40 * 256 + 40
         + 40 * 256 + 40
         + 40 * 256 + 40
-        + 2 * 256 + 2
+        + VALUE_OUTPUTS[arch_version] * (256 + 1)
     )
     return 12 + floats * 4
 
@@ -458,8 +474,9 @@ def self_test() -> None:
         records[i]["current_trick_winner_rel"] = 4 if seq_len % 4 == 0 else 1
         records[i]["trick_number"] = seq_len // 4
         records[i]["best_card"] = int(ego_cards[0])
-        records[i]["final_own_points"] = 65
-        records[i]["final_win"] = 1
+        points = (65, 60, 55)[i % 3]
+        records[i]["final_own_points"] = points
+        records[i]["final_win"] = points > 60
         for c in range(40):
             if (int(unseen_mask) >> c) & 1:
                 records[i]["hidden_owner"][c] = int(rng.integers(1, 4))
@@ -471,56 +488,51 @@ def self_test() -> None:
     perm = permute_suits(records, 3)
     assert np.array_equal(records["ego_hand"] & np.uint64(0x3FF), perm["ego_hand"] & np.uint64(0x3FF))
 
-    model = SuecaMultiTaskNet().to(device)
-    # Verify seq_len == 0 produces exact zero GRU state
     b = make_batch(records, device)
-    h = model.encode_history(b.cards, b.seats, b.lengths)
-    assert torch.allclose(h[0], torch.zeros_like(h[0]))
+    assert b.final_outcome.tolist() == [i % 3 for i in range(len(records))]
+    for version in (1, 2):
+        model = SuecaMultiTaskNet(version).to(device)
+        h = model.encode_history(b.cards, b.seats, b.lengths)
+        assert torch.equal(h[0], torch.zeros_like(h[0]))
 
-    opt = torch.optim.AdamW(model.parameters(), lr=1e-3)
-    for _ in range(2):
-        stats = run_epoch(model, records, batch_size=4, device=device, optimizer=opt, augment=True, rng=rng)
-        assert math.isfinite(stats["loss_total"])
+        opt = torch.optim.AdamW(model.parameters(), lr=1e-3)
+        for _ in range(2):
+            stats = run_epoch(model, records, batch_size=4, device=device, optimizer=opt, augment=True, rng=rng)
+            assert all(math.isfinite(value) for value in stats.values())
 
-    with tempfile.TemporaryDirectory() as tmp:
-        out = Path(tmp) / "weights.bin"
-        export_suecann1(model, out)
-        size = out.stat().st_size
-        assert size == expected_weight_bytes(), f"{size} != {expected_weight_bytes()}"
-    print(f"SELF-TEST PASSED (device={device}, weight_bytes={expected_weight_bytes()})")
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "weights.bin"
+            export_weights(model, out)
+            assert out.stat().st_size == expected_weight_bytes(version)
+            loaded = load_weights(out)
+            assert loaded.arch_version == version
+            for original, restored in zip(weight_tensors(model), weight_tensors(loaded), strict=True):
+                assert torch.equal(original.detach().cpu(), restored)
+        print(f"SELF-TEST PASSED (v{version}, device={device}, weight_bytes={expected_weight_bytes(version)})")
+
+
+def load_weights(weights_path: Path) -> SuecaMultiTaskNet:
+    raw = weights_path.read_bytes()
+    if len(raw) < 12:
+        raise ValueError(f"{weights_path}: truncated neural weights header")
+    version, = struct.unpack_from("<I", raw, 8)
+    if version not in WEIGHTS_MAGIC or raw[:8] != WEIGHTS_MAGIC[version]:
+        raise ValueError(f"{weights_path}: expected SUECANN1 v1 or SUECANN2 v2 weights")
+    if len(raw) != expected_weight_bytes(version):
+        raise ValueError(f"{weights_path}: incorrect weight file size for v{version}")
+    model = SuecaMultiTaskNet(version)
+    vals = np.frombuffer(raw, dtype="<f4", offset=12)
+    pos = 0
+    with torch.no_grad():
+        for tensor in weight_tensors(model):
+            end = pos + tensor.numel()
+            tensor.copy_(torch.from_numpy(vals[pos:end].reshape(tensor.shape).copy()))
+            pos = end
+    return model
 
 
 def parity_dump(weights_path: Path, dataset_path: Path) -> None:
-    model = SuecaMultiTaskNet()
-    raw = weights_path.read_bytes()
-    assert raw[:8] == WEIGHTS_MAGIC and struct.unpack("<I", raw[8:12])[0] == 1
-    assert len(raw) == expected_weight_bytes()
-    vals = np.frombuffer(raw, dtype="<f4", offset=12)
-    pos = 0
-
-    def take(shape):
-        nonlocal pos
-        n = int(np.prod(shape))
-        arr = vals[pos : pos + n].reshape(shape).copy()
-        pos += n
-        return torch.from_numpy(arr)
-
-    with torch.no_grad():
-        model.card_emb.weight[:40].copy_(take((40, 32)))
-        model.seat_emb.weight[:4].copy_(take((4, 8)))
-        model.pos_emb.weight.copy_(take((4, 8)))
-        model.gru.weight_ih_l0.copy_(take((384, 48)))
-        model.gru.weight_hh_l0.copy_(take((384, 128)))
-        model.gru.bias_ih_l0.copy_(take((384,)))
-        model.gru.bias_hh_l0.copy_(take((384,)))
-        layers = [model.in_linear, model.in_ln]
-        for block in model.blocks:
-            layers.extend((block.fc1, block.ln1, block.fc2, block.ln2))
-        layers.extend((model.belief_head, model.q_pts_head, model.q_win_head, model.policy_head, model.value_head))
-        for layer in layers:
-            layer.weight.copy_(take(layer.weight.shape))
-            layer.bias.copy_(take(layer.bias.shape))
-
+    model = load_weights(weights_path)
     model.eval()
     ds = load_dataset(dataset_path)
     sub = np.array(ds[:8], copy=True)
@@ -529,13 +541,17 @@ def parity_dump(weights_path: Path, dataset_path: Path) -> None:
         pred = model(batch.cards, batch.seats, batch.lengths, batch.state)
         b_probs = F.softmax(masked_beliefs(pred.belief, batch.state), dim=-1)
         q_win_p = pred.q_win.sigmoid()
-        val_win = pred.value[:, 0].sigmoid()
+        if model.arch_version == 2:
+            value = torch.cat((pred.value[:, :3].softmax(dim=1), pred.value[:, 3:]), dim=1)
+        else:
+            value = torch.stack((pred.value[:, 0].sigmoid(), pred.value[:, 1]), dim=1)
     for i in range(len(sub)):
         print(
             f"rec {i}: belief0={b_probs[i, 0].tolist()} "
             f"q_pts0_4={pred.q_points[i, :4].tolist()} "
             f"q_win0_4={q_win_p[i, :4].tolist()} "
-            f"val=({val_win[i].item():.6f}, {pred.value[i, 1].item():.6f})"
+            f"policy0_4={pred.policy[i, :4].tolist()} "
+            f"val=({', '.join(f'{x:.6f}' for x in value[i].tolist())})"
         )
 
 
@@ -544,6 +560,7 @@ def main() -> None:
     parser.add_argument("--train", type=Path)
     parser.add_argument("--val", type=Path)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--arch-version", type=int, choices=(1, 2), default=2)
     parser.add_argument("--epochs", type=int, default=20)
     parser.add_argument("--batch-size", type=int, default=512)
     parser.add_argument("--lr", type=float, default=1e-3)
@@ -571,12 +588,12 @@ def main() -> None:
     train_ds = load_dataset(args.train)
     val_ds = load_dataset(args.val)
     print(
-        f"Training SuecaMultiTaskNet on {device} | train={len(train_ds)} val={len(val_ds)} "
+        f"Training SuecaMultiTaskNet v{args.arch_version} on {device} | train={len(train_ds)} val={len(val_ds)} "
         f"epochs={args.epochs} bs={args.batch_size} lr={args.lr} aug={not args.no_aug}",
         flush=True,
     )
 
-    model = SuecaMultiTaskNet().to(device)
+    model = SuecaMultiTaskNet(args.arch_version).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.epochs, eta_min=args.lr * 0.05)
 
@@ -592,7 +609,7 @@ def main() -> None:
         if score < best_score:
             best_score = score
             best_epoch = epoch
-            export_suecann1(model, args.out)
+            export_weights(model, args.out)
             marker = " *saved*"
         print(f"Epoch {epoch:02d}/{args.epochs} | {format_stats('tr', tr)}", flush=True)
         print(f"           | {format_stats('va', va)}{marker}", flush=True)
