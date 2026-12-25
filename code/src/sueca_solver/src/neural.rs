@@ -1,9 +1,10 @@
+use std::collections::HashSet;
 use std::fs::File;
 use std::io::{self, BufWriter, Read, Write};
 use std::path::Path;
 
 use crate::heuristic::{RolloutPolicy, select_card_with_policy};
-use crate::pimc::{PimcMoveStats, net_match_points, sample_world};
+use crate::pimc::{ExactWorldSampler, PimcMoveStats, net_match_points, world_seed};
 use crate::simulator::{SuecaSimulatorGame, trick_winner_seat};
 
 pub const STATE_DIM: usize = 188;
@@ -102,6 +103,42 @@ impl Default for PlayHistory {
     fn default() -> Self {
         Self::new()
     }
+}
+
+fn public_world_sampler(
+    game: &SuecaSimulatorGame,
+    history: &PlayHistory,
+) -> Option<(ExactWorldSampler, u64)> {
+    let ego = game.state.current_player;
+    let my_hand = game.state.hands[ego as usize];
+    let played = history.cards[..history.len]
+        .iter()
+        .fold(0, |mask, &card| mask | (1 << card));
+    let unknown_mask = DECK_MASK & !my_hand & !played;
+    let mut unknown = [0; 40];
+    for (slot, card) in unknown.iter_mut().zip(card_ids(unknown_mask)) {
+        *slot = card;
+    }
+    let unknown = &unknown[..unknown_mask.count_ones() as usize];
+    let target_sizes = history.remaining_hand_sizes();
+    let sampler = ExactWorldSampler::new(
+        ego,
+        my_hand,
+        unknown,
+        game.voids,
+        target_sizes.map(usize::from),
+    )?;
+    Some((sampler, unknown_mask))
+}
+
+/// Uniform feasible-world marginals indexed by engine card and absolute seat.
+/// Requires the full history before the current decision.
+pub fn exact_public_marginals_for_game(
+    game: &SuecaSimulatorGame,
+    history: &PlayHistory,
+) -> Option<[[f64; 4]; 40]> {
+    let (sampler, _) = public_world_sampler(game, history)?;
+    Some(sampler.exact_public_marginals())
 }
 
 /// Public information at a decision, oriented to the acting player.
@@ -305,6 +342,16 @@ impl NeuralNet {
 
     pub fn forward(&self, game: &SuecaSimulatorGame, history: &PlayHistory) -> NeuralOutput {
         self.forward_observation(&NeuralObservation::encode(game, history))
+    }
+
+    pub fn forward_without_history(
+        &self,
+        game: &SuecaSimulatorGame,
+        history: &PlayHistory,
+    ) -> NeuralOutput {
+        let mut obs = NeuralObservation::encode(game, history);
+        obs.seq_len = 0;
+        self.forward_observation(&obs)
     }
 
     pub fn forward_observation(&self, observation: &NeuralObservation) -> NeuralOutput {
@@ -554,6 +601,14 @@ struct CandidateWorld {
     log_likelihood: f64,
 }
 
+/// Diagnostics for the retained rollout sample. Skipped searches report zeroes.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct BeliefDiagnostics {
+    pub ess: f64,
+    pub unique_worlds: usize,
+    pub total_worlds: u64,
+}
+
 /// Evaluate the retained worlds with normalized belief weights.
 /// Oversampling retains the highest-likelihood worlds in stable order.
 #[allow(clippy::too_many_arguments)]
@@ -567,31 +622,51 @@ pub fn solve_belief_pimc_serial(
     oversample: usize,
     rollout_policy: RolloutPolicy,
 ) -> Vec<PimcMoveStats> {
+    solve_belief_pimc_serial_with_diag(
+        net,
+        game,
+        history,
+        n_worlds,
+        seed,
+        beta,
+        oversample,
+        rollout_policy,
+    )
+    .0
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn solve_belief_pimc_serial_with_diag(
+    net: &NeuralNet,
+    game: &SuecaSimulatorGame,
+    history: &PlayHistory,
+    n_worlds: usize,
+    seed: u64,
+    beta: f64,
+    oversample: usize,
+    rollout_policy: RolloutPolicy,
+) -> (Vec<PimcMoveStats>, BeliefDiagnostics) {
     assert!(oversample >= 1 && beta.is_finite() && beta >= 0.0);
     assert!(u32::try_from(n_worlds).is_ok(), "world count exceeds u32");
     let legal_mask = game.state.legal_moves();
-    if legal_mask.count_ones() <= 1 || n_worlds == 0 {
-        return card_ids(legal_mask)
+    let empty_search = || {
+        let moves = card_ids(legal_mask)
             .map(|card| WeightedStats::default().finish(card))
             .collect();
+        (moves, BeliefDiagnostics::default())
+    };
+    if legal_mask.count_ones() <= 1 || n_worlds == 0 {
+        return empty_search();
     }
 
-    let observation = NeuralObservation::encode(game, history);
-    let output = net.forward_observation(&observation);
+    let output = net.forward(game, history);
     let trump = game.state.trump;
     let ego = game.state.current_player;
-    let my_hand = game.state.hands[ego as usize];
-    let played = card_ids(observation.played_mask)
-        .fold(0, |mask, card| mask | (1 << engine_card(card, trump)));
-    let mut unknown = [0; 40];
-    let unknown_mask = DECK_MASK & !my_hand & !played;
-    for (slot, card) in unknown.iter_mut().zip(card_ids(unknown_mask)) {
-        *slot = card;
-    }
-    let unknown = &unknown[..unknown_mask.count_ones() as usize];
-    let target_sizes = history.remaining_hand_sizes();
+    let Some((sampler, unknown_mask)) = public_world_sampler(game, history) else {
+        return empty_search();
+    };
     let mut log_probs = [[0.0; 4]; 40];
-    for &card in unknown {
+    for card in card_ids(unknown_mask) {
         let probs = output.belief_probs[canonical_card(card, trump) as usize];
         for seat in 0..4 {
             let relative = rel_seat(seat, ego);
@@ -607,37 +682,20 @@ pub fn solve_belief_pimc_serial(
         .expect("candidate count overflow");
     let mut candidates = Vec::with_capacity(candidate_count);
     for index in 0..candidate_count {
-        // Use the same stream and retry behavior as serial rollout PIMC.
-        let mut world_seed =
-            seed.wrapping_add((index as u64 + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15));
-        let mut hands = [0; 4];
-        let sampled = (0..10).any(|_| {
-            sample_world(
-                ego,
-                my_hand,
-                unknown,
-                game.voids,
-                target_sizes,
-                &mut hands,
-                &mut world_seed,
-            )
+        let hands = sampler.sample(&mut world_seed(seed, index));
+        let log_likelihood = card_ids(unknown_mask)
+            .map(|card| {
+                let owner = hands
+                    .iter()
+                    .position(|hand| hand & (1 << card) != 0)
+                    .expect("sampled world assigns every unseen card");
+                log_probs[card as usize][owner]
+            })
+            .sum();
+        candidates.push(CandidateWorld {
+            hands,
+            log_likelihood,
         });
-        if sampled {
-            let log_likelihood = unknown
-                .iter()
-                .map(|&card| {
-                    let owner = hands
-                        .iter()
-                        .position(|hand| hand & (1 << card) != 0)
-                        .expect("sampled world assigns every unseen card");
-                    log_probs[card as usize][owner]
-                })
-                .sum();
-            candidates.push(CandidateWorld {
-                hands,
-                log_likelihood,
-            });
-        }
     }
     if oversample > 1 {
         candidates.sort_by(|a, b| b.log_likelihood.total_cmp(&a.log_likelihood));
@@ -648,8 +706,14 @@ pub fn solve_belief_pimc_serial(
         .map(|w| w.log_likelihood)
         .fold(f64::NEG_INFINITY, f64::max);
     let mut stats = [WeightedStats::default(); 40];
+    let mut unique = HashSet::with_capacity(candidates.len());
+    let mut sum_w = 0.0;
+    let mut sum_w_sq = 0.0;
     for world in candidates {
         let weight = (beta * (world.log_likelihood - max_ll)).exp();
+        unique.insert(world.hands);
+        sum_w += weight;
+        sum_w_sq += weight * weight;
         for card in card_ids(legal_mask) {
             let mut rollout = *game;
             rollout.state.hands = world.hands;
@@ -667,16 +731,22 @@ pub fn solve_belief_pimc_serial(
             stats[card as usize].add(score, weight);
         }
     }
-    card_ids(legal_mask)
+    let moves = card_ids(legal_mask)
         .map(|card| stats[card as usize].finish(card))
-        .collect()
+        .collect();
+    let diagnostics = BeliefDiagnostics {
+        ess: sum_w * sum_w / sum_w_sq,
+        unique_worlds: unique.len(),
+        total_worlds: sampler.total_worlds(),
+    };
+    (moves, diagnostics)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::engine::{GameState, tests::random_deal};
-    use crate::pimc::solve_pimc_rollout_stats_serial_with_policy;
+    use crate::pimc::{sample_world, solve_pimc_rollout_stats_serial_with_policy};
     use crate::rng::LcgRng;
     use rand::random;
 
@@ -841,11 +911,17 @@ mod tests {
                 if history.len % 3 == 0 {
                     let seed = rng.next_u64();
                     let policy = RolloutPolicy::FeedAndLead;
-                    let a =
-                        solve_belief_pimc_serial(&net, &game, &history, 8, seed, 0.0, 1, policy);
+                    let (a, diagnostics) = solve_belief_pimc_serial_with_diag(
+                        &net, &game, &history, 8, seed, 0.0, 1, policy,
+                    );
                     let b = solve_pimc_rollout_stats_serial_with_policy(&game, 8, seed, policy);
                     assert_eq!(a.len(), b.len());
                     compared_nonforced += usize::from(a.len() > 1);
+                    if a.len() > 1 {
+                        assert_eq!(diagnostics.ess, 8.0);
+                        assert!((1..=8).contains(&diagnostics.unique_worlds));
+                        assert!(diagnostics.unique_worlds as u64 <= diagnostics.total_worlds);
+                    }
                     for (a, b) in a.iter().zip(b) {
                         assert_eq!((a.card, a.worlds), (b.card, b.worlds));
                         for (x, y) in [

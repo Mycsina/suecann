@@ -53,54 +53,8 @@ fn sample_constraints(
     false
 }
 
-/// Quick constraint feasibility check. Returns false if the void constraints
-/// are provably impossible — e.g., if remaining cards in a suit exceed the
-/// combined hand capacity of non-void players. Runs in O(cards) and prevents
-/// wasted retry cycles in sample_world's backtracking solver.
-fn constraints_feasible(
-    unknown_cards: &[u8],
-    voids: [u8; 4],
-    target_sizes: [u8; 4],
-    my_seat: u8,
-) -> bool {
-    let mut suit_remaining = [0u8; 4];
-    let mut non_void_capacity = [0u8; 4];
-    let force_assigned = [0u8; 4];
-
-    for &card in unknown_cards {
-        let suit = crate::engine::CARD_SUIT[card as usize];
-        suit_remaining[suit as usize] += 1;
-    }
-
-    for p in 0..4 {
-        if p == my_seat as usize {
-            continue;
-        }
-        let mut cap = target_sizes[p];
-        for s in 0..4 {
-            let void_mask = 1u8 << s;
-            if (voids[p] & void_mask) != 0 {
-                // Player p cannot receive cards of suit s
-                cap = cap.saturating_sub(force_assigned[s as usize]);
-            } else {
-                non_void_capacity[s as usize] += target_sizes[p];
-            }
-        }
-    }
-
-    for s in 0..4 {
-        if suit_remaining[s] > non_void_capacity[s] {
-            return false; // Impossible: more cards of this suit than capacity
-        }
-    }
-
-    true
-}
-
-/// Sample a single world consistent with public information.
-/// `unknown_cards` is the pre-built pool of cards not in my hand and not yet played.
-/// Returns true if successful, false if constraints cannot be satisfied.
-pub fn sample_world(
+/// Sample a world using the historical backtracking and LCG algorithm.
+pub fn sample_world_legacy(
     my_seat: u8,
     my_hand: u64,
     unknown_cards: &[u8],
@@ -167,6 +121,261 @@ pub fn sample_world(
         &mut temp_targets,
         hands_out,
     )
+}
+
+const SPLITMIX_STEP: u64 = 0x9E37_79B9_7F4A_7C15;
+const FACT: [u64; 11] = [1, 1, 2, 6, 24, 120, 720, 5_040, 40_320, 362_880, 3_628_800];
+
+pub(crate) fn world_seed(seed: u64, index: usize) -> u64 {
+    seed.wrapping_add((index as u64 + 1).wrapping_mul(SPLITMIX_STEP))
+}
+
+fn splitmix64_next(state: &mut u64) -> u64 {
+    *state = state.wrapping_add(SPLITMIX_STEP);
+    let mut z = *state;
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^ (z >> 31)
+}
+
+fn unbiased_range_u64(state: &mut u64, bound: u64) -> u64 {
+    let threshold = bound.wrapping_neg() % bound;
+    loop {
+        let r = splitmix64_next(state);
+        if r >= threshold {
+            return r % bound;
+        }
+    }
+}
+
+fn unbiased_shuffle_u8(slice: &mut [u8], state: &mut u64) {
+    for i in (1..slice.len()).rev() {
+        let j = unbiased_range_u64(state, (i + 1) as u64) as usize;
+        slice.swap(i, j);
+    }
+}
+
+fn multinomial(n: usize, k0: usize, k1: usize, k2: usize) -> u64 {
+    FACT[n] / (FACT[k0] * FACT[k1] * FACT[k2])
+}
+
+/// Uniform sampler for assignments of unseen cards that respect hand sizes and voids.
+pub struct ExactWorldSampler {
+    my_seat: u8,
+    my_hand: u64,
+    other_seats: [u8; 3],
+    caps: [usize; 3],
+    hidden_voids: [u8; 3],
+    suit_cards: [[u8; 10]; 4],
+    suit_lens: [usize; 4],
+    suffix_lens: [usize; 5],
+    // dp[s][r0][r1] counts completions from suit s onward. The third remaining
+    // capacity is determined by the number of cards in that suffix.
+    dp: [[[u64; 11]; 11]; 5],
+}
+
+impl ExactWorldSampler {
+    /// Build the count table once for reuse across all worlds in a decision.
+    pub fn new(
+        my_seat: u8,
+        my_hand: u64,
+        unknown_cards: &[u8],
+        voids: [u8; 4],
+        target_sizes: [usize; 4],
+    ) -> Option<Self> {
+        if my_seat >= 4 {
+            return None;
+        }
+        let mut hidden = (0..4).filter(|&seat| seat != my_seat);
+        let other_seats: [u8; 3] = std::array::from_fn(|_| hidden.next().unwrap());
+        let caps = other_seats.map(|seat| target_sizes[seat as usize]);
+        if caps.iter().any(|&cap| cap > 10) || caps.iter().sum::<usize>() != unknown_cards.len() {
+            return None;
+        }
+        let hidden_voids = other_seats.map(|seat| voids[seat as usize]);
+        let mut suit_cards = [[0; 10]; 4];
+        let mut suit_lens = [0; 4];
+        let mut seen = my_hand;
+        for &card in unknown_cards {
+            let suit = *crate::engine::CARD_SUIT.get(card as usize)? as usize;
+            if seen & (1 << card) != 0 {
+                return None;
+            }
+            seen |= 1 << card;
+            suit_cards[suit][suit_lens[suit]] = card;
+            suit_lens[suit] += 1;
+        }
+        let mut suffix_lens = [0; 5];
+        for s in (0..4).rev() {
+            suffix_lens[s] = suit_lens[s] + suffix_lens[s + 1];
+        }
+        let mut sampler = Self {
+            my_seat,
+            my_hand,
+            other_seats,
+            caps,
+            hidden_voids,
+            suit_cards,
+            suit_lens,
+            suffix_lens,
+            dp: [[[0; 11]; 11]; 5],
+        };
+        sampler.dp[4][0][0] = 1;
+        for s in (0..4).rev() {
+            for r0 in 0..=caps[0] {
+                for r1 in 0..=caps[1] {
+                    let Some(r2) = sampler.remaining_third(s, r0, r1) else {
+                        continue;
+                    };
+                    let mut count = 0u64;
+                    for ([k0, k1, _], assignments) in sampler.allocations(s, [r0, r1, r2]) {
+                        let ways = assignments
+                            .checked_mul(sampler.dp[s + 1][r0 - k0][r1 - k1])
+                            .expect("world count overflow");
+                        count = count.checked_add(ways).expect("world count overflow");
+                    }
+                    sampler.dp[s][r0][r1] = count;
+                }
+            }
+        }
+        (sampler.total_worlds() != 0).then_some(sampler)
+    }
+
+    fn remaining_third(&self, suit: usize, r0: usize, r1: usize) -> Option<usize> {
+        self.suffix_lens[suit]
+            .checked_sub(r0 + r1)
+            .filter(|&r2| r2 <= self.caps[2])
+    }
+
+    /// Enumerate suit allocations in seat order, with their labeled card counts.
+    fn allocations(
+        &self,
+        suit: usize,
+        [r0, r1, r2]: [usize; 3],
+    ) -> impl Iterator<Item = ([usize; 3], u64)> {
+        let n = self.suit_lens[suit];
+        let [v0, v1, v2] = self.hidden_voids.map(|voids| voids & (1 << suit) != 0);
+        let max_k0 = if v0 { 0 } else { n.min(r0) };
+        let cap1 = if v1 { 0 } else { r1 };
+        let cap2 = if v2 { 0 } else { r2 };
+
+        (0..=max_k0).flat_map(move |k0| {
+            (0..=(n - k0).min(cap1)).filter_map(move |k1| {
+                let k2 = n - k0 - k1;
+                (k2 <= cap2).then(|| ([k0, k1, k2], multinomial(n, k0, k1, k2)))
+            })
+        })
+    }
+
+    pub fn total_worlds(&self) -> u64 {
+        self.dp[0][self.caps[0]][self.caps[1]]
+    }
+
+    pub fn sample(&self, rng_state: &mut u64) -> [u64; 4] {
+        let mut hands = [0; 4];
+        hands[self.my_seat as usize] = self.my_hand;
+        let mut remaining = self.caps;
+        for s in 0..4 {
+            let n = self.suit_lens[s];
+            if n == 0 {
+                continue;
+            }
+            let [r0, r1, _] = remaining;
+            let mut pick = unbiased_range_u64(rng_state, self.dp[s][r0][r1]);
+            let (counts, _) = self
+                .allocations(s, remaining)
+                .find(|&([k0, k1, _], assignments)| {
+                    let ways = assignments * self.dp[s + 1][r0 - k0][r1 - k1];
+                    if pick < ways {
+                        return true;
+                    }
+                    pick -= ways;
+                    false
+                })
+                .expect("positive suffix count must contain the selected allocation");
+
+            let mut cards = self.suit_cards[s];
+            unbiased_shuffle_u8(&mut cards[..n], rng_state);
+            let mut start = 0;
+            for (j, count) in counts.into_iter().enumerate() {
+                let end = start + count;
+                for &card in &cards[start..end] {
+                    hands[self.other_seats[j] as usize] |= 1 << card;
+                }
+                remaining[j] -= count;
+                start = end;
+            }
+        }
+        hands
+    }
+
+    /// Marginals indexed by engine card ID and absolute seat. Known cards have zero rows.
+    pub fn exact_public_marginals(&self) -> [[f64; 4]; 40] {
+        let [cap0, cap1, _] = self.caps;
+        let mut fwd = [[[0u64; 11]; 11]; 5];
+        fwd[0][cap0][cap1] = 1;
+        let mut marginals = [[0.0; 4]; 40];
+        for s in 0..4 {
+            let n = self.suit_lens[s];
+            let mut exp_k = [0u128; 3];
+            for r0 in 0..=cap0 {
+                for r1 in 0..=cap1 {
+                    let prefixes = fwd[s][r0][r1];
+                    if prefixes == 0 {
+                        continue;
+                    }
+                    let r2 = self.suffix_lens[s] - r0 - r1;
+                    for (counts @ [k0, k1, _], assignments) in self.allocations(s, [r0, r1, r2]) {
+                        let next = &mut fwd[s + 1][r0 - k0][r1 - k1];
+                        let ways = prefixes
+                            .checked_mul(assignments)
+                            .expect("prefix count overflow");
+                        *next = next.checked_add(ways).expect("prefix count overflow");
+
+                        let suffixes = self.dp[s + 1][r0 - k0][r1 - k1];
+                        let weight = u128::from(ways) * u128::from(suffixes);
+                        for (j, count) in counts.into_iter().enumerate() {
+                            exp_k[j] += count as u128 * weight;
+                        }
+                    }
+                }
+            }
+            if n == 0 {
+                continue;
+            }
+            // Every unseen card in the suit is exchangeable.
+            let denom = self.total_worlds() as f64 * n as f64;
+            for &card in &self.suit_cards[s][..n] {
+                for (j, &seat) in self.other_seats.iter().enumerate() {
+                    marginals[card as usize][seat as usize] = exp_k[j] as f64 / denom;
+                }
+            }
+        }
+        marginals
+    }
+}
+
+/// Sample one feasible world uniformly. Returns false if there is no feasible assignment.
+pub fn sample_world(
+    my_seat: u8,
+    my_hand: u64,
+    unknown_cards: &[u8],
+    voids: [u8; 4],
+    target_sizes: [u8; 4],
+    hands_out: &mut [u64; 4],
+    rng_state: &mut u64,
+) -> bool {
+    let Some(sampler) = ExactWorldSampler::new(
+        my_seat,
+        my_hand,
+        unknown_cards,
+        voids,
+        target_sizes.map(usize::from),
+    ) else {
+        return false;
+    };
+    *hands_out = sampler.sample(rng_state);
+    true
 }
 
 /// Result of PIMC evaluation for a single legal move.
@@ -393,11 +602,15 @@ fn rollout_stats_parallel(
     }
     let unknown_slice = &unknown_cards[..num_unknowns];
 
-    let mut target_sizes = [0u8; 4];
-    for i in 0..4 {
-        target_sizes[i] = game.state.hands[i].count_ones() as u8;
-    }
-    let voids = game.voids;
+    let target_sizes = game.state.hands.map(|hand| hand.count_ones() as usize);
+    let Some(sampler) = ExactWorldSampler::new(
+        my_seat, my_hand, unknown_slice, game.voids, target_sizes,
+    ) else {
+        return legal_moves[..legal_count]
+            .iter()
+            .map(|&card| RolloutWelford::default().to_move_stats(card))
+            .collect();
+    };
     let ego_team = my_seat % 2;
 
     let stats: [RolloutWelford; 40] = (0..n_worlds)
@@ -405,27 +618,7 @@ fn rollout_stats_parallel(
         .fold(
             || [RolloutWelford::default(); 40],
             |mut acc, world_idx| {
-                let mut local_hands = [0u64; 4];
-                let mut local_seed =
-                    seed.wrapping_add((world_idx as u64 + 1).wrapping_mul(0x9E3779B97F4A7C15));
-                let mut ok = false;
-                for _ in 0..10 {
-                    if sample_world(
-                        my_seat,
-                        my_hand,
-                        unknown_slice,
-                        voids,
-                        target_sizes,
-                        &mut local_hands,
-                        &mut local_seed,
-                    ) {
-                        ok = true;
-                        break;
-                    }
-                }
-                if !ok {
-                    return acc;
-                }
+                let local_hands = sampler.sample(&mut world_seed(seed, world_idx));
 
                 for i in 0..legal_count {
                     let m = legal_moves[i];
@@ -487,11 +680,34 @@ pub fn solve_pimc_rollout_stats_serial_with_policy(
     policy: RolloutPolicy,
 ) -> Vec<MoveRolloutStats> {
     if policy == RolloutPolicy::HeuristicCurrent {
-        return rollout_stats_serial(game, n_worlds, seed, select_card_heuristic);
+        return rollout_stats_serial(game, n_worlds, seed, select_card_heuristic, false);
     }
-    rollout_stats_serial(game, n_worlds, seed, |game, seat| {
-        select_card_with_policy(game, seat, policy)
-    })
+    rollout_stats_serial(
+        game,
+        n_worlds,
+        seed,
+        |game, seat| select_card_with_policy(game, seat, policy),
+        false,
+    )
+}
+
+/// Historical serial rollout statistics using the backtracking and LCG sampler.
+pub fn solve_pimc_rollout_stats_serial_legacy_with_policy(
+    game: &crate::simulator::SuecaSimulatorGame,
+    n_worlds: usize,
+    seed: u64,
+    policy: RolloutPolicy,
+) -> Vec<MoveRolloutStats> {
+    if policy == RolloutPolicy::HeuristicCurrent {
+        return rollout_stats_serial(game, n_worlds, seed, select_card_heuristic, true);
+    }
+    rollout_stats_serial(
+        game,
+        n_worlds,
+        seed,
+        |game, seat| select_card_with_policy(game, seat, policy),
+        true,
+    )
 }
 
 fn rollout_stats_serial(
@@ -499,6 +715,7 @@ fn rollout_stats_serial(
     n_worlds: usize,
     seed: u64,
     select_card: impl Fn(&crate::simulator::SuecaSimulatorGame, u8) -> u8,
+    legacy: bool,
 ) -> Vec<PimcMoveStats> {
     let my_seat = game.state.current_player;
     let my_hand = game.state.hands[my_seat as usize];
@@ -540,36 +757,40 @@ fn rollout_stats_serial(
     }
     let unknown_slice = &unknown_cards[..num_unknowns];
 
-    let mut target_sizes = [0u8; 4];
-    for i in 0..4 {
-        target_sizes[i] = game.state.hands[i].count_ones() as u8;
-    }
+    let target_sizes = game.state.hands.map(|hand| hand.count_ones() as u8);
     let voids = game.voids;
     let ego_team = my_seat % 2;
+    let sampler = if legacy {
+        None
+    } else {
+        let Some(sampler) = ExactWorldSampler::new(
+            my_seat, my_hand, unknown_slice, voids, target_sizes.map(usize::from),
+        ) else {
+            return legal_moves[..legal_count]
+                .iter()
+                .map(|&card| RolloutWelford::default().to_move_stats(card))
+                .collect();
+        };
+        Some(sampler)
+    };
 
     let mut stats: [RolloutWelford; 40] = [RolloutWelford::default(); 40];
     for world_idx in 0..n_worlds {
-        let mut local_hands = [0u64; 4];
-        let mut local_seed =
-            seed.wrapping_add((world_idx as u64 + 1).wrapping_mul(0x9E3779B97F4A7C15));
-        let mut ok = false;
-        for _ in 0..10 {
-            if sample_world(
-                my_seat,
-                my_hand,
-                unknown_slice,
-                voids,
-                target_sizes,
-                &mut local_hands,
-                &mut local_seed,
-            ) {
-                ok = true;
-                break;
+        let mut local_seed = world_seed(seed, world_idx);
+        let local_hands = if let Some(sampler) = &sampler {
+            sampler.sample(&mut local_seed)
+        } else {
+            let mut hands = [0; 4];
+            let sampled = (0..10).any(|_| {
+                sample_world_legacy(
+                    my_seat, my_hand, unknown_slice, voids, target_sizes, &mut hands, &mut local_seed,
+                )
+            });
+            if !sampled {
+                continue;
             }
-        }
-        if !ok {
-            continue;
-        }
+            hands
+        };
 
         for i in 0..legal_count {
             let m = legal_moves[i];
@@ -699,14 +920,11 @@ pub fn solve_pimc(
     }
     let unknown_slice = &unknown_cards[..num_unknowns];
 
-    // ── Constraint feasibility pre-check ──
-    // If the void constraints are provably impossible (e.g., remaining cards
-    // of a suit exceed the combined hand capacity of non-void players), all
-    // world samples will fail. Detect this in O(cards) instead of wasting
-    // up to 10 retry cycles per world.
-    if !constraints_feasible(unknown_slice, voids, target_sizes, my_seat) {
+    let Some(sampler) = ExactWorldSampler::new(
+        my_seat, my_hand, unknown_slice, voids, target_sizes.map(usize::from),
+    ) else {
         return Vec::new();
-    }
+    };
 
     // 3. Batch-process worlds with paired-difference Welford tracking.
     //    After each batch: significance exit (paired SE confirms best move is better)
@@ -814,30 +1032,7 @@ pub fn solve_pimc(
                 let mut card_evs = [(0u8, 0.0f64); 10];
                 let mut ev_count = 0u8;
 
-                let mut local_hands = [0u64; 4];
-                let mut local_seed =
-                    seed.wrapping_add((world_idx as u64 + 1).wrapping_mul(0x9E3779B97F4A7C15));
-
-                // Sample a valid world. Try up to 10 times.
-                let mut success = false;
-                for _ in 0..10 {
-                    if sample_world(
-                        my_seat,
-                        my_hand,
-                        unknown_slice,
-                        voids,
-                        target_sizes,
-                        &mut local_hands,
-                        &mut local_seed,
-                    ) {
-                        success = true;
-                        break;
-                    }
-                }
-
-                if !success {
-                    return WorldResult { welfords, card_evs, ev_count };
-                }
+                let local_hands = sampler.sample(&mut world_seed(seed, world_idx));
 
                 // Pre-compute invariants once per world (GameState is Copy)
                 let mut base_trick_points = 0u8;
@@ -1004,6 +1199,197 @@ pub fn solve_pimc(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeMap;
+
+    const MULTIVOID_CARDS: [u8; 8] = [0, 1, 2, 10, 11, 12, 20, 21];
+    const MULTIVOID_VOIDS: [u8; 4] = [0b0100, 0b0001, 0b0010, 0];
+    const MULTIVOID_SIZES: [usize; 4] = [3, 2, 3, 0];
+
+    fn chi_squared(counts: impl Iterator<Item = usize>, draws: usize, outcomes: usize) -> f64 {
+        let expected = draws as f64 / outcomes as f64;
+        counts
+            .map(|count| (count as f64 - expected).powi(2) / expected)
+            .sum()
+    }
+
+    fn assert_within_four_sigma(count: usize, draws: usize, probability: f64) {
+        let expected = draws as f64 * probability;
+        let sigma = (expected * (1.0 - probability)).sqrt();
+        assert!(
+            (count as f64 - expected).abs() <= 4.0 * sigma,
+            "observed {count}, expected {expected} ± {}",
+            4.0 * sigma,
+        );
+    }
+
+    #[test]
+    fn test_exact_sampler_opening_30_cards_count() {
+        let unknown: Vec<_> = (0..30).collect();
+        let my_hand = 0x3ff << 30;
+        let sampler = ExactWorldSampler::new(3, my_hand, &unknown, [0; 4], [10; 4]).unwrap();
+        assert_eq!(sampler.total_worlds(), 5_550_996_791_340);
+    }
+
+    #[test]
+    fn test_exact_sampler_astra_6card_constrained_uniformity() {
+        let unknown = [0, 1, 2, 3, 4, 10];
+        let voids = [0, 0, 1 << 1, 0];
+        let sizes = [2, 2, 2, 0];
+        let sampler = ExactWorldSampler::new(3, 0, &unknown, voids, sizes).unwrap();
+        assert_eq!(sampler.total_worlds(), 60);
+        assert_eq!(sampler.exact_public_marginals()[10], [0.5, 0.5, 0.0, 0.0]);
+
+        let mut legacy_counts = [0; 3];
+        for mut seed in 0..1_000 {
+            let mut hands = [0; 4];
+            assert!(sample_world_legacy(
+                3,
+                0,
+                &unknown,
+                voids,
+                sizes.map(|size| size as u8),
+                &mut hands,
+                &mut seed,
+            ));
+            let owner = hands
+                .iter()
+                .position(|&hand| hand & (1 << 10) != 0)
+                .unwrap();
+            legacy_counts[owner] += 1;
+        }
+        assert_eq!(legacy_counts, [1_000, 0, 0]);
+
+        assert_six_card_uniformity(&sampler, unknown, 10, 60_000, [0.5, 0.5, 0.0], 100.0);
+    }
+
+    #[test]
+    fn test_exact_sampler_6card_unrestricted_uniformity() {
+        let unknown = [0, 1, 2, 3, 4, 5];
+        let sampler = ExactWorldSampler::new(3, 0, &unknown, [0; 4], [2, 2, 2, 0]).unwrap();
+        assert_eq!(sampler.total_worlds(), 90);
+        let third = 1.0 / 3.0;
+        assert_eq!(
+            sampler.exact_public_marginals()[0],
+            [third, third, third, 0.0]
+        );
+        assert_six_card_uniformity(&sampler, unknown, 0, 90_000, [third; 3], 140.0);
+    }
+
+    fn assert_six_card_uniformity(
+        sampler: &ExactWorldSampler,
+        unknown: [u8; 6],
+        card: u8,
+        draws: usize,
+        probabilities: [f64; 3],
+        chi_squared_limit: f64,
+    ) {
+        let mut frequencies = BTreeMap::new();
+        let mut seat_counts = [0; 3];
+        let unknown_mask = unknown.into_iter().fold(0, |mask, card| mask | (1 << card));
+        for mut seed in 0..draws as u64 {
+            let hands = sampler.sample(&mut seed);
+            assert_eq!(hands.map(u64::count_ones), [2, 2, 2, 0]);
+            assert_eq!(
+                hands.into_iter().fold(0, |all, hand| all | hand),
+                unknown_mask
+            );
+            *frequencies.entry(hands).or_insert(0) += 1;
+            let owner = hands
+                .iter()
+                .position(|&hand| hand & (1 << card) != 0)
+                .unwrap();
+            seat_counts[owner] += 1;
+        }
+        assert_eq!(frequencies.len() as u64, sampler.total_worlds());
+        let chi = chi_squared(frequencies.values().copied(), draws, frequencies.len());
+        assert!(chi < chi_squared_limit, "chi-squared = {chi}");
+        for (count, probability) in seat_counts.into_iter().zip(probabilities) {
+            assert_within_four_sigma(count, draws, probability);
+        }
+    }
+
+    #[test]
+    fn test_exact_sampler_multivoid_matches_bruteforce() {
+        let sampler =
+            ExactWorldSampler::new(3, 0, &MULTIVOID_CARDS, MULTIVOID_VOIDS, MULTIVOID_SIZES)
+                .unwrap();
+        let mut frequencies = BTreeMap::new();
+        let mut owner_counts = [[0; 4]; 40];
+        for mut assignment in 0..3_usize.pow(MULTIVOID_CARDS.len() as u32) {
+            let mut hands = [0u64; 4];
+            let owners = MULTIVOID_CARDS.map(|_| {
+                let seat = assignment % 3;
+                assignment /= 3;
+                seat
+            });
+            for (card, seat) in MULTIVOID_CARDS.into_iter().zip(owners) {
+                hands[seat] |= 1 << card;
+            }
+            if hands.map(|hand| hand.count_ones() as usize) != MULTIVOID_SIZES
+                || MULTIVOID_CARDS.into_iter().zip(owners).any(|(card, seat)| {
+                    MULTIVOID_VOIDS[seat] & (1 << crate::engine::CARD_SUIT[card as usize]) != 0
+                })
+            {
+                continue;
+            }
+            assert_eq!(frequencies.insert(hands, 0), None);
+            for (card, seat) in MULTIVOID_CARDS.into_iter().zip(owners) {
+                owner_counts[card as usize][seat] += 1;
+            }
+        }
+
+        let legal_deals = frequencies.len();
+        assert_eq!(legal_deals, 28);
+        assert_eq!(sampler.total_worlds(), legal_deals as u64);
+        let marginals = sampler.exact_public_marginals();
+        for (row, counts) in marginals.into_iter().zip(owner_counts) {
+            for (actual, count) in row.into_iter().zip(counts) {
+                assert!((actual - count as f64 / legal_deals as f64).abs() <= 1e-12);
+            }
+        }
+        let draws = 50_000;
+        for mut seed in 0..draws as u64 {
+            let hands = sampler.sample(&mut seed);
+            *frequencies.get_mut(&hands).expect("sampled illegal world") += 1;
+        }
+        assert!(frequencies.values().all(|&count| count > 0));
+        let chi = chi_squared(frequencies.values().copied(), draws, legal_deals);
+        assert!(chi < 55.0, "chi-squared = {chi} (27 df)");
+    }
+
+    #[test]
+    fn test_exact_sampler_seat_and_suit_permutation_invariance() {
+        let original =
+            ExactWorldSampler::new(3, 0, &MULTIVOID_CARDS, MULTIVOID_VOIDS, MULTIVOID_SIZES)
+                .unwrap();
+        let identity = [0, 1, 2, 3];
+        for (seats, suits) in [([2, 3, 1, 0], identity), (identity, [2, 0, 3, 1])] {
+            let permute_card = |card: u8| 10 * suits[usize::from(card / 10)] as u8 + card % 10;
+            let permuted_cards = MULTIVOID_CARDS.map(permute_card);
+            let mut voids = [0; 4];
+            let mut sizes = [0; 4];
+            for (old, new) in seats.into_iter().enumerate() {
+                sizes[new] = MULTIVOID_SIZES[old];
+                for (old_suit, new_suit) in suits.into_iter().enumerate() {
+                    voids[new] |= ((MULTIVOID_VOIDS[old] >> old_suit) & 1) << new_suit;
+                }
+            }
+            let permuted =
+                ExactWorldSampler::new(seats[3] as u8, 0, &permuted_cards, voids, sizes).unwrap();
+            assert_eq!(permuted.total_worlds(), original.total_worlds());
+            let before = original.exact_public_marginals();
+            let after = permuted.exact_public_marginals();
+            for card in 0..40 {
+                for (old, new) in seats.into_iter().enumerate() {
+                    assert!(
+                        (before[card as usize][old] - after[permute_card(card) as usize][new])
+                            .abs()
+                            <= 1e-12
+                    );
+                }
+            }
+        }
+    }
 
     #[test]
     fn test_sample_world_simple() {

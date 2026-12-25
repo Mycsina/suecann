@@ -1,0 +1,132 @@
+Sueca reference tournament | seed=20261225 | worlds=128
+
+Multi-population belief audit (500 fresh deals per population)
+Log-loss in nats. Accuracy and log-loss average unseen cards within each deal.
+Log-loss intervals use deal-clustered normal 95% confidence intervals.
+
+FeedAndLead self-play
+  Non-forced decisions, tricks 0–8 (500 deals, 240065 unseen-card predictions)
+    Exact public                     log-loss 1.027593 [1.023425, 1.031762]  accuracy 39.630%
+    Neural full (void-masked)        log-loss 0.992451 [0.987187, 0.997715]  accuracy 44.436%
+    Neural no-history (void-masked)  log-loss 1.033711 [1.029742, 1.037681]  accuracy 39.565%
+    Incremental log-loss improvement (public exact − neural full)  0.035142 [0.032213, 0.038071]
+    GRU history gain (neural no-history − neural full)              0.041260 [0.038500, 0.044021]
+  All decisions, tricks 0–9 (500 deals, 300000 unseen-card predictions)
+    Exact public                     log-loss 1.019866 [1.015780, 1.023953]  accuracy 40.176%
+    Neural full (void-masked)        log-loss 0.986214 [0.980974, 0.991455]  accuracy 44.884%
+    Neural no-history (void-masked)  log-loss 1.028204 [1.024258, 1.032150]  accuracy 40.051%
+    Incremental log-loss improvement (public exact − neural full)  0.033652 [0.030680, 0.036624]
+    GRU history gain (neural no-history − neural full)              0.041989 [0.039217, 0.044761]
+
+Corrected PIMC(32, FeedAndLead) self-play
+  Non-forced decisions, tricks 0–8 (500 deals, 244238 unseen-card predictions)
+    Exact public                     log-loss 1.033441 [1.029692, 1.037190]  accuracy 39.255%
+    Neural full (void-masked)        log-loss 0.998729 [0.993868, 1.003589]  accuracy 44.272%
+    Neural no-history (void-masked)  log-loss 1.038194 [1.034446, 1.041943]  accuracy 39.518%
+    Incremental log-loss improvement (public exact − neural full)  0.034713 [0.031719, 0.037706]
+    GRU history gain (neural no-history − neural full)              0.039466 [0.036586, 0.042346]
+  All decisions, tricks 0–9 (500 deals, 300000 unseen-card predictions)
+    Exact public                     log-loss 1.025284 [1.021531, 1.029036]  accuracy 39.828%
+    Neural full (void-masked)        log-loss 0.991404 [0.986566, 0.996241]  accuracy 44.877%
+    Neural no-history (void-masked)  log-loss 1.031859 [1.028114, 1.035605]  accuracy 40.028%
+    Incremental log-loss improvement (public exact − neural full)  0.033880 [0.030835, 0.036925]
+    GRU history gain (neural no-history − neural full)              0.040455 [0.037532, 0.043379]
+
+Frozen NeuralDirect(QHybrid) self-play
+  Non-forced decisions, tricks 0–8 (500 deals, 245121 unseen-card predictions)
+    Exact public                     log-loss 1.031687 [1.027888, 1.035486]  accuracy 39.474%
+    Neural full (void-masked)        log-loss 1.002478 [0.998121, 1.006835]  accuracy 44.321%
+    Neural no-history (void-masked)  log-loss 1.036819 [1.033086, 1.040552]  accuracy 39.657%
+    Incremental log-loss improvement (public exact − neural full)  0.029209 [0.026139, 0.032278]
+    GRU history gain (neural no-history − neural full)              0.034341 [0.031463, 0.037219]
+  All decisions, tricks 0–9 (500 deals, 300000 unseen-card predictions)
+    Exact public                     log-loss 1.023023 [1.019252, 1.026794]  accuracy 40.057%
+    Neural full (void-masked)        log-loss 0.995001 [0.990676, 0.999327]  accuracy 44.902%
+    Neural no-history (void-masked)  log-loss 1.030143 [1.026401, 1.033886]  accuracy 40.178%
+    Incremental log-loss improvement (public exact − neural full)  0.028022 [0.024883, 0.031160]
+    GRU history gain (neural no-history − neural full)              0.035142 [0.032195, 0.038089]
+
+Mixed (NeuralDirect(QHybrid) team 0 vs Corrected PIMC(32, FeedAndLead) team 1)
+  Non-forced decisions, tricks 0–8 (500 deals, 244938 unseen-card predictions)
+    Exact public                     log-loss 1.032647 [1.028735, 1.036560]  accuracy 39.396%
+    Neural full (void-masked)        log-loss 1.002234 [0.997418, 1.007051]  accuracy 44.101%
+    Neural no-history (void-masked)  log-loss 1.038334 [1.034506, 1.042162]  accuracy 39.471%
+    Incremental log-loss improvement (public exact − neural full)  0.030413 [0.027222, 0.033604]
+    GRU history gain (neural no-history − neural full)              0.036100 [0.033046, 0.039154]
+  All decisions, tricks 0–9 (500 deals, 300000 unseen-card predictions)
+    Exact public                     log-loss 1.024239 [1.020348, 1.028130]  accuracy 39.957%
+    Neural full (void-masked)        log-loss 0.995381 [0.990631, 1.000131]  accuracy 44.611%
+    Neural no-history (void-masked)  log-loss 1.031776 [1.027946, 1.035607]  accuracy 39.975%
+    Incremental log-loss improvement (public exact − neural full)  0.028858 [0.025627, 0.032089]
+    GRU history gain (neural no-history − neural full)              0.036395 [0.033308, 0.039483]
+
+Corrected reference tournament (3000 fresh locked deals)
+Both seat orientations per deal. Deal-clustered normal 95% confidence intervals.
+
+Corrected PIMC(128, FeedAndLead) vs Legacy PIMC(128, FeedAndLead) (3000 paired deals)
+  Challenger card points  +61.305 [+61.062, +61.549]
+  Challenger strict wins  +52.583 [+51.832, +53.335]%
+  Opponent strict wins    +46.283 [+45.524, +47.043]%
+  Ties                    68/6000
+  Win margin              +6.300 [+4.815, +7.785] pp
+  Net match points        +0.078 [+0.061, +0.096]
+
+Corrected PIMC(128, HeuristicCurrent) vs Legacy PIMC(128, HeuristicCurrent) (3000 paired deals)
+  Challenger card points  +61.778 [+61.525, +62.030]
+  Challenger strict wins  +53.150 [+52.390, +53.910]%
+  Opponent strict wins    +45.633 [+44.862, +46.405]%
+  Ties                    73/6000
+  Win margin              +7.517 [+6.013, +9.021] pp
+  Net match points        +0.103 [+0.085, +0.120]
+
+NeuralDirect(QHybrid) vs Corrected PIMC(128, FeedAndLead) (3000 paired deals)
+  Challenger card points  +58.549 [+58.313, +58.785]
+  Challenger strict wins  +47.017 [+46.281, +47.752]%
+  Opponent strict wins    +51.617 [+50.888, +52.346]%
+  Ties                    82/6000
+  Win margin              -4.600 [-6.033, -3.167] pp
+  Net match points        -0.083 [-0.100, -0.067]
+
+NeuralDirect(QHybrid) vs Legacy PIMC(128, FeedAndLead) (3000 paired deals)
+  Challenger card points  +59.954 [+59.712, +60.196]
+  Challenger strict wins  +49.950 [+49.225, +50.675]%
+  Opponent strict wins    +48.567 [+47.841, +49.292]%
+  Ties                    89/6000
+  Win margin              +1.383 [-0.031, +2.798] pp
+  Net match points        -0.004 [-0.021, +0.012]
+
+NeuralDirect(QHybrid) vs NeuralBeliefPIMC(128, beta=0.50, os=1, FeedAndLead) (3000 paired deals)
+  Challenger card points  +58.175 [+57.935, +58.414]
+  Challenger strict wins  +46.133 [+45.394, +46.873]%
+  Opponent strict wins    +52.367 [+51.632, +53.101]%
+  Ties                    90/6000
+  Win margin              -6.233 [-7.673, -4.794] pp
+  Net match points        -0.106 [-0.123, -0.089]
+  Belief PIMC diagnostics  mean ESS 93.842, mean unique worlds 107.143 (88146 searches)
+
+NeuralBeliefPIMC(128, beta=0.10, os=1, FeedAndLead) vs Corrected PIMC(128, FeedAndLead) (3000 paired deals)
+  Challenger card points  +60.125 [+60.007, +60.243]
+  Challenger strict wins  +50.200 [+49.764, +50.636]%
+  Opponent strict wins    +49.017 [+48.571, +49.462]%
+  Ties                    47/6000
+  Win margin              +1.183 [+0.347, +2.020] pp
+  Net match points        +0.010 [+0.001, +0.020]
+  Belief PIMC diagnostics  mean ESS 125.849, mean unique worlds 107.014 (87907 searches)
+
+NeuralBeliefPIMC(128, beta=0.25, os=1, FeedAndLead) vs Corrected PIMC(128, FeedAndLead) (3000 paired deals)
+  Challenger card points  +60.274 [+60.116, +60.432]
+  Challenger strict wins  +50.817 [+50.272, +51.362]%
+  Opponent strict wins    +48.217 [+47.669, +48.765]%
+  Ties                    58/6000
+  Win margin              +2.600 [+1.543, +3.657] pp
+  Net match points        +0.027 [+0.015, +0.039]
+  Belief PIMC diagnostics  mean ESS 116.272, mean unique worlds 107.012 (87945 searches)
+
+NeuralBeliefPIMC(128, beta=0.50, os=1, FeedAndLead) vs Corrected PIMC(128, FeedAndLead) (3000 paired deals)
+  Challenger card points  +60.282 [+60.089, +60.475]
+  Challenger strict wins  +50.783 [+50.153, +51.414]%
+  Opponent strict wins    +48.100 [+47.462, +48.738]%
+  Ties                    67/6000
+  Win margin              +2.683 [+1.446, +3.921] pp
+  Net match points        +0.030 [+0.016, +0.044]
+  Belief PIMC diagnostics  mean ESS 94.091, mean unique worlds 107.089 (87856 searches)
