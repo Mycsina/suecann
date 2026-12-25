@@ -10,6 +10,7 @@ import {
   type MoveReviewEntry,
   type NeuralLoadStatus,
   formatCard,
+  isExplicitHandbookRule,
 } from '../types';
 
 interface CoachPanelProps {
@@ -48,7 +49,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
 
   const formatGap = (review: MoveReviewEntry) => {
     if (review.snapshot.forced) return { label: copy.coach.forcedMove, tone: 'muted' as const };
-    if (!review.playedEval) return { label: copy.coach.handbookOnlyMode, tone: 'muted' as const };
+    if (!review.playedEval) return { label: copy.coach.ruleOnlyMode, tone: 'muted' as const };
     if (review.snapshot.neural_objective === 'points') {
       const gap = review.playedEval.regret_pts;
       if (gap < 0.05) return { label: copy.coach.bestMovePoints, tone: 'good' as const };
@@ -68,12 +69,15 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
         ruleId: dilemmaMap[firstDilemma].ruleId,
         wisdomId: dilemmaMap[firstDilemma].wisdomId,
         title: dilemmaMap[firstDilemma].badge,
+        hasRuleLink: true,
       };
     }
+    const explicit = isExplicitHandbookRule(review.snapshot.primary_rule);
     return {
       ruleId: ruleIdFromPrimaryRule(review.snapshot.primary_rule),
       wisdomId: undefined,
       title: primaryRuleLabel(review.snapshot.primary_rule, locale),
+      hasRuleLink: explicit,
     };
   };
 
@@ -183,6 +187,10 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
             const snap = activeReview.snapshot;
             const nnCard = snap.neural_card;
             const hbCard = snap.handbook_card;
+            const explicitRule = isExplicitHandbookRule(snap.primary_rule);
+            const showRuleColumn = explicitRule || nnCard === null;
+            const realDisagreement = explicitRule && snap.coach_disagrees && nnCard !== null;
+
             return (
               <div className="review-body">
                 <div className="review-headline">
@@ -190,21 +198,27 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
                   <span className={`gap-badge gap-badge--${gap.tone}`}>{gap.label}</span>
                 </div>
 
-                <div className="review-comparison-grid">
+                <div
+                  className={`review-comparison-grid ${
+                    !showRuleColumn ? 'review-comparison-grid--two' : ''
+                  }`}
+                >
                   <div className="review-cell">
                     <span className="review-cell-label">{copy.coach.youPlayed}</span>
                     <strong className="review-card-code">
                       {formatCard(activeReview.playedCard)}
                     </strong>
                   </div>
-                  <div className="review-cell">
-                    <span className="review-cell-label">{copy.coach.handbookChoice}</span>
-                    <strong className="review-card-code">{formatCard(hbCard)}</strong>
-                  </div>
                   {nnCard !== null && (
                     <div className="review-cell">
                       <span className="review-cell-label">{copy.coach.neuralChoice}</span>
                       <strong className="review-card-code">{formatCard(nnCard)}</strong>
+                    </div>
+                  )}
+                  {showRuleColumn && (
+                    <div className="review-cell">
+                      <span className="review-cell-label">{copy.coach.handbookChoice}</span>
+                      <strong className="review-card-code">{formatCard(hbCard)}</strong>
                     </div>
                   )}
                 </div>
@@ -223,7 +237,11 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
                   </p>
                 )}
 
-                {snap.coach_disagrees && nnCard !== null && (
+                {!explicitRule && !snap.forced && nnCard !== null && (
+                  <p className="panel-footnote">{copy.coach.noRuleAppliesNote}</p>
+                )}
+
+                {realDisagreement && (
                   <div className="disagree-callout">
                     <div className="disagree-title">{copy.coach.disagreeHeading}</div>
                     <p>
@@ -236,13 +254,15 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  className="evidence-link-btn"
-                  onClick={() => onOpenRule(link.ruleId, link.wisdomId)}
-                >
-                  {copy.coach.seeEvidence}
-                </button>
+                {link.hasRuleLink && (
+                  <button
+                    type="button"
+                    className="evidence-link-btn"
+                    onClick={() => onOpenRule(link.ruleId, link.wisdomId)}
+                  >
+                    {copy.coach.seeEvidence}
+                  </button>
+                )}
               </div>
             );
           })()

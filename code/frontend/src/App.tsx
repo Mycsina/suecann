@@ -538,7 +538,13 @@ export function App() {
             <h1 className="brand-title">{copy.brandTitle}</h1>
             <span
               className={`neural-dot neural-dot--${neuralStatus}`}
-              title={`Neural v3 (${neuralStatus})`}
+              title={
+                neuralStatus === 'ready'
+                  ? copy.coach.statusReady
+                  : neuralStatus === 'loading'
+                    ? copy.coach.statusLoading
+                    : copy.coach.statusFallback
+              }
             />
           </div>
           <span className="brand-sub">{copy.brandSubtitle}</span>

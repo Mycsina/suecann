@@ -80,7 +80,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {copy.settings.presets.handbookPartner}
           </button>
           <button type="button" className="preset-btn" onClick={() => setDraftBots([3, 3, 3])}>
-            {copy.settings.presets.legacyWann}
+            {copy.settings.presets.earlyAi}
           </button>
         </div>
 
@@ -136,13 +136,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           <label className="settings-field">
             <span className="settings-label">
-              <strong>{copy.settings.dealSeedOptional}</strong>
+              <strong>{copy.settings.dealNumberOptional}</strong>
             </span>
             <input
               type="text"
               inputMode="numeric"
               className="settings-input"
-              placeholder={copy.settings.randomSeedPlaceholder}
+              placeholder={copy.settings.randomDealPlaceholder}
               value={seedInput}
               onChange={(e) => setSeedInput(e.target.value.replace(/[^0-9]/g, ''))}
             />

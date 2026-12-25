@@ -164,6 +164,7 @@ const F_PLUS4: Arm = Arm {
         trump_4_plus: false,
         smart_feed_3rd: true,
         h4_follow: true,
+        ..SurgicalConfig::NONE
     }),
 };
 const F_ALL5: Arm = Arm {

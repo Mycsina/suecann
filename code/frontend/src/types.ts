@@ -108,77 +108,77 @@ const BOT_OPTIONS_BY_LOCALE: Record<Locale, BotOption[]> = {
   en: [
     {
       id: 0,
-      name: 'Neural v3 (v3_s2)',
-      shortName: 'Neural v3',
-      tagline: 'Zero-search recurrent belief network trained from 128-world critic search.',
+      name: 'Neural AI',
+      shortName: 'Neural AI',
+      tagline: 'Strongest player. Counts played cards, tracks trumps, and reads partner play.',
       badge: 'Strongest',
       requiresNeural: true,
     },
     {
       id: 1,
-      name: 'Handbook (F+Clean2)',
-      shortName: 'Handbook',
-      tagline: 'Validated five-rule human strategy (FeedAndLead, SingletonVoid, and Trump4Plus).',
-      badge: 'Validated',
+      name: 'Handbook bot',
+      shortName: 'Handbook bot',
+      tagline: 'Follows the six written rules in the strategy handbook.',
+      badge: '6 rules',
     },
     {
       id: 2,
-      name: 'Hard bot (heuristic)',
-      shortName: 'Hard bot',
-      tagline: 'Handcrafted deterministic Sueca heuristic baseline.',
-      badge: 'Baseline',
+      name: 'Classic bot',
+      shortName: 'Classic bot',
+      tagline: 'Standard hand-coded Sueca bot without the handbook upgrades.',
+      badge: 'Standard',
     },
     {
       id: 3,
-      name: 'WANN (legacy)',
-      shortName: 'WANN',
-      tagline: 'Archived weight-agnostic neuroevolution champion from phase 1.',
-      badge: 'Legacy',
+      name: 'Early AI',
+      shortName: 'Early AI',
+      tagline: 'Archived first-generation evolved AI.',
+      badge: 'Archived',
     },
     {
       id: 4,
-      name: 'Initial bot (legacy)',
-      shortName: 'Initial',
-      tagline: 'Simple early heuristic benchmark.',
-      badge: 'Legacy',
+      name: 'Basic bot',
+      shortName: 'Basic bot',
+      tagline: 'Simple beginner-level Sueca bot.',
+      badge: 'Easy',
     },
   ],
   pt: [
     {
       id: 0,
-      name: 'Neural v3 (v3_s2)',
-      shortName: 'Neural v3',
-      tagline: 'Rede recorrente de crenças sem pesquisa, treinada com crítica em 128 mundos.',
+      name: 'IA Neural',
+      shortName: 'IA Neural',
+      tagline: 'Jogador mais forte. Conta cartas jogadas, controla trunfos e lê o parceiro.',
       badge: 'Mais forte',
       requiresNeural: true,
     },
     {
       id: 1,
-      name: 'Manual (F+Clean2)',
-      shortName: 'Manual',
-      tagline: 'Estratégia humana validada (FeedAndLead, SingletonVoid e Trump4Plus).',
-      badge: 'Validado',
+      name: 'Bot do manual',
+      shortName: 'Bot manual',
+      tagline: 'Segue as seis regras escritas no manual de estratégia.',
+      badge: '6 regras',
     },
     {
       id: 2,
-      name: 'Bot difícil (heurística)',
-      shortName: 'Difícil',
-      tagline: 'Heurística determinística manual de Sueca.',
-      badge: 'Referência',
+      name: 'Bot clássico',
+      shortName: 'Clássico',
+      tagline: 'Bot tradicional de Sueca sem as melhorias do manual.',
+      badge: 'Base',
     },
     {
       id: 3,
-      name: 'WANN (legado)',
-      shortName: 'WANN',
-      tagline: 'Campeão arquivado de neuroevolução sem pesos da fase 1.',
-      badge: 'Legado',
+      name: 'IA inicial',
+      shortName: 'IA inicial',
+      tagline: 'Primeira experiência arquivada de inteligência artificial.',
+      badge: 'Arquivo',
     },
     {
       id: 4,
-      name: 'Bot inicial (legado)',
-      shortName: 'Inicial',
-      tagline: 'Heurística simples inicial de referência.',
-      badge: 'Legado',
+      name: 'Bot simples',
+      shortName: 'Simples',
+      tagline: 'Bot básico de nível iniciante.',
+      badge: 'Fácil',
     },
   ],
 };
@@ -278,8 +278,12 @@ export function seatLabel(seat: number, locale: Locale = 'en'): string {
 
 export function botShortName(botType: number, neuralLoaded: boolean, locale: Locale = 'en'): string {
   if (botType === 0 && !neuralLoaded) {
-    return locale === 'pt' ? 'Manual (reserva)' : 'Handbook (fallback)';
+    return locale === 'pt' ? 'Bot manual' : 'Handbook bot';
   }
   const found = BOT_OPTIONS_BY_LOCALE[locale].find((opt) => opt.id === botType);
   return found ? found.shortName : 'Bot';
+}
+
+export function isExplicitHandbookRule(primaryRule: string): boolean {
+  return primaryRule !== 'baseline' && primaryRule !== 'forced';
 }

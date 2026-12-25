@@ -164,6 +164,19 @@ impl<'a> Turn<'a> {
             && self.hand & bit(10 * suit(card) + ACE_RANK) == 0
     }
 
+    fn is_sole_seven_guard(&self, card: u8) -> bool {
+        let s = suit(card);
+        if s == self.game.state.trump || rank(card) == SEVEN_RANK {
+            return false;
+        }
+        let seven = 10 * s + SEVEN_RANK;
+        let ace = 10 * s + ACE_RANK;
+        self.hand & bit(seven) != 0
+            && !is_boss_in_suit(seven, self.unseen)
+            && self.hand & bit(ace) == 0
+            && (self.hand & suit_mask(s)).count_ones() == 2
+    }
+
     fn winner_is_boss(&self) -> bool {
         is_boss_in_suit(self.game.state.current_trick_best_card, self.unseen)
     }
@@ -351,6 +364,8 @@ pub struct SurgicalConfig {
     pub trump_4_plus: bool,
     pub smart_feed_3rd: bool,
     pub h4_follow: bool,
+    pub safe_3rd_follow_feed: bool,
+    pub smart_discard: bool,
 }
 
 /// A surgical rule that changed the card selected by FeedAndLead.
@@ -361,6 +376,8 @@ pub enum SurgicalRule {
     AntiNakedSeven,
     H4Follow,
     SmartFeed3rd,
+    Safe3rdFollowFeed,
+    SmartDiscard,
 }
 
 impl SurgicalRule {
@@ -371,6 +388,8 @@ impl SurgicalRule {
             Self::AntiNakedSeven => "anti_naked_seven",
             Self::H4Follow => "h4_follow",
             Self::SmartFeed3rd => "smart_feed_3rd",
+            Self::Safe3rdFollowFeed => "safe_3rd_follow_feed",
+            Self::SmartDiscard => "smart_discard",
         }
     }
 }
@@ -389,6 +408,8 @@ impl SurgicalConfig {
         trump_4_plus: false,
         smart_feed_3rd: false,
         h4_follow: false,
+        safe_3rd_follow_feed: false,
+        smart_discard: false,
     };
 
     pub const CLEAN2: Self = Self {
@@ -406,6 +427,13 @@ impl SurgicalConfig {
         smart_feed_3rd: true,
         h4_follow: true,
         ..Self::CLEAN3
+    };
+
+    /// Confirmed live playbook bundle: CLEAN2 + safe 3rd-seat follow + smart off-suit discard.
+    pub const HANDBOOK_PLAY: Self = Self {
+        safe_3rd_follow_feed: true,
+        smart_discard: true,
+        ..Self::CLEAN2
     };
 
     pub fn choose(&self, game: &SuecaSimulatorGame, played_mask: u64) -> u8 {
@@ -472,6 +500,37 @@ impl SurgicalConfig {
             return None;
         }
 
+        if self.safe_3rd_follow_feed
+            && turn.can_follow()
+            && game.current_trick_len == 2
+            && turn.partner_winning()
+            && points(base) >= 2
+        {
+            let fourth = next_player_after(turn.seat);
+            let winner_card = game.state.current_trick_best_card;
+            let fourth_can_cut = turn.out_trumps > 0
+                && turn.known_void(fourth, game.state.led_suit)
+                && !turn.known_void(fourth, trump);
+            let fourth_can_overtake =
+                !turn.winner_is_boss() && !turn.known_void(fourth, game.state.led_suit);
+            if fourth_can_cut || fourth_can_overtake {
+                if !fourth_can_cut {
+                    if let Some(boss_overtake) = cards(turn.legal)
+                        .filter(|&card| {
+                            GameState::beats_card(card, winner_card, trump, game.state.led_suit)
+                                && is_boss_in_suit(card, turn.unseen)
+                        })
+                        .max_by_key(|&card| (points(card), rank(card)))
+                    {
+                        return Some((boss_overtake, SurgicalRule::Safe3rdFollowFeed));
+                    }
+                }
+                if let Some(low) = lowest(turn.legal) {
+                    return Some((low, SurgicalRule::Safe3rdFollowFeed));
+                }
+            }
+        }
+
         if self.h4_follow && turn.can_follow() {
             if let Some(card) = turn.follow(false) {
                 let overtake = turn.partner_winning() && game.current_trick_len == 2;
@@ -496,6 +555,28 @@ impl SurgicalConfig {
                 return best_feed(turn.non_trumps, false)
                     .or_else(|| lowest(turn.non_trumps))
                     .map(|card| (card, SurgicalRule::SmartFeed3rd));
+            }
+        }
+
+        if self.smart_discard
+            && !turn.can_follow()
+            && suit(base) != trump
+            && points(base) == 0
+            && turn.non_trumps.count_ones() > 1
+        {
+            let own_trumps = (turn.hand & suit_mask(trump)).count_ones();
+            if let Some(better_disc) = cards(turn.non_trumps)
+                .filter(|&card| points(card) == 0)
+                .min_by_key(|&card| {
+                    (
+                        turn.is_sole_seven_guard(card),
+                        !(own_trumps >= 1 && (turn.hand & suit_mask(suit(card))).count_ones() == 1),
+                        rank(card),
+                        card,
+                    )
+                })
+            {
+                return Some((better_disc, SurgicalRule::SmartDiscard));
             }
         }
 
@@ -735,6 +816,7 @@ mod tests {
             SurgicalConfig::CLEAN2,
             SurgicalConfig::CLEAN3,
             SurgicalConfig::ALL5,
+            SurgicalConfig::HANDBOOK_PLAY,
         ];
         let handbook = HandbookConfig {
             h1_trump: true,

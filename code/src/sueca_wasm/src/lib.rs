@@ -25,8 +25,8 @@ pub const BOT_HARD_HEURISTIC: u8 = 2;
 pub const BOT_WANN_LEGACY: u8 = 3;
 pub const BOT_INITIAL_HEURISTIC: u8 = 4;
 
-/// Validated compact handbook bundle (FeedAndLead + SingletonVoid + Trump4Plus).
-const HANDBOOK_CONFIG: SurgicalConfig = SurgicalConfig::CLEAN2;
+/// Validated compact handbook bundle (FeedAndLead + SingletonVoid + Trump4Plus + Safe3rdFollowFeed + SmartDiscard).
+const HANDBOOK_CONFIG: SurgicalConfig = SurgicalConfig::HANDBOOK_PLAY;
 
 #[wasm_bindgen]
 pub struct SuecaLabSession {

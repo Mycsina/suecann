@@ -1,7 +1,13 @@
 import React, { useState } from 'react';
 import { primaryRuleLabel } from '../data/handbookData';
 import { COPY, type Locale } from '../i18n';
-import { type MoveReviewEntry, type WasmGameState, formatCard, seatLabel } from '../types';
+import {
+  type MoveReviewEntry,
+  type WasmGameState,
+  formatCard,
+  isExplicitHandbookRule,
+  seatLabel,
+} from '../types';
 
 interface DealDebriefModalProps {
   locale: Locale;
@@ -48,7 +54,6 @@ export const DealDebriefModal: React.FC<DealDebriefModalProps> = ({
   const nonForced = moveHistory.filter((m) => !m.snapshot.forced);
   const neuralEvaluated = nonForced.filter((m) => m.snapshot.neural_card !== null);
   const neuralMatches = neuralEvaluated.filter((m) => m.matchedNeural).length;
-  const handbookMatches = nonForced.filter((m) => m.matchedHandbook).length;
 
   const rankedGaps = [...neuralEvaluated]
     .map((entry) => {
@@ -67,7 +72,7 @@ export const DealDebriefModal: React.FC<DealDebriefModalProps> = ({
     new Set(
       nonForced
         .map((m) => m.snapshot.primary_rule)
-        .filter((r) => r !== 'baseline' && r !== 'forced'),
+        .filter((r) => isExplicitHandbookRule(r)),
     ),
   );
 
@@ -120,18 +125,12 @@ export const DealDebriefModal: React.FC<DealDebriefModalProps> = ({
                   )}%)`
                 : copy.debrief.notAvailable}
             </strong>
-            <small>{copy.debrief.nonForcedTurns}</small>
+            <small>{copy.debrief.freeChoices}</small>
           </div>
           <div className="debrief-stat">
-            <span className="debrief-stat-label">{copy.debrief.handbookAgreement}</span>
-            <strong>
-              {nonForced.length > 0
-                ? `${handbookMatches}/${nonForced.length} (${Math.round(
-                    (handbookMatches / nonForced.length) * 100,
-                  )}%)`
-                : copy.debrief.notAvailable}
-            </strong>
-            <small>{copy.debrief.cleanRulesLabel}</small>
+            <span className="debrief-stat-label">{copy.debrief.rulesSeenStat}</span>
+            <strong>{triggeredRules.length}</strong>
+            <small>{copy.debrief.triggeredThisHand}</small>
           </div>
         </div>
 
@@ -139,30 +138,35 @@ export const DealDebriefModal: React.FC<DealDebriefModalProps> = ({
           <div className="debrief-section">
             <h4>{copy.debrief.biggestGapsHeading}</h4>
             <div className="gap-list">
-              {rankedGaps.map(({ entry, isPts, rawGap }) => (
-                <div key={entry.trickNumber} className="gap-item">
-                  <div className="gap-item-top">
-                    <span>
-                      {copy.debrief.trickMoveLine(
-                        entry.trickNumber + 1,
-                        seatLabel(0, locale),
-                        formatCard(entry.playedCard),
-                      )}
-                    </span>
-                    <span className="gap-loss">
-                      {isPts
-                        ? copy.coach.pointsGap(rawGap.toFixed(1))
-                        : copy.coach.winGap(rawGap.toFixed(1))}
-                    </span>
+              {rankedGaps.map(({ entry, isPts, rawGap }) => {
+                const hasRule = isExplicitHandbookRule(entry.snapshot.primary_rule);
+                return (
+                  <div key={entry.trickNumber} className="gap-item">
+                    <div className="gap-item-top">
+                      <span>
+                        {copy.debrief.trickMoveLine(
+                          entry.trickNumber + 1,
+                          seatLabel(0, locale),
+                          formatCard(entry.playedCard),
+                        )}
+                      </span>
+                      <span className="gap-loss">
+                        {isPts
+                          ? copy.coach.pointsGap(rawGap.toFixed(1))
+                          : copy.coach.winGap(rawGap.toFixed(1))}
+                      </span>
+                    </div>
+                    <p className="gap-item-sub">
+                      {hasRule
+                        ? copy.debrief.aiAndRuleLine(
+                            formatCard(entry.snapshot.neural_card!),
+                            formatCard(entry.snapshot.handbook_card),
+                          )
+                        : copy.debrief.aiPreferredLine(formatCard(entry.snapshot.neural_card!))}
+                    </p>
                   </div>
-                  <p className="gap-item-sub">
-                    {copy.debrief.preferredLine(
-                      formatCard(entry.snapshot.neural_card!),
-                      formatCard(entry.snapshot.handbook_card),
-                    )}
-                  </p>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         ) : (
@@ -186,10 +190,10 @@ export const DealDebriefModal: React.FC<DealDebriefModalProps> = ({
 
         <div className="debrief-seed-bar">
           <span>
-            {copy.debrief.dealSeedLabel} <code>{dealSeed}</code>
+            {copy.debrief.dealNumberLabel} <code>{dealSeed}</code>
           </span>
           <button type="button" className="text-btn" onClick={copySeed}>
-            {copied ? copy.debrief.copied : copy.debrief.copySeed}
+            {copied ? copy.debrief.copied : copy.debrief.copyNumber}
           </button>
         </div>
 

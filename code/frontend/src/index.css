@@ -1309,6 +1309,10 @@ input {
   gap: 0.4rem;
 }
 
+.review-comparison-grid--two {
+  grid-template-columns: repeat(2, 1fr);
+}
+
 .review-cell {
   background: var(--paper);
   border: 1px solid var(--paper-border);

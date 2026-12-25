@@ -84,8 +84,9 @@ export interface UiCopy {
     forcedHint: (card: string) => string;
     bothHint: (card: string) => string;
     splitHint: (neuralCard: string, handbookCard: string) => string;
+    aiOnlyHint: (neuralCard: string) => string;
     handbookHint: (card: string) => string;
-    inspectWannTitle: string;
+    inspectEarlyAiTitle: string;
     openEvidenceHint: (cue: string) => string;
   };
   coach: {
@@ -106,7 +107,7 @@ export interface UiCopy {
     nextMoveAria: string;
     trickCounter: (trick: number, idx: number, total: number) => string;
     forcedMove: string;
-    handbookOnlyMode: string;
+    ruleOnlyMode: string;
     bestMovePoints: string;
     bestMoveWin: string;
     pointsGap: (pts: string) => string;
@@ -116,6 +117,7 @@ export interface UiCopy {
     neuralChoice: string;
     earlyGameDetail: (playedPts: string, bestPts: string) => string;
     lateGameDetail: (playedPct: string, bestPct: string) => string;
+    noRuleAppliesNote: string;
     disagreeHeading: string;
     disagreeBody: (ruleLabel: string, hbCard: string, nnCard: string) => string;
     seeEvidence: string;
@@ -131,41 +133,40 @@ export interface UiCopy {
   };
   handbook: {
     rulesHeading: string;
+    rulesChip: string;
     rulesSubtitle: string;
     whenApplies: string;
     action: string;
-    counterfactualEvidence: string;
-    fullGameValidation: string;
-    exception: string;
+    whyItWorks: string;
+    watchOut: string;
     wisdomHeading: string;
     wisdomSubtitle: string;
     filterAll: string;
     pointsLabel: string;
     winLabel: string;
-    statesLabel: string;
     paretoHeading: string;
     paretoSubtitle: string;
     paretoObjectiveAria: string;
     paretoSvgAria: string;
-    phaseAligned: string;
-    pureWin: string;
-    leavesAxis: string;
-    regretAxisPhase: string;
-    regretAxisWin: string;
-    paretoPointSummary: (leaves: number, sharePct: string) => string;
-    paretoMetricPhase: (obj: string, pts: string) => string;
-    paretoMetricWin: (winPp: string, pts: string) => string;
-    paretoAllocation: (alloc: string) => string;
-    confirmatoryHeading: string;
-    confirmatoryChip: string;
-    confirmatorySubtitle: string;
-    marginLabel: string;
-    strictWinLabel: string;
+    earlyAndLate: string;
+    winOnly: string;
+    rulesAxis: string;
+    costAxisWin: string;
+    costAxisPoints: string;
+    paretoPointSummary: (rules: number, sharePct: string) => string;
+    paretoMetricWin: (winPp: string) => string;
+    paretoMetricPoints: (pts: string) => string;
+    paretoFocus: (focus: string) => string;
+    resultsHeading: string;
+    resultsChip: string;
+    resultsSubtitle: string;
+    winMarginLabel: string;
+    pointsPerDealLabel: string;
     policyGapFootnote: string;
-    researchModeHeading: string;
-    researchModeSubtitle: string;
-    wannInspectorOn: string;
-    wannInspectorOff: string;
+    extraToolsHeading: string;
+    extraToolsSubtitle: string;
+    inspectorOn: string;
+    inspectorOff: string;
   };
   debrief: {
     ariaLabel: string;
@@ -184,17 +185,18 @@ export interface UiCopy {
     cardPoints: string;
     totalDeckPoints: string;
     neuralAgreement: string;
-    handbookAgreement: string;
-    nonForcedTurns: string;
-    cleanRulesLabel: string;
+    rulesSeenStat: string;
+    freeChoices: string;
+    triggeredThisHand: string;
     notAvailable: string;
     biggestGapsHeading: string;
     trickMoveLine: (trick: number, seat: string, card: string) => string;
-    preferredLine: (nnCard: string, hbCard: string) => string;
+    aiPreferredLine: (nnCard: string) => string;
+    aiAndRuleLine: (nnCard: string, hbCard: string) => string;
     cleanHandBanner: string;
     rulesSeenHeading: string;
-    dealSeedLabel: string;
-    copySeed: string;
+    dealNumberLabel: string;
+    copyNumber: string;
     copied: string;
     replayDeal: string;
     nextDeal: string;
@@ -209,7 +211,7 @@ export interface UiCopy {
       allNeural: string;
       allHandbook: string;
       handbookPartner: string;
-      legacyWann: string;
+      earlyAi: string;
     };
     seatRoles: {
       partner: string;
@@ -222,8 +224,8 @@ export interface UiCopy {
     speedFast: string;
     speedNormal: string;
     speedRelaxed: string;
-    dealSeedOptional: string;
-    randomSeedPlaceholder: string;
+    dealNumberOptional: string;
+    randomDealPlaceholder: string;
     cancel: string;
     apply: string;
   };
@@ -244,9 +246,9 @@ export interface UiCopy {
 export const COPY: Record<Locale, UiCopy> = {
   en: {
     brandTitle: 'Sueca Lab',
-    brandSubtitle: 'Play and empirical handbook',
+    brandSubtitle: 'Play and strategy guide',
     bootFailed: 'Sueca Lab failed to start',
-    bootLoading: 'Shuffling the deck and loading the strategy engine...',
+    bootLoading: 'Shuffling the deck and loading the AI player...',
     us: 'Us',
     them: 'Them',
     pointsLeft: (n) => `${n} points left`,
@@ -256,14 +258,14 @@ export const COPY: Record<Locale, UiCopy> = {
     trick: 'Trick',
     trickTitle: 'Current trick out of 10',
     match: 'Match',
-    matchTitle: 'Match game points, first to 4 wins',
+    matchTitle: 'Game points in this match, first to 4 wins',
     tableButton: 'Table',
     newMatchButton: 'New match',
     tabs: {
       play: 'Play',
       coach: 'Coach',
       handbook: 'Handbook',
-      research: 'Research',
+      research: 'Data',
     },
     seats: {
       you: 'You',
@@ -280,14 +282,14 @@ export const COPY: Record<Locale, UiCopy> = {
     cardsRemaining: (n) => `${n} cards remaining`,
     zeroCards: '0 cards',
     hintTags: {
-      both: 'Both',
-      neural: 'Neural',
+      both: 'AI + Rule',
+      neural: 'AI',
       handbook: 'Rule',
     },
     table: {
       ariaLabel: 'Sueca card table',
       yourHandAria: 'Your hand',
-      voidTitle: 'Publicly revealed voids',
+      voidTitle: 'Suits this player has run out of',
       trickLabel: (n) => `Trick ${n}`,
       pointsOnTable: (n) => `${n} points on the table`,
       seatWonPoints: (seat, pts) => `${seat} won ${pts} points`,
@@ -303,112 +305,113 @@ export const COPY: Record<Locale, UiCopy> = {
       hintsOn: 'Hints on',
       hintsOff: 'Hints off',
       reviewMove: 'Review move',
-      forcedHint: (card) => `Only one legal card is available (${card}).`,
-      bothHint: (card) => `Both Neural v3 and the handbook prefer ${card}.`,
+      forcedHint: (card) => `Only one legal card (${card}).`,
+      bothHint: (card) => `Both the AI and the handbook rule pick ${card}.`,
       splitHint: (neuralCard, handbookCard) =>
-        `Neural v3 prefers ${neuralCard}. The handbook prefers ${handbookCard}.`,
-      handbookHint: (card) => `The handbook prefers ${card}.`,
-      inspectWannTitle: 'Open the archived WANN inspector',
-      openEvidenceHint: (cue) => `${cue} Click to open the handbook evidence.`,
+        `The AI prefers ${neuralCard}. The handbook rule suggests ${handbookCard}.`,
+      aiOnlyHint: (neuralCard) => `The AI recommends ${neuralCard}.`,
+      handbookHint: (card) => `The handbook rule suggests ${card}.`,
+      inspectEarlyAiTitle: 'Inspect the archived early AI network',
+      openEvidenceHint: (cue) => `${cue} Click to read the rule.`,
     },
     coach: {
-      winProbabilityHeading: 'Win probability',
-      statusReady: 'v3_s2 active',
-      statusLoading: 'Loading v3_s2',
-      statusFallback: 'Handbook only',
+      winProbabilityHeading: 'Win chance',
+      statusReady: 'AI active',
+      statusLoading: 'Loading AI',
+      statusFallback: 'Rules only',
       winLabel: 'Win',
       tieLabel: 'Tie',
       lossLabel: 'Loss',
-      estimatedPoints: 'Estimated points',
-      pulseAria: 'Estimated win, tie, and loss probabilities',
+      estimatedPoints: 'Expected points',
+      pulseAria: 'Estimated win, tie, and loss chances',
       pulseFootnote: (trickNumber) =>
-        `Direct v3_s2 estimate from your turn on trick ${trickNumber}. It reads only your hand and public plays.`,
+        `Updated on your turn in trick ${trickNumber}. Uses only your cards and played tricks.`,
       pulseFallbackEmpty:
-        'Neural weights did not load. The table is using the validated F+Clean2 handbook rules.',
-      pulseWaitingEmpty:
-        'Play your first turn to see estimated win probability and expected card points.',
+        'The neural AI could not load, so the table is using the rule-based bot.',
+      pulseWaitingEmpty: 'Play your first card to see your win chance and expected points.',
       moveReviewHeading: 'Move review',
       prevMoveAria: 'Previous move',
       nextMoveAria: 'Next move',
       trickCounter: (trick, idx, total) => `Trick ${trick} (${idx}/${total})`,
-      forcedMove: 'Forced move',
-      handbookOnlyMode: 'Handbook only',
-      bestMovePoints: 'Best move (0.0 points gap)',
-      bestMoveWin: 'Best move (0.0 percentage points gap)',
+      forcedMove: 'Only legal card',
+      ruleOnlyMode: 'Rules only',
+      bestMovePoints: 'Best move',
+      bestMoveWin: 'Best move',
       pointsGap: (pts) => `-${pts} expected points`,
       winGap: (pp) => `-${pp} percentage points`,
       youPlayed: 'You played',
-      handbookChoice: 'Handbook',
-      neuralChoice: 'Neural v3',
+      handbookChoice: 'Handbook rule',
+      neuralChoice: 'Neural AI',
       earlyGameDetail: (playedPts, bestPts) =>
-        `On tricks 1 to 5, v3_s2 scores expected card points (${playedPts} against ${bestPts} points).`,
+        `In tricks 1 to 5, the AI aims for points (${playedPts} against ${bestPts} expected points).`,
       lateGameDetail: (playedPct, bestPct) =>
-        `On tricks 6 to 10, v3_s2 scores win probability (${playedPct}% against ${bestPct}%).`,
-      disagreeHeading: 'When the coach disagrees',
+        `From trick 6 onward, the AI aims to win the deal (${playedPct}% against ${bestPct}%).`,
+      noRuleAppliesNote:
+        'No simple handbook rule covers this spot. The AI decides by counting played cards and trumps.',
+      disagreeHeading: 'Why the AI and the rule disagree',
       disagreeBody: (ruleLabel, hbCard, nnCard) =>
-        `The handbook (${ruleLabel}) picks ${hbCard}. Neural v3 picks ${nnCard} using the full play history and inferred card locations.`,
-      seeEvidence: 'Open handbook evidence',
+        `${ruleLabel} suggests ${hbCard}. The Neural AI picks ${nnCard} because it tracks every played card and estimates where the missing honors sit.`,
+      seeEvidence: 'Read this rule in the handbook',
       reviewEmpty:
-        'After you play a card, this panel compares your move with both the handbook rules and Neural v3.',
-      radarHeading: 'Hidden-card belief radar',
-      radarCardsCount: (n) => `${n} key cards`,
-      radarPublicLabel: 'Public estimates',
+        'After you play a card, the coach compares your choice with the Neural AI and any matching handbook rule.',
+      radarHeading: 'Where are the missing high cards',
+      radarCardsCount: (n) => `${n} cards left`,
+      radarPublicLabel: 'Estimates',
       show: 'Show',
       hide: 'Hide',
       radarFootnote:
-        'Estimated locations of unseen trumps, Aces, and Sevens based only on public plays and revealed voids.',
+        'AI estimates for unseen trumps, Aces, and Sevens based only on what has been played.',
       radarCardCol: 'Card',
-      radarEmpty: 'Wait for your turn with Neural v3 active to view estimated card locations.',
+      radarEmpty: 'Wait for your turn with the Neural AI active to view card estimates.',
     },
     handbook: {
-      rulesHeading: 'Five validated Sueca rules',
+      rulesHeading: 'Six rules worth remembering',
+      rulesChip: 'Tested',
       rulesSubtitle:
-        'Each rule passed both 128-world counterfactual evaluation and independent 3,000-deal full-game tests.',
+        'Six simple rules that improved win rate in thousands of test deals. They help humans play much cleaner Sueca, though full card counting still beats static rules.',
       whenApplies: 'When it applies',
-      action: 'Action',
-      counterfactualEvidence: 'Counterfactual evidence',
-      fullGameValidation: 'Full-game validation',
-      exception: 'Exception',
-      wisdomHeading: 'Portuguese Sueca wisdom (W1 to W10)',
+      action: 'What to play',
+      whyItWorks: 'What testing showed',
+      watchOut: 'Watch out',
+      wisdomHeading: 'Ten common Sueca habits tested',
       wisdomSubtitle:
-        'Held-out 6,000-deal estimates under CriticDepth1PIMC(128). For W1 to W5, each delta compares the teacher highest-valued legal card in each action class.',
+        'We tested ten classic Sueca sayings across 6,000 deals with strong players to see which ones hold up.',
       filterAll: 'All 10',
       pointsLabel: 'Points',
-      winLabel: 'Win',
-      statesLabel: 'States',
-      paretoHeading: 'Complexity and regret frontier',
+      winLabel: 'Win chance',
+      paretoHeading: 'How many rules do you need',
       paretoSubtitle:
-        'Total decision-tree leaves across six binary dilemmas. Constant choices cost zero leaves.',
-      paretoObjectiveAria: 'Pareto frontier objective',
-      paretoSvgAria: 'Pareto frontier comparing decision-tree leaves with held-out regret',
-      phaseAligned: 'Phase-aligned',
-      pureWin: 'Pure win',
-      leavesAxis: 'Leaves',
-      regretAxisPhase: 'Regret (x 0.001)',
-      regretAxisWin: 'Win regret (percentage points)',
-      paretoPointSummary: (leaves, sharePct) => `${leaves} leaves (${sharePct}% of 31-leaf gain)`,
-      paretoMetricPhase: (obj, pts) => `${obj} objective, ${pts} points`,
-      paretoMetricWin: (winPp, pts) => `${winPp} percentage points, ${pts} points`,
-      paretoAllocation: (alloc) => `Allocation uses ${alloc}.`,
-      confirmatoryHeading: 'Confirmatory validation (seed 20261701)',
-      confirmatoryChip: '3,000 deals',
-      confirmatorySubtitle:
-        'F+Clean2 (FeedAndLead plus SingletonVoid and Trump4Plus) changes only 2.9% to 3.1% of non-forced moves. It beats F+All5 and clears zero against both FeedAndLead and v3_s2 Direct. Win margin equals P(win) minus P(loss).',
-      marginLabel: 'Margin',
-      strictWinLabel: 'Strict win',
+        'Average mistake cost per decision as you add more rules. Most of the value comes from the first 8 to 16 simple checks.',
+      paretoObjectiveAria: 'Chart metric',
+      paretoSvgAria: 'Chart showing average mistake cost versus number of rules',
+      earlyAndLate: 'Points lost',
+      winOnly: 'Win chance lost',
+      rulesAxis: 'Rules',
+      costAxisWin: 'Win chance lost (percentage points)',
+      costAxisPoints: 'Points lost per decision',
+      paretoPointSummary: (rules, sharePct) => `${rules} rules (${sharePct}% of full rule gain)`,
+      paretoMetricWin: (winPp) => `${winPp} percentage points lost per move`,
+      paretoMetricPoints: (pts) => `${pts} points lost per move`,
+      paretoFocus: (focus) => `Main focus covers ${focus}.`,
+      resultsHeading: 'How strong are the bots',
+      resultsChip: '3,000 deals',
+      resultsSubtitle:
+        'Each result below comes from 3,000 paired test deals. Every hand was played twice with swapped seats to cancel deal luck.',
+      winMarginLabel: 'Win advantage',
+      pointsPerDealLabel: 'Points per deal',
       policyGapFootnote:
-        'F+Clean2 still trails zero-search v3_s2 Direct by -14.867 percentage points win margin (-16.250 percentage points for FeedAndLead). That gap measures the full difference between static rules and the neural player.',
-      researchModeHeading: 'Research mode',
-      researchModeSubtitle:
-        'Enable the archived Phase 1 WANN network inspector during play when WANN bots are seated. It stays off by default so live games never expose hidden hands.',
-      wannInspectorOn: 'Disable omniscient WANN inspector',
-      wannInspectorOff: 'Enable omniscient WANN inspector',
+        'Even with all six rules, a rule-based player still trails the Neural AI by about 15 percentage points. Tracking played cards, trumps, and partner clues across all ten tricks makes a large difference.',
+      extraToolsHeading: 'Archived early AI inspector',
+      extraToolsSubtitle:
+        'Optionally view the older neuroevolution network when Early AI bots are seated. Kept off by default so live hands never leak hidden cards.',
+      inspectorOn: 'Hide early AI inspector',
+      inspectorOff: 'Allow early AI inspector',
     },
     debrief: {
-      ariaLabel: 'Deal debrief',
+      ariaLabel: 'Deal summary',
       matchVictory: 'Match won',
-      matchComplete: 'Match complete',
-      dealDebrief: 'Deal debrief',
+      matchComplete: 'Match over',
+      dealDebrief: 'Deal summary',
       bandeiraUs: 'Bandeira (+4 game points)',
       capoteUs: 'Capote (+2 game points)',
       dealWon: 'Deal won (+1 game point)',
@@ -419,19 +422,20 @@ export const COPY: Record<Locale, UiCopy> = {
       youAndPartner: 'You and partner',
       opponents: 'Opponents',
       cardPoints: 'card points',
-      totalDeckPoints: '120 points',
-      neuralAgreement: 'Neural v3 agreement',
-      handbookAgreement: 'Handbook agreement',
-      nonForcedTurns: 'non-forced turns',
-      cleanRulesLabel: 'F+Clean2 rules',
+      totalDeckPoints: '120 total',
+      neuralAgreement: 'Matched Neural AI',
+      rulesSeenStat: 'Handbook rules triggered',
+      freeChoices: 'choices with 2 or more cards',
+      triggeredThisHand: 'in this deal',
       notAvailable: 'Not available',
-      biggestGapsHeading: 'Biggest decision gaps',
+      biggestGapsHeading: 'Two biggest mistakes',
       trickMoveLine: (trick, seat, card) => `Trick ${trick}. ${seat} played ${card}.`,
-      preferredLine: (nnCard, hbCard) => `Neural v3 preferred ${nnCard}. Handbook preferred ${hbCard}.`,
-      cleanHandBanner: 'Clean deal. Every decision matched Neural v3 closely.',
+      aiPreferredLine: (nnCard) => `Neural AI preferred ${nnCard}.`,
+      aiAndRuleLine: (nnCard, hbCard) => `Neural AI preferred ${nnCard}. Handbook rule suggested ${hbCard}.`,
+      cleanHandBanner: 'Clean deal. Every move matched the Neural AI closely.',
       rulesSeenHeading: 'Handbook rules in this deal',
-      dealSeedLabel: 'Deal seed',
-      copySeed: 'Copy seed',
+      dealNumberLabel: 'Deal number',
+      copyNumber: 'Copy number',
       copied: 'Copied',
       replayDeal: 'Replay deal',
       nextDeal: 'Next deal',
@@ -440,63 +444,63 @@ export const COPY: Record<Locale, UiCopy> = {
     settings: {
       ariaLabel: 'Table setup',
       heading: 'Table setup',
-      subtitle: 'Bot choices stay pinned for the whole deal so seats never switch mid-hand.',
+      subtitle: 'Selected bots stay fixed for the full deal.',
       closeAria: 'Close table setup',
       presets: {
-        allNeural: 'All Neural v3',
-        allHandbook: 'All Handbook',
-        handbookPartner: 'Handbook partner vs Neural',
-        legacyWann: 'Legacy WANN',
+        allNeural: 'All Neural AI',
+        allHandbook: 'All Handbook bots',
+        handbookPartner: 'Handbook partner vs AI',
+        earlyAi: 'Archived early AI',
       },
       seatRoles: {
-        partner: 'Seat 2 (Top, your team)',
-        leftOpp: 'Seat 1 (Left)',
-        rightOpp: 'Seat 3 (Right)',
+        partner: 'Top seat (your partner)',
+        leftOpp: 'Left seat (opponent)',
+        rightOpp: 'Right seat (opponent)',
       },
       neuralLoadingNotice:
-        'Neural v3 weights (2.4 MB) are still downloading. Deals use Handbook until loading finishes.',
+        'The Neural AI is still loading. Until it finishes, seats use the Handbook bot.',
       neuralFallbackNotice:
-        'Neural v3 weights failed to load. Seats assigned to Neural v3 will play Handbook (F+Clean2).',
-      botSpeed: 'Bot speed',
+        'The Neural AI could not load. Those seats will play using the Handbook bot.',
+      botSpeed: 'Play speed',
       speedFast: 'Fast (0.3 seconds)',
       speedNormal: 'Normal (0.6 seconds)',
-      speedRelaxed: 'Relaxed (1.0 second)',
-      dealSeedOptional: 'Deal seed (optional)',
-      randomSeedPlaceholder: 'Random seed',
+      speedRelaxed: 'Slow (1.0 second)',
+      dealNumberOptional: 'Deal number (optional)',
+      randomDealPlaceholder: 'Random deal',
       cancel: 'Cancel',
-      apply: 'Apply and deal new hand',
+      apply: 'Apply and deal',
     },
     inspector: {
-      title: (playerName) => `WANN inspector (${playerName})`,
-      closeAria: 'Close WANN inspector',
+      title: (playerName) => `Early AI network (${playerName})`,
+      closeAria: 'Close network inspector',
       leadBrain: 'Lead',
       followBrain: 'Follow',
-      positiveSign: '+1 sign (solid)',
-      negativeSign: '-1 sign (dashed)',
-      disabledConn: 'disabled',
-      activeNode: 'active > 0.45',
+      positiveSign: '+1 weight (solid)',
+      negativeSign: '-1 weight (dashed)',
+      disabledConn: 'off',
+      activeNode: 'active',
       idleNode: 'idle',
       outputDescriptions: [
-        'RANK weights card rank, preferring higher ranks when positive.',
-        'POINTS weights card point value, preferring scoring cards when positive.',
-        'TRUMP weights playing a trump card versus holding it.',
-        'WINS weights winning the current trick versus conceding it.',
-        'CAPTURES weights the total points captured when winning the trick.',
-        'VOID weights playing the last card of a suit to create a void.',
+        'RANK prefers higher cards when positive.',
+        'POINTS prefers point cards when positive.',
+        'TRUMP prefers playing a trump over saving it.',
+        'WINS prefers winning the trick over ducking.',
+        'CAPTURES values taking points in the current trick.',
+        'VOID prefers clearing the last card of a suit.',
       ],
     },
   },
   pt: {
     brandTitle: 'Sueca Lab',
-    brandSubtitle: 'Jogo e manual empírico',
-    bootFailed: 'O Sueca Lab falhou ao iniciar',
-    bootLoading: 'A baralhar as cartas e a carregar o motor de estratégia...',
+    brandSubtitle: 'Jogo e guia de estratégia',
+    bootFailed: 'O Sueca Lab não conseguiu iniciar',
+    bootLoading: 'A baralhar as cartas e a carregar a IA...',
     us: 'Nós',
     them: 'Eles',
     pointsLeft: (n) => `${n} pontos por jogar`,
-    pointsToWinTitle: '61 pontos ganham o jogo',
+    pointsToWinTitle: '61 pontos ganham a mão',
     trump: 'Trunfo',
-    trumpTitle: (suitName) => `O naipe de trunfo é ${suitName}`,
+    trumpTitle: (suitName) => `O trunfo é ${suitName}`,
     trick: 'Vaza',
     trickTitle: 'Vaza atual em 10',
     match: 'Partida',
@@ -507,7 +511,7 @@ export const COPY: Record<Locale, UiCopy> = {
       play: 'Jogar',
       coach: 'Treinador',
       handbook: 'Manual',
-      research: 'Estudo',
+      research: 'Dados',
     },
     seats: {
       you: 'Eu',
@@ -520,18 +524,18 @@ export const COPY: Record<Locale, UiCopy> = {
     cardAria: (rankName, suitName, isTrump, points, playable) =>
       `${rankName} de ${suitName}${isTrump ? ', trunfo' : ''}${
         points > 0 ? `, ${points} pontos` : ''
-      }${!playable ? ', jogada ilegal' : ''}`,
+      }${!playable ? ', não podes jogar esta carta' : ''}`,
     cardsRemaining: (n) => `${n} cartas na mão`,
     zeroCards: '0 cartas',
     hintTags: {
-      both: 'Ambos',
-      neural: 'Neural',
+      both: 'IA + Regra',
+      neural: 'IA',
       handbook: 'Regra',
     },
     table: {
       ariaLabel: 'Mesa de Sueca',
       yourHandAria: 'A tua mão',
-      voidTitle: 'Falhas reveladas na mesa',
+      voidTitle: 'Naipes que este jogador já não tem',
       trickLabel: (n) => `Vaza ${n}`,
       pointsOnTable: (n) => `${n} pontos na mesa`,
       seatWonPoints: (seat, pts) => `${seat} ganhou ${pts} pontos`,
@@ -548,105 +552,106 @@ export const COPY: Record<Locale, UiCopy> = {
       hintsOff: 'Dicas desligadas',
       reviewMove: 'Rever jogada',
       forcedHint: (card) => `Só tens uma carta legal (${card}).`,
-      bothHint: (card) => `Tanto o Neural v3 como o manual preferem ${card}.`,
+      bothHint: (card) => `Tanto a IA como a regra do manual escolhem ${card}.`,
       splitHint: (neuralCard, handbookCard) =>
-        `O Neural v3 prefere ${neuralCard}. O manual prefere ${handbookCard}.`,
-      handbookHint: (card) => `O manual prefere ${card}.`,
-      inspectWannTitle: 'Abrir o inspetor arquivado da WANN',
-      openEvidenceHint: (cue) => `${cue} Clica para abrir a evidência do manual.`,
+        `A IA prefere ${neuralCard}. A regra do manual sugere ${handbookCard}.`,
+      aiOnlyHint: (neuralCard) => `A IA recomenda ${neuralCard}.`,
+      handbookHint: (card) => `A regra do manual sugere ${card}.`,
+      inspectEarlyAiTitle: 'Ver a rede da IA inicial arquivada',
+      openEvidenceHint: (cue) => `${cue} Clica para ler a regra.`,
     },
     coach: {
-      winProbabilityHeading: 'Probabilidade de vitória',
-      statusReady: 'v3_s2 ativo',
-      statusLoading: 'A carregar v3_s2',
-      statusFallback: 'Apenas manual',
+      winProbabilityHeading: 'Hipótese de vitória',
+      statusReady: 'IA ativa',
+      statusLoading: 'A carregar IA',
+      statusFallback: 'Só regras',
       winLabel: 'Vitória',
       tieLabel: 'Empate',
       lossLabel: 'Derrota',
-      estimatedPoints: 'Pontos estimados',
-      pulseAria: 'Probabilidades estimadas de vitória, empate e derrota',
+      estimatedPoints: 'Pontos esperados',
+      pulseAria: 'Hipóteses estimadas de vitória, empate e derrota',
       pulseFootnote: (trickNumber) =>
-        `Estimativa direta do v3_s2 na tua vez na vaza ${trickNumber}. Usa apenas a tua mão e as jogadas públicas.`,
+        `Atualizado na tua vez na vaza ${trickNumber}. Usa apenas a tua mão e as vazas já jogadas.`,
       pulseFallbackEmpty:
-        'Os pesos neurais não carregaram. A mesa usa as regras validadas do manual F+Clean2.',
-      pulseWaitingEmpty:
-        'Faz a tua primeira jogada para ver a probabilidade de vitória e os pontos esperados.',
+        'A IA neural não carregou. A mesa está a jogar com o bot de regras.',
+      pulseWaitingEmpty: 'Joga a tua primeira carta para ver a hipótese de vitória e os pontos esperados.',
       moveReviewHeading: 'Análise da jogada',
       prevMoveAria: 'Jogada anterior',
       nextMoveAria: 'Jogada seguinte',
       trickCounter: (trick, idx, total) => `Vaza ${trick} (${idx}/${total})`,
-      forcedMove: 'Jogada forçada',
-      handbookOnlyMode: 'Apenas manual',
-      bestMovePoints: 'Melhor jogada (0.0 pontos de perda)',
-      bestMoveWin: 'Melhor jogada (0.0 pontos percentuais de perda)',
+      forcedMove: 'Única carta legal',
+      ruleOnlyMode: 'Só regras',
+      bestMovePoints: 'Melhor jogada',
+      bestMoveWin: 'Melhor jogada',
       pointsGap: (pts) => `-${pts} pontos esperados`,
       winGap: (pp) => `-${pp} pontos percentuais`,
       youPlayed: 'Jogaste',
-      handbookChoice: 'Manual',
-      neuralChoice: 'Neural v3',
+      handbookChoice: 'Regra do manual',
+      neuralChoice: 'IA Neural',
       earlyGameDetail: (playedPts, bestPts) =>
-        `Nas vazas 1 a 5, o v3_s2 avalia pontos esperados (${playedPts} contra ${bestPts} pontos).`,
+        `Nas vazas 1 a 5, a IA tenta maximizar pontos (${playedPts} contra ${bestPts} pontos esperados).`,
       lateGameDetail: (playedPct, bestPct) =>
-        `Nas vazas 6 a 10, o v3_s2 avalia probabilidade de vitória (${playedPct}% contra ${bestPct}%).`,
-      disagreeHeading: 'Quando o treinador discorda',
+        `A partir da vaza 6, a IA foca-se em ganhar a mão (${playedPct}% contra ${bestPct}%).`,
+      noRuleAppliesNote:
+        'Nenhuma regra simples do manual cobre esta jogada. A IA decide contando as cartas e os trunfos que já saíram.',
+      disagreeHeading: 'Porque a IA e a regra discordam',
       disagreeBody: (ruleLabel, hbCard, nnCard) =>
-        `O manual (${ruleLabel}) escolhe ${hbCard}. O Neural v3 escolhe ${nnCard} com base no histórico completo e na inferência de cartas.`,
-      seeEvidence: 'Abrir evidência do manual',
+        `${ruleLabel} sugere ${hbCard}. A IA Neural prefere ${nnCard} porque acompanha todas as cartas jogadas e estima onde estão as cartas altas que faltam.`,
+      seeEvidence: 'Ler esta regra no manual',
       reviewEmpty:
-        'Depois de cada carta que jogares, este painel compara a tua escolha com o manual e com o Neural v3.',
-      radarHeading: 'Radar de cartas ocultas',
-      radarCardsCount: (n) => `${n} cartas chave`,
-      radarPublicLabel: 'Estimativas públicas',
+        'Depois de cada carta que jogares, o treinador compara a tua escolha com a IA Neural e com as regras do manual.',
+      radarHeading: 'Onde estão as cartas altas que faltam',
+      radarCardsCount: (n) => `Faltam ${n} cartas`,
+      radarPublicLabel: 'Estimativas',
       show: 'Mostrar',
       hide: 'Ocultar',
       radarFootnote:
-        'Probabilidade estimada de quem tem os trunfos, Ases e Setes ainda por sair, apenas com informação pública.',
+        'Estimativa da IA sobre quem tem os trunfos, Ases e Setes ainda por sair, apenas com o que já foi jogado.',
       radarCardCol: 'Carta',
-      radarEmpty: 'Espera pela tua vez com o Neural v3 ativo para ver as probabilidades das cartas.',
+      radarEmpty: 'Espera pela tua vez com a IA Neural ativa para ver as estimativas.',
     },
     handbook: {
-      rulesHeading: 'Cinco regras validadas de Sueca',
+      rulesHeading: 'Seis regras que vale a pena lembrar',
+      rulesChip: 'Testado',
       rulesSubtitle:
-        'Cada regra passou pela descoberta contrafactual em 128 mundos e pela validação em 3.000 jogos completos.',
+        'Seis regras simples que melhoram os resultados em milhares de mãos testadas. Ajudam a jogar Sueca de forma muito mais limpa, mas contar cartas continua a bater regras fixas.',
       whenApplies: 'Quando se aplica',
-      action: 'Ação',
-      counterfactualEvidence: 'Evidência contrafactual',
-      fullGameValidation: 'Validação em jogo completo',
-      exception: 'Exceção',
-      wisdomHeading: 'Sabedoria tradicional da Sueca (W1 a W10)',
+      action: 'O que jogar',
+      whyItWorks: 'O que os testes mostraram',
+      watchOut: 'Atenção',
+      wisdomHeading: 'Dez conselhos comuns de Sueca postos à prova',
       wisdomSubtitle:
-        'Estimativas em 6.000 jogos de teste com CriticDepth1PIMC(128). De W1 a W5, cada diferença compara a melhor carta legal do professor em cada classe.',
-      filterAll: 'Todas as 10',
+        'Testámos dez ideias clássicas da Sueca em 6.000 mãos contra jogadores fortes para ver quais funcionam mesmo.',
+      filterAll: 'Todos os 10',
       pointsLabel: 'Pontos',
       winLabel: 'Vitória',
-      statesLabel: 'Estados',
-      paretoHeading: 'Fronteira de complexidade e arrependimento',
+      paretoHeading: 'De quantas regras precisas',
       paretoSubtitle:
-        'Total de folhas de árvores de decisão nos seis dilemas binários. Regras constantes custam zero folhas.',
-      paretoObjectiveAria: 'Objetivo da fronteira de Pareto',
-      paretoSvgAria: 'Fronteira de Pareto entre folhas da árvore e arrependimento fora da amostra',
-      phaseAligned: 'Por fase',
-      pureWin: 'Vitória pura',
-      leavesAxis: 'Folhas',
-      regretAxisPhase: 'Arrependimento (x 0.001)',
-      regretAxisWin: 'Perda de vitória (pontos percentuais)',
-      paretoPointSummary: (leaves, sharePct) => `${leaves} folhas (${sharePct}% do ganho de 31 folhas)`,
-      paretoMetricPhase: (obj, pts) => `${obj} objetivo, ${pts} pontos`,
-      paretoMetricWin: (winPp, pts) => `${winPp} pontos percentuais, ${pts} pontos`,
-      paretoAllocation: (alloc) => `Alocação com ${alloc}.`,
-      confirmatoryHeading: 'Validação confirmatória (seed 20261701)',
-      confirmatoryChip: '3.000 jogos',
-      confirmatorySubtitle:
-        'O F+Clean2 (FeedAndLead com SingletonVoid e Trump4Plus) altera apenas 2,9% a 3,1% das decisões não forçadas. Bate o F+All5 e supera zero contra o FeedAndLead e o v3_s2 Direct. A margem de vitória é P(vitória) menos P(derrota).',
-      marginLabel: 'Margem',
-      strictWinLabel: 'Vitória estrita',
+        'Custo médio de erro por jogada à medida que adicionas regras. Quase todo o ganho vem das primeiras 8 a 16 decisões simples.',
+      paretoObjectiveAria: 'Métrica do gráfico',
+      paretoSvgAria: 'Gráfico do custo médio de erro por número de regras',
+      earlyAndLate: 'Pontos perdidos',
+      winOnly: 'Vitória perdida',
+      rulesAxis: 'Regras',
+      costAxisWin: 'Vitória perdida (pontos percentuais)',
+      costAxisPoints: 'Pontos perdidos por jogada',
+      paretoPointSummary: (rules, sharePct) => `${rules} regras (${sharePct}% do ganho total)`,
+      paretoMetricWin: (winPp) => `${winPp} pontos percentuais perdidos por jogada`,
+      paretoMetricPoints: (pts) => `${pts} pontos perdidos por jogada`,
+      paretoFocus: (focus) => `Foco principal em ${focus}.`,
+      resultsHeading: 'Força real de cada jogador',
+      resultsChip: '3.000 mãos',
+      resultsSubtitle:
+        'Cada resultado vem de 3.000 mãos emparelhadas. Cada distribuição foi jogada duas vezes com lugares trocados para anular a sorte do baralho.',
+      winMarginLabel: 'Vantagem de vitória',
+      pointsPerDealLabel: 'Pontos por mão',
       policyGapFootnote:
-        'O F+Clean2 ainda fica -14,867 pontos percentuais atrás do v3_s2 Direct (-16,250 pontos percentuais para o FeedAndLead). Essa diferença mede a distância total entre regras compactas e o jogador neural.',
-      researchModeHeading: 'Modo de investigação',
-      researchModeSubtitle:
-        'Ativa o inspetor arquivado da rede WANN da Fase 1 quando houver bots WANN na mesa. Fica desligado por defeito para não expor mãos ocultas durante o jogo.',
-      wannInspectorOn: 'Desativar inspetor WANN omnisciente',
-      wannInspectorOff: 'Ativar inspetor WANN omnisciente',
+        'Mesmo com as seis regras, um jogador de regras fixas ainda perde cerca de 15 pontos percentuais para a IA Neural. Contar cartas, trunfos e sinais do parceiro ao longo das dez vazas faz uma grande diferença.',
+      extraToolsHeading: 'Inspetor da IA inicial arquivada',
+      extraToolsSubtitle:
+        'Permite ver a rede da experiência anterior quando houver bots da IA inicial na mesa. Fica desligado por defeito para não mostrar cartas escondidas.',
+      inspectorOn: 'Ocultar inspetor da IA inicial',
+      inspectorOff: 'Ativar inspetor da IA inicial',
     },
     debrief: {
       ariaLabel: 'Resumo da mão',
@@ -663,19 +668,20 @@ export const COPY: Record<Locale, UiCopy> = {
       youAndPartner: 'Tu e parceiro',
       opponents: 'Adversários',
       cardPoints: 'pontos de cartas',
-      totalDeckPoints: '120 pontos',
-      neuralAgreement: 'Acordo com Neural v3',
-      handbookAgreement: 'Acordo com o manual',
-      nonForcedTurns: 'jogadas não forçadas',
-      cleanRulesLabel: 'regras F+Clean2',
+      totalDeckPoints: '120 no total',
+      neuralAgreement: 'Igual à IA Neural',
+      rulesSeenStat: 'Regras do manual usadas',
+      freeChoices: 'jogadas com 2 ou mais cartas',
+      triggeredThisHand: 'nesta mão',
       notAvailable: 'Indisponível',
-      biggestGapsHeading: 'Maiores desvios de decisão',
+      biggestGapsHeading: 'Dois maiores erros',
       trickMoveLine: (trick, seat, card) => `Vaza ${trick}. ${seat} jogou ${card}.`,
-      preferredLine: (nnCard, hbCard) => `O Neural v3 preferiu ${nnCard}. O manual preferiu ${hbCard}.`,
-      cleanHandBanner: 'Mão limpa. Todas as decisões acompanharam de perto o Neural v3.',
+      aiPreferredLine: (nnCard) => `A IA Neural preferiu ${nnCard}.`,
+      aiAndRuleLine: (nnCard, hbCard) => `A IA Neural preferiu ${nnCard}. O manual sugeriu ${hbCard}.`,
+      cleanHandBanner: 'Mão limpa. Todas as jogadas acompanharam de perto a IA Neural.',
       rulesSeenHeading: 'Regras do manual nesta mão',
-      dealSeedLabel: 'Seed da mão',
-      copySeed: 'Copiar seed',
+      dealNumberLabel: 'Número da mão',
+      copyNumber: 'Copiar número',
       copied: 'Copiado',
       replayDeal: 'Repetir mão',
       nextDeal: 'Próxima mão',
@@ -684,49 +690,49 @@ export const COPY: Record<Locale, UiCopy> = {
     settings: {
       ariaLabel: 'Configuração da mesa',
       heading: 'Configuração da mesa',
-      subtitle: 'Os bots ficam fixos durante toda a mão para nunca mudarem a meio do jogo.',
+      subtitle: 'Os bots escolhidos mantêm-se fixos durante toda a mão.',
       closeAria: 'Fechar configuração da mesa',
       presets: {
-        allNeural: 'Tudo Neural v3',
-        allHandbook: 'Tudo Manual',
-        handbookPartner: 'Parceiro Manual vs Neural',
-        legacyWann: 'WANN legado',
+        allNeural: 'Tudo IA Neural',
+        allHandbook: 'Tudo bots do manual',
+        handbookPartner: 'Parceiro do manual vs IA',
+        earlyAi: 'IA inicial arquivada',
       },
       seatRoles: {
-        partner: 'Lugar 2 (Topo, a tua equipa)',
-        leftOpp: 'Lugar 1 (Esquerda)',
-        rightOpp: 'Lugar 3 (Direita)',
+        partner: 'Lugar de cima (o teu parceiro)',
+        leftOpp: 'Lugar esquerdo (adversário)',
+        rightOpp: 'Lugar direito (adversário)',
       },
       neuralLoadingNotice:
-        'Os pesos do Neural v3 (2,4 MB) ainda estão a transferir. As mãos usam o manual até terminar.',
+        'A IA Neural ainda está a carregar. Até terminar, esses lugares jogam com o bot do manual.',
       neuralFallbackNotice:
-        'Os pesos do Neural v3 falharam ao carregar. Os lugares atribuídos ao Neural v3 jogam com o manual F+Clean2.',
-      botSpeed: 'Ritmo dos bots',
+        'A IA Neural não carregou. Esses lugares vão jogar com o bot do manual.',
+      botSpeed: 'Velocidade de jogo',
       speedFast: 'Rápido (0,3 segundos)',
       speedNormal: 'Normal (0,6 segundos)',
-      speedRelaxed: 'Calmo (1,0 segundo)',
-      dealSeedOptional: 'Seed da mão (opcional)',
-      randomSeedPlaceholder: 'Seed aleatória',
+      speedRelaxed: 'Lento (1,0 segundo)',
+      dealNumberOptional: 'Número da mão (opcional)',
+      randomDealPlaceholder: 'Mão aleatória',
       cancel: 'Cancelar',
-      apply: 'Aplicar e dar nova mão',
+      apply: 'Aplicar e dar cartas',
     },
     inspector: {
-      title: (playerName) => `Inspetor WANN (${playerName})`,
-      closeAria: 'Fechar inspetor WANN',
+      title: (playerName) => `Rede da IA inicial (${playerName})`,
+      closeAria: 'Fechar inspetor de rede',
       leadBrain: 'Saída',
       followBrain: 'Assistir',
-      positiveSign: 'sinal +1 (contínuo)',
-      negativeSign: 'sinal -1 (tracejado)',
-      disabledConn: 'desativada',
-      activeNode: 'ativo > 0.45',
+      positiveSign: 'peso +1 (contínuo)',
+      negativeSign: 'peso -1 (tracejado)',
+      disabledConn: 'desligado',
+      activeNode: 'ativo',
       idleNode: 'inativo',
       outputDescriptions: [
-        'RANK pondera o valor hierárquico da carta, preferindo cartas altas quando positivo.',
-        'POINTS pondera os pontos da carta, preferindo cartas pontuadas quando positivo.',
-        'TRUMP pondera jogar trunfo em vez de o guardar.',
-        'WINS pondera ganhar a vaza atual em vez de a ceder.',
-        'CAPTURES pondera os pontos capturados ao ganhar a vaza.',
-        'VOID pondera jogar a última carta de um naipe para criar falha.',
+        'RANK prefere cartas mais altas quando positivo.',
+        'POINTS prefere cartas com pontos quando positivo.',
+        'TRUMP prefere jogar trunfo em vez de o guardar.',
+        'WINS prefere ganhar a vaza em vez de largar.',
+        'CAPTURES valoriza ganhar pontos na vaza atual.',
+        'VOID prefere jogar a última carta de um naipe.',
       ],
     },
   },

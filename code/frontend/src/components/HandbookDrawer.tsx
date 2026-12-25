@@ -12,13 +12,11 @@ interface HandbookDrawerProps {
 }
 
 const ParetoChart: React.FC<{ locale: Locale }> = ({ locale }) => {
-  const [objective, setObjective] = useState<'phase' | 'win'>('phase');
-  const [selectedBudget, setSelectedBudget] = useState<number>(8);
+  const [metric, setMetric] = useState<'win' | 'points'>('win');
+  const [selectedRules, setSelectedRules] = useState<number>(8);
   const copy = COPY[locale].handbook;
-  const content = getHandbookContent(locale);
-
-  const series = objective === 'phase' ? content.paretoPhase : content.paretoWin;
-  const activePoint = series.find((pt) => pt.budget === selectedBudget) ?? series[3];
+  const series = getHandbookContent(locale).pareto;
+  const activePoint = series.find((pt) => pt.rules === selectedRules) ?? series[3];
 
   const width = 340;
   const height = 165;
@@ -29,19 +27,17 @@ const ParetoChart: React.FC<{ locale: Locale }> = ({ locale }) => {
   const innerW = width - padL - padR;
   const innerH = height - padT - padB;
 
-  const yValues = series.map((pt) =>
-    objective === 'phase' ? pt.objectiveRegret * 1000 : pt.winRegretPp,
-  );
+  const yValues = series.map((pt) => (metric === 'win' ? pt.winRegretPp : pt.ptsRegret));
   const yMin = Math.min(...yValues) * 0.94;
   const yMax = Math.max(...yValues) * 1.04;
 
-  const xPos = (leaves: number) => padL + (leaves / 32) * innerW;
+  const xPos = (rules: number) => padL + (rules / 32) * innerW;
   const yPos = (val: number) => padT + ((yMax - val) / (yMax - yMin || 1)) * innerH;
 
   const pathD = series
     .map((pt, idx) => {
-      const val = objective === 'phase' ? pt.objectiveRegret * 1000 : pt.winRegretPp;
-      return `${idx === 0 ? 'M' : 'L'} ${xPos(pt.leavesUsed).toFixed(1)} ${yPos(val).toFixed(1)}`;
+      const val = metric === 'win' ? pt.winRegretPp : pt.ptsRegret;
+      return `${idx === 0 ? 'M' : 'L'} ${xPos(pt.rules).toFixed(1)} ${yPos(val).toFixed(1)}`;
     })
     .join(' ');
 
@@ -56,20 +52,20 @@ const ParetoChart: React.FC<{ locale: Locale }> = ({ locale }) => {
           <button
             type="button"
             role="tab"
-            aria-selected={objective === 'phase'}
-            className={objective === 'phase' ? 'is-active' : ''}
-            onClick={() => setObjective('phase')}
+            aria-selected={metric === 'win'}
+            className={metric === 'win' ? 'is-active' : ''}
+            onClick={() => setMetric('win')}
           >
-            {copy.phaseAligned}
+            {copy.winOnly}
           </button>
           <button
             type="button"
             role="tab"
-            aria-selected={objective === 'win'}
-            className={objective === 'win' ? 'is-active' : ''}
-            onClick={() => setObjective('win')}
+            aria-selected={metric === 'points'}
+            className={metric === 'points' ? 'is-active' : ''}
+            onClick={() => setMetric('points')}
           >
-            {copy.pureWin}
+            {copy.earlyAndLate}
           </button>
         </div>
       </div>
@@ -87,36 +83,36 @@ const ParetoChart: React.FC<{ locale: Locale }> = ({ locale }) => {
             <g key={frac}>
               <line x1={padL} y1={y} x2={width - padR} y2={y} className="pareto-grid" />
               <text x={padL - 6} y={y + 3} textAnchor="end" className="pareto-axis-label">
-                {objective === 'phase' ? labelVal.toFixed(1) : labelVal.toFixed(2)}
+                {labelVal.toFixed(2)}
               </text>
             </g>
           );
         })}
 
-        {[0, 8, 16, 24, 32].map((leafTick) => (
+        {[0, 8, 16, 24, 32].map((tick) => (
           <text
-            key={leafTick}
-            x={xPos(leafTick)}
+            key={tick}
+            x={xPos(tick)}
             y={height - 6}
             textAnchor="middle"
             className="pareto-axis-label"
           >
-            {leafTick}
+            {tick}
           </text>
         ))}
 
         <path d={pathD} className="pareto-line" fill="none" />
 
         {series.map((pt) => {
-          const val = objective === 'phase' ? pt.objectiveRegret * 1000 : pt.winRegretPp;
-          const cx = xPos(pt.leavesUsed);
+          const val = metric === 'win' ? pt.winRegretPp : pt.ptsRegret;
+          const cx = xPos(pt.rules);
           const cy = yPos(val);
-          const isSelected = pt.budget === activePoint.budget;
+          const isSelected = pt.rules === activePoint.rules;
           return (
             <g
-              key={pt.budget}
+              key={pt.rules}
               className="pareto-point"
-              onClick={() => setSelectedBudget(pt.budget)}
+              onClick={() => setSelectedRules(pt.rules)}
             >
               <circle
                 cx={cx}
@@ -129,29 +125,23 @@ const ParetoChart: React.FC<{ locale: Locale }> = ({ locale }) => {
         })}
 
         <text x={width / 2 + 12} y={height - 1} textAnchor="middle" className="pareto-caption">
-          {copy.leavesAxis}
+          {copy.rulesAxis}
         </text>
         <text x={6} y={11} className="pareto-caption">
-          {objective === 'phase' ? copy.regretAxisPhase : copy.regretAxisWin}
+          {metric === 'win' ? copy.costAxisWin : copy.costAxisPoints}
         </text>
       </svg>
 
       <div className="pareto-detail">
         <div className="pareto-detail-row">
-          <strong>{copy.paretoPointSummary(activePoint.leavesUsed, activePoint.sharePct.toFixed(1))}</strong>
+          <strong>{copy.paretoPointSummary(activePoint.rules, String(activePoint.sharePct))}</strong>
           <span className="pareto-metric">
-            {objective === 'phase'
-              ? copy.paretoMetricPhase(
-                  activePoint.objectiveRegret.toFixed(6),
-                  activePoint.ptsRegret.toFixed(3),
-                )
-              : copy.paretoMetricWin(
-                  activePoint.winRegretPp.toFixed(3),
-                  activePoint.ptsRegret.toFixed(3),
-                )}
+            {metric === 'win'
+              ? copy.paretoMetricWin(activePoint.winRegretPp.toFixed(2))
+              : copy.paretoMetricPoints(activePoint.ptsRegret.toFixed(2))}
           </span>
         </div>
-        <p className="panel-footnote">{copy.paretoAllocation(activePoint.allocation)}</p>
+        <p className="panel-footnote">{copy.paretoFocus(activePoint.focus)}</p>
       </div>
     </div>
   );
@@ -191,7 +181,7 @@ export const HandbookDrawer: React.FC<HandbookDrawerProps> = ({
         <div className="panel-card">
           <div className="panel-card-header">
             <h3>{copy.rulesHeading}</h3>
-            <span className="status-chip status-chip--ready">F+Clean2</span>
+            <span className="status-chip status-chip--ready">{copy.rulesChip}</span>
           </div>
           <p className="panel-footnote">{copy.rulesSubtitle}</p>
 
@@ -206,10 +196,9 @@ export const HandbookDrawer: React.FC<HandbookDrawerProps> = ({
                     onClick={() => setExpandedRule(isOpen ? null : rule.id)}
                     aria-expanded={isOpen}
                   >
-                    <span className="rule-num">R{rule.number}</span>
+                    <span className="rule-num">{rule.number}</span>
                     <span className="rule-title-block">
                       <strong>{rule.shortLabel}</strong>
-                      <span className="rule-code">{rule.code}</span>
                     </span>
                     <span className="rule-chevron">{isOpen ? '-' : '+'}</span>
                   </button>
@@ -222,12 +211,10 @@ export const HandbookDrawer: React.FC<HandbookDrawerProps> = ({
                         <dd>{rule.condition}</dd>
                         <dt>{copy.action}</dt>
                         <dd>{rule.recommendation}</dd>
-                        <dt>{copy.counterfactualEvidence}</dt>
-                        <dd>{rule.counterfactualEvidence}</dd>
-                        <dt>{copy.fullGameValidation}</dt>
-                        <dd>{rule.fullGameEvidence}</dd>
-                        <dt>{copy.exception}</dt>
-                        <dd>{rule.exception}</dd>
+                        <dt>{copy.whyItWorks}</dt>
+                        <dd>{rule.whyItWorks}</dd>
+                        <dt>{copy.watchOut}</dt>
+                        <dd>{rule.watchOut}</dd>
                       </dl>
                     </div>
                   )}
@@ -263,7 +250,7 @@ export const HandbookDrawer: React.FC<HandbookDrawerProps> = ({
                 className={`wisdom-item ${focusedWisdomId === item.id ? 'is-highlighted' : ''}`}
               >
                 <div className="wisdom-top">
-                  <span className="wisdom-id">{item.id}</span>
+                  <span className="wisdom-id">{item.number}.</span>
                   <strong className="wisdom-q">{item.question}</strong>
                   <span className={`verdict-badge verdict-badge--${item.verdictKey}`}>
                     {item.verdictLabel}
@@ -275,9 +262,6 @@ export const HandbookDrawer: React.FC<HandbookDrawerProps> = ({
                   </span>
                   <span>
                     {copy.winLabel} {item.winDelta}
-                  </span>
-                  <span>
-                    {copy.statesLabel} {item.states}
                   </span>
                 </div>
                 <p className="wisdom-summary">{item.summary}</p>
@@ -295,24 +279,21 @@ export const HandbookDrawer: React.FC<HandbookDrawerProps> = ({
 
       <div className="panel-card">
         <div className="panel-card-header">
-          <h3>{copy.confirmatoryHeading}</h3>
-          <span className="status-chip status-chip--ready">{copy.confirmatoryChip}</span>
+          <h3>{copy.resultsHeading}</h3>
+          <span className="status-chip status-chip--ready">{copy.resultsChip}</span>
         </div>
-        <p className="panel-footnote">{copy.confirmatorySubtitle}</p>
+        <p className="panel-footnote">{copy.resultsSubtitle}</p>
 
         <div className="results-list">
-          {content.confirmatory.map((row) => (
+          {content.matchups.map((row) => (
             <div key={row.label} className={`result-row result-row--${row.tone}`}>
               <div className="result-label">{row.label}</div>
               <div className="result-metrics">
                 <span>
-                  {copy.marginLabel} <strong>{row.winMargin}</strong>
+                  {copy.winMarginLabel} <strong>{row.winMargin}</strong>
                 </span>
                 <span>
-                  {copy.pointsLabel} {row.pts}
-                </span>
-                <span>
-                  {copy.strictWinLabel} {row.strictWin}
+                  {copy.pointsPerDealLabel} {row.pts}
                 </span>
               </div>
             </div>
@@ -324,15 +305,15 @@ export const HandbookDrawer: React.FC<HandbookDrawerProps> = ({
 
       <div className="panel-card">
         <div className="panel-card-header">
-          <h3>{copy.researchModeHeading}</h3>
+          <h3>{copy.extraToolsHeading}</h3>
         </div>
-        <p className="panel-footnote">{copy.researchModeSubtitle}</p>
+        <p className="panel-footnote">{copy.extraToolsSubtitle}</p>
         <button
           type="button"
           className={`research-toggle-btn ${researchInspectorEnabled ? 'is-on' : ''}`}
           onClick={onToggleResearchInspector}
         >
-          {researchInspectorEnabled ? copy.wannInspectorOn : copy.wannInspectorOff}
+          {researchInspectorEnabled ? copy.inspectorOn : copy.inspectorOff}
         </button>
       </div>
     </div>

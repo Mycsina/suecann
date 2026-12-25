@@ -7,6 +7,7 @@ import {
   botShortName,
   formatCard,
   getSuits,
+  isExplicitHandbookRule,
   seatLabel,
 } from '../types';
 import { Card, CardBackFan } from './Card';
@@ -48,7 +49,7 @@ const VoidPills: React.FC<{ voidMask: number; trump: number; locale: Locale }> =
             s.index === trump ? 'void-pill--trump' : ''
           }`}
         >
-          {locale === 'pt' ? `Sem ${s.symbol}` : `Void ${s.symbol}`}
+          {locale === 'pt' ? `Sem ${s.symbol}` : `Out ${s.symbol}`}
         </span>
       ))}
     </div>
@@ -99,12 +100,14 @@ export const TableArena: React.FC<TableArenaProps> = ({
     return { card: visualTrickCards[idx], order: idx };
   };
 
+  const ruleApplies = coachSnapshot ? isExplicitHandbookRule(coachSnapshot.primary_rule) : false;
+
   const getHintTag = (card: number): 'both' | 'neural' | 'handbook' | null => {
     if (!hintsEnabled || !isPlayerTurn || !coachSnapshot || coachSnapshot.forced) {
       return null;
     }
     const isNeural = coachSnapshot.neural_card === card;
-    const isHandbook = coachSnapshot.handbook_card === card;
+    const isHandbook = ruleApplies && coachSnapshot.handbook_card === card;
     if (isNeural && isHandbook) return 'both';
     if (isNeural) return 'neural';
     if (isHandbook) return 'handbook';
@@ -126,6 +129,9 @@ export const TableArena: React.FC<TableArenaProps> = ({
     const hb = formatCard(coachSnapshot.handbook_card);
     if (coachSnapshot.neural_card !== null) {
       const nn = formatCard(coachSnapshot.neural_card);
+      if (!ruleApplies) {
+        return copy.table.aiOnlyHint(nn);
+      }
       if (coachSnapshot.neural_card === coachSnapshot.handbook_card) {
         return copy.table.bothHint(nn);
       }
@@ -159,9 +165,9 @@ export const TableArena: React.FC<TableArenaProps> = ({
                 type="button"
                 className={`seat-inspect-btn ${inspectedSeat === seat ? 'is-active' : ''}`}
                 onClick={() => onInspectSeat(seat)}
-                title={copy.table.inspectWannTitle}
+                title={copy.table.inspectEarlyAiTitle}
               >
-                WANN
+                {locale === 'pt' ? 'Rede' : 'Net'}
               </button>
             )}
           </div>
