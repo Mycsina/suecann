@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useCallback, useRef, useEffect } from 'react';
+import { COPY, type Locale } from '../i18n';
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -21,6 +22,7 @@ export interface NetworkEval {
 }
 
 interface Props {
+  locale?: Locale;
   genome: GenomeData;
   evalData: NetworkEval | null;
   playerName: string;
@@ -37,16 +39,6 @@ const OUTPUT_COUNT = 6;
 // φ-utility knobs (Stage B resolver overhaul). The WANN emits one signed knob
 // per card-utility feature; the resolver plays argmax_{legal} Σ knob_k·φ_k.
 const OUTPUT_LABELS = ['RANK', 'POINTS', 'TRUMP', 'WINS', 'CAPTURES', 'VOID'];
-
-// Strategic meaning of each φ-utility knob (matching solver PHI_FEATURE_NAMES)
-const OUTPUT_DESCRIPTIONS: string[] = [
-  'RANK — weight on card rank (high rank preferred when positive).',
-  'POINTS — weight on card point value (high points preferred when positive).',
-  'TRUMP — preference for (positive) or against (negative) playing a trump.',
-  'WINS — preference for winning the current trick vs. conceding it.',
-  'CAPTURES — weight on the points captured if this card wins the trick.',
-  'VOID — preference for playing the last card of a suit (builds/keeps a void).',
-];
 
 // Full feature names matching the Rust FEATURE_NAMES array (35 features, redesigned)
 const FEATURE_NAMES: string[] = [
@@ -319,7 +311,14 @@ function computeLayout(genome: GenomeData): Layout {
 
 // ── Component ──────────────────────────────────────────────────────
 
-const NetworkInspectorPanel: React.FC<Props> = ({ genome, evalData, playerName, onClose }) => {
+const NetworkInspectorPanel: React.FC<Props> = ({
+  locale = 'en',
+  genome,
+  evalData,
+  playerName,
+  onClose,
+}) => {
+  const inspectorCopy = COPY[locale].inspector;
   const layout = useMemo(() => computeLayout(genome), [genome]);
 
   // Drag state
@@ -470,12 +469,12 @@ const NetworkInspectorPanel: React.FC<Props> = ({ genome, evalData, playerName, 
     >
       {/* Header — draggable */}
       <div className="inspector-header" onMouseDown={onHeaderMouseDown}>
-        <span className="inspector-title">🧠 WANN Inspector — {playerName}</span>
+        <span className="inspector-title">{inspectorCopy.title(playerName)}</span>
         <span className={`inspector-brain-badge ${evalData?.brain_type === 'lead' ? 'lead' : 'follow'}`}>
-          {evalData?.brain_type === 'lead' ? 'Lead Brain' : 'Follow Brain'}
+          {evalData?.brain_type === 'lead' ? inspectorCopy.leadBrain : inspectorCopy.followBrain}
         </span>
         <span className="inspector-node-count">
-          {layout.reachable.size} nodes · {reachableEdges.filter((e) => e.enabled).length} edges
+          {layout.reachable.size} / {reachableEdges.filter((e) => e.enabled).length}
         </span>
         <button
           type="button"
@@ -484,10 +483,10 @@ const NetworkInspectorPanel: React.FC<Props> = ({ genome, evalData, playerName, 
           aria-label={collapsed ? 'Expand' : 'Collapse'}
           title={collapsed ? 'Expand panel' : 'Collapse panel'}
         >
-          {collapsed ? '□' : '−'}
+          {collapsed ? '+' : '-'}
         </button>
-        <button type="button" className="inspector-close-btn" onClick={onClose} aria-label="Close inspector">
-          ✕
+        <button type="button" className="inspector-close-btn" onClick={onClose} aria-label={inspectorCopy.closeAria}>
+          x
         </button>
       </div>
 
@@ -655,7 +654,7 @@ const NetworkInspectorPanel: React.FC<Props> = ({ genome, evalData, playerName, 
                   } else if (isOut) {
                     const oi = nid - OUTPUT_START;
                     tooltipParts.push(`Output #${oi}: ${OUTPUT_LABELS[oi]}`);
-                    tooltipParts.push(OUTPUT_DESCRIPTIONS[oi]);
+                    tooltipParts.push(inspectorCopy.outputDescriptions[oi]);
                   } else if (isHid) {
                     const actName = ACT_NAMES[meta.act];
                     const aggName = AGG_NAMES[meta.agg];
@@ -767,11 +766,11 @@ const NetworkInspectorPanel: React.FC<Props> = ({ genome, evalData, playerName, 
 
           {/* Legend */}
           <div className="inspector-legend">
-            <span className="legend-item"><span className="leg-line solid-cyan" />+1 sign (solid)</span>
-            <span className="legend-item"><span className="leg-line dashed-gold" />−1 sign (dashed)</span>
-            <span className="legend-item"><span className="leg-line dotted-gray" />disabled</span>
-            <span className="legend-item"><span className="leg-dot active" />active &gt;0.45</span>
-            <span className="legend-item"><span className="leg-dot idle" />idle</span>
+            <span className="legend-item"><span className="leg-line solid-cyan" />{inspectorCopy.positiveSign}</span>
+            <span className="legend-item"><span className="leg-line dashed-gold" />{inspectorCopy.negativeSign}</span>
+            <span className="legend-item"><span className="leg-line dotted-gray" />{inspectorCopy.disabledConn}</span>
+            <span className="legend-item"><span className="leg-dot active" />{inspectorCopy.activeNode}</span>
+            <span className="legend-item"><span className="leg-dot idle" />{inspectorCopy.idleNode}</span>
           </div>
 
           {/* Output bar chart */}
@@ -781,7 +780,7 @@ const NetworkInspectorPanel: React.FC<Props> = ({ genome, evalData, playerName, 
               const pct = Math.round(Math.max(0, Math.min(1, val)) * 100);
               const chosen = val > 0 && outputs.every((o, i) => i === idx || val >= o - 1e-9);
               return (
-                <div key={name} className={`obar-item ${chosen ? 'chosen' : ''}`} title={OUTPUT_DESCRIPTIONS[idx]}>
+                <div key={name} className={`obar-item ${chosen ? 'chosen' : ''}`} title={inspectorCopy.outputDescriptions[idx]}>
                   <span className="obar-label">{name}</span>
                   <div className="obar-track">
                     <div className="obar-fill" style={{ width: `${pct}%` }} />

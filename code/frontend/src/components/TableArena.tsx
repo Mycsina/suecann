@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
-import { DILEMMA_META } from '../data/handbookData';
+import { getHandbookContent } from '../data/handbookData';
+import { COPY, type Locale } from '../i18n';
 import {
   type HumanCoachSnapshot,
-  SUITS,
   type WasmGameState,
   botShortName,
   formatCard,
+  getSuits,
   seatLabel,
 } from '../types';
 import { Card, CardBackFan } from './Card';
 
 interface TableArenaProps {
+  locale: Locale;
   gameState: WasmGameState;
   visualTrickCards: number[];
   visualTrickSeats: number[];
@@ -29,11 +31,16 @@ interface TableArenaProps {
   onInspectSeat: (seat: number) => void;
 }
 
-const VoidPills: React.FC<{ voidMask: number; trump: number }> = ({ voidMask, trump }) => {
-  const voidSuits = SUITS.filter((s) => (voidMask & (1 << s.index)) !== 0);
+const VoidPills: React.FC<{ voidMask: number; trump: number; locale: Locale }> = ({
+  voidMask,
+  trump,
+  locale,
+}) => {
+  const suits = getSuits(locale);
+  const voidSuits = suits.filter((s) => (voidMask & (1 << s.index)) !== 0);
   if (voidSuits.length === 0) return null;
   return (
-    <div className="void-pills" title="Publicly revealed voids">
+    <div className="void-pills" title={COPY[locale].table.voidTitle}>
       {voidSuits.map((s) => (
         <span
           key={s.index}
@@ -41,7 +48,7 @@ const VoidPills: React.FC<{ voidMask: number; trump: number }> = ({ voidMask, tr
             s.index === trump ? 'void-pill--trump' : ''
           }`}
         >
-          Ø{s.symbol}
+          {locale === 'pt' ? `Sem ${s.symbol}` : `Void ${s.symbol}`}
         </span>
       ))}
     </div>
@@ -49,6 +56,7 @@ const VoidPills: React.FC<{ voidMask: number; trump: number }> = ({ voidMask, tr
 };
 
 export const TableArena: React.FC<TableArenaProps> = ({
+  locale,
   gameState,
   visualTrickCards,
   visualTrickSeats,
@@ -67,20 +75,23 @@ export const TableArena: React.FC<TableArenaProps> = ({
   onInspectSeat,
 }) => {
   const [showLastTrick, setShowLastTrick] = useState(false);
+  const copy = COPY[locale];
+  const suits = getSuits(locale);
+  const dilemmaMap = getHandbookContent(locale).dilemmas;
 
   const isPlayerTurn = gameState.current_player === 0 && !gameState.is_over && !trickBanner;
   const legalSet = new Set(gameState.legal_moves);
 
-  const ledSuitMeta = gameState.led_suit < 4 ? SUITS[gameState.led_suit] : null;
+  const ledSuitMeta = gameState.led_suit < 4 ? suits[gameState.led_suit] : null;
   const turnStatusText = gameState.is_over
-    ? 'Deal complete'
+    ? copy.table.dealComplete
     : trickBanner
-      ? `${seatLabel(trickBanner.winner)} takes +${trickBanner.points} pts`
+      ? copy.table.seatWonPoints(seatLabel(trickBanner.winner, locale), trickBanner.points)
       : isPlayerTurn
         ? ledSuitMeta
-          ? `Your turn · Follow ${ledSuitMeta.symbol} ${ledSuitMeta.name}`
-          : 'Your turn · Lead any card'
-        : `${seatLabel(gameState.current_player)} is thinking...`;
+          ? copy.table.followSuitTurn(ledSuitMeta.symbol, ledSuitMeta.name)
+          : copy.table.leadTurn
+        : copy.table.seatThinking(seatLabel(gameState.current_player, locale));
 
   const getPlayedForSeat = (seat: number) => {
     const idx = visualTrickSeats.indexOf(seat);
@@ -103,67 +114,69 @@ export const TableArena: React.FC<TableArenaProps> = ({
   const activeDilemmas =
     isPlayerTurn && coachSnapshot && !coachSnapshot.forced
       ? coachSnapshot.dilemmas
-          .map((id) => DILEMMA_META[id])
+          .map((id) => dilemmaMap[id])
           .filter((item): item is NonNullable<typeof item> => Boolean(item))
       : [];
 
   const hintSentence = (() => {
     if (!hintsEnabled || !isPlayerTurn || !coachSnapshot) return null;
     if (coachSnapshot.forced) {
-      return `Only one legal card (${formatCard(coachSnapshot.handbook_card)}).`;
+      return copy.table.forcedHint(formatCard(coachSnapshot.handbook_card));
     }
     const hb = formatCard(coachSnapshot.handbook_card);
     if (coachSnapshot.neural_card !== null) {
       const nn = formatCard(coachSnapshot.neural_card);
       if (coachSnapshot.neural_card === coachSnapshot.handbook_card) {
-        return `Both Neural v3 and Handbook favor ${nn}.`;
+        return copy.table.bothHint(nn);
       }
-      return `Neural v3 prefers ${nn}; Handbook prefers ${hb}.`;
+      return copy.table.splitHint(nn, hb);
     }
-    return `Handbook favors ${hb}.`;
+    return copy.table.handbookHint(hb);
   })();
 
   const renderSeatCard = (seat: 1 | 2 | 3, orientation: 'horizontal' | 'vertical') => {
     const active = gameState.current_player === seat && !gameState.is_over && !trickBanner;
-    const role = seat === 2 ? 'Partner' : seat === 1 ? 'Opponent L' : 'Opponent R';
+    const role = seatLabel(seat, locale);
     const count = gameState.other_hands_sizes[seat] ?? 0;
     const showInspect = canInspectSeat(seat);
     return (
       <div className={`seat-panel seat-panel--${seat}`}>
-        <div className={`seat-badge ${active ? 'seat-badge--active' : ''} ${seat === 2 ? 'seat-badge--ally' : ''}`}>
+        <div
+          className={`seat-badge ${active ? 'seat-badge--active' : ''} ${
+            seat === 2 ? 'seat-badge--ally' : ''
+          }`}
+        >
           <div className="seat-badge-top">
             <span className="seat-role">{role}</span>
             <span className="seat-count">{count}</span>
           </div>
           <div className="seat-badge-sub">
             <span className="seat-bot-name">
-              {botShortName(gameState.bot_types[seat], gameState.neural_loaded)}
+              {botShortName(gameState.bot_types[seat], gameState.neural_loaded, locale)}
             </span>
             {showInspect && (
               <button
                 type="button"
                 className={`seat-inspect-btn ${inspectedSeat === seat ? 'is-active' : ''}`}
                 onClick={() => onInspectSeat(seat)}
-                title="Inspect legacy WANN network (Research mode)"
+                title={copy.table.inspectWannTitle}
               >
                 WANN
               </button>
             )}
           </div>
-          <VoidPills voidMask={gameState.voids[seat] ?? 0} trump={gameState.trump} />
+          <VoidPills voidMask={gameState.voids[seat] ?? 0} trump={gameState.trump} locale={locale} />
         </div>
-        <CardBackFan count={count} orientation={orientation} />
+        <CardBackFan count={count} orientation={orientation} locale={locale} />
       </div>
     );
   };
 
   return (
-    <section className="table-stage" aria-label="Sueca card table">
+    <section className="table-stage" aria-label={copy.table.ariaLabel}>
       <div className="felt-surface">
-        {/* Top seat: Partner (Seat 2) */}
         <div className="table-seat-top">{renderSeatCard(2, 'horizontal')}</div>
 
-        {/* Middle row: Left (Seat 1), Center Trick Mat, Right (Seat 3) */}
         <div className="table-middle-row">
           <div className="table-seat-side">{renderSeatCard(1, 'vertical')}</div>
 
@@ -180,6 +193,7 @@ export const TableArena: React.FC<TableArenaProps> = ({
                   >
                     <Card
                       card={played.card}
+                      locale={locale}
                       trumpSuit={gameState.trump}
                       size="table"
                       isWinning={visualTrickWinner === seat}
@@ -191,15 +205,17 @@ export const TableArena: React.FC<TableArenaProps> = ({
 
               {visualTrickCards.length === 0 && !trickBanner && (
                 <div className="trick-empty-cue">
-                  <span className="trick-empty-suit">{SUITS[gameState.trump].symbol}</span>
-                  <span>Trick {Math.min(gameState.trick_number + 1, 10)}</span>
+                  <span className="trick-empty-suit">{suits[gameState.trump].symbol}</span>
+                  <span>{copy.table.trickLabel(Math.min(gameState.trick_number + 1, 10))}</span>
                 </div>
               )}
             </div>
 
             <div className="trick-meta-row">
               {gameState.trick_points > 0 && !trickBanner && (
-                <span className="trick-pts-pill">{gameState.trick_points} pts on table</span>
+                <span className="trick-pts-pill">
+                  {copy.table.pointsOnTable(gameState.trick_points)}
+                </span>
               )}
               {trickBanner && (
                 <span
@@ -207,7 +223,7 @@ export const TableArena: React.FC<TableArenaProps> = ({
                     trickBanner.winner % 2 === 0 ? 'trick-won-pill--us' : 'trick-won-pill--them'
                   }`}
                 >
-                  {seatLabel(trickBanner.winner)} won +{trickBanner.points} pts
+                  {copy.table.seatWonPoints(seatLabel(trickBanner.winner, locale), trickBanner.points)}
                 </span>
               )}
               {gameState.last_trick && (
@@ -216,25 +232,27 @@ export const TableArena: React.FC<TableArenaProps> = ({
                   className="last-trick-toggle"
                   onClick={() => setShowLastTrick((prev) => !prev)}
                 >
-                  {showLastTrick ? 'Hide last trick' : 'Last trick'}
+                  {showLastTrick ? copy.table.hideLastTrick : copy.table.lastTrick}
                 </button>
               )}
             </div>
 
             {showLastTrick && gameState.last_trick && (
-              <div className="last-trick-popover" role="region" aria-label="Previous trick">
+              <div className="last-trick-popover" role="region" aria-label={copy.table.lastTrickAria}>
                 <div className="last-trick-header">
                   <span>
-                    Won by <strong>{seatLabel(gameState.last_trick.winner)}</strong> (+
-                    {gameState.last_trick.points} pts)
+                    {copy.table.wonBy(
+                      seatLabel(gameState.last_trick.winner, locale),
+                      gameState.last_trick.points,
+                    )}
                   </span>
                   <button
                     type="button"
                     className="last-trick-close"
                     onClick={() => setShowLastTrick(false)}
-                    aria-label="Close previous trick"
+                    aria-label={copy.table.closeLastTrick}
                   >
-                    ×
+                    x
                   </button>
                 </div>
                 <div className="last-trick-cards">
@@ -244,11 +262,12 @@ export const TableArena: React.FC<TableArenaProps> = ({
                       <div key={card} className="last-trick-item">
                         <Card
                           card={card}
+                          locale={locale}
                           trumpSuit={gameState.trump}
                           size="mini"
                           isWinning={seat === gameState.last_trick!.winner}
                         />
-                        <span className="last-trick-seat">{seatLabel(seat)}</span>
+                        <span className="last-trick-seat">{seatLabel(seat, locale)}</span>
                       </div>
                     );
                   })}
@@ -260,7 +279,6 @@ export const TableArena: React.FC<TableArenaProps> = ({
           <div className="table-seat-side">{renderSeatCard(3, 'vertical')}</div>
         </div>
 
-        {/* Turn Status + Contextual Live Handbook Strip */}
         <div className="player-dock">
           <div className="turn-bar">
             <div className={`turn-pill ${isPlayerTurn ? 'turn-pill--your-turn' : ''}`}>
@@ -275,7 +293,7 @@ export const TableArena: React.FC<TableArenaProps> = ({
                 onClick={onToggleHints}
                 aria-pressed={hintsEnabled}
               >
-                Hints {hintsEnabled ? 'On' : 'Off'}
+                {hintsEnabled ? copy.table.hintsOn : copy.table.hintsOff}
               </button>
               {hasLastReview && (
                 <button
@@ -283,7 +301,7 @@ export const TableArena: React.FC<TableArenaProps> = ({
                   className="review-jump-btn"
                   onClick={onOpenCoachReview}
                 >
-                  Review move
+                  {copy.table.reviewMove}
                 </button>
               )}
             </div>
@@ -298,7 +316,7 @@ export const TableArena: React.FC<TableArenaProps> = ({
                     type="button"
                     className="dilemma-pill"
                     onClick={() => onOpenRule(dilemma.ruleId, dilemma.wisdomId)}
-                    title={`${dilemma.cue} Click to open the Handbook evidence.`}
+                    title={copy.table.openEvidenceHint(dilemma.cue)}
                   >
                     <span className="dilemma-dot" aria-hidden="true" />
                     <span>{dilemma.badge}</span>
@@ -309,14 +327,14 @@ export const TableArena: React.FC<TableArenaProps> = ({
             </div>
           )}
 
-          {/* Player's Hand (Seat 0) */}
-          <div className="player-hand-row" role="group" aria-label="Your hand">
+          <div className="player-hand-row" role="group" aria-label={copy.table.yourHandAria}>
             {gameState.player_hand.map((card) => {
               const playable = isPlayerTurn && legalSet.has(card);
               return (
                 <Card
                   key={card}
                   card={card}
+                  locale={locale}
                   trumpSuit={gameState.trump}
                   interactive
                   playable={playable}

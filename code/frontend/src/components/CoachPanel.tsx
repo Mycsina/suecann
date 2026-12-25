@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import {
-  DILEMMA_META,
+  getHandbookContent,
   primaryRuleLabel,
   ruleIdFromPrimaryRule,
 } from '../data/handbookData';
+import { COPY, type Locale } from '../i18n';
 import {
   type HumanCoachSnapshot,
   type MoveReviewEntry,
@@ -12,6 +13,7 @@ import {
 } from '../types';
 
 interface CoachPanelProps {
+  locale: Locale;
   neuralStatus: NeuralLoadStatus;
   latestPulse: {
     winProb: number;
@@ -26,6 +28,7 @@ interface CoachPanelProps {
 }
 
 export const CoachPanel: React.FC<CoachPanelProps> = ({
+  locale,
   neuralStatus,
   latestPulse,
   liveSnapshot,
@@ -34,6 +37,8 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
 }) => {
   const [radarOpen, setRadarOpen] = useState(false);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
+  const copy = COPY[locale];
+  const dilemmaMap = getHandbookContent(locale).dilemmas;
 
   const activeReviewIndex =
     selectedIdx !== null && selectedIdx < moveHistory.length
@@ -42,48 +47,47 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
   const activeReview = activeReviewIndex >= 0 ? moveHistory[activeReviewIndex] : null;
 
   const formatGap = (review: MoveReviewEntry) => {
-    if (review.snapshot.forced) return { label: 'Forced move', tone: 'muted' as const };
-    if (!review.playedEval) return { label: 'Handbook-only mode', tone: 'muted' as const };
+    if (review.snapshot.forced) return { label: copy.coach.forcedMove, tone: 'muted' as const };
+    if (!review.playedEval) return { label: copy.coach.handbookOnlyMode, tone: 'muted' as const };
     if (review.snapshot.neural_objective === 'points') {
       const gap = review.playedEval.regret_pts;
-      if (gap < 0.05) return { label: 'Best move (0.0 pts gap)', tone: 'good' as const };
-      if (gap < 1.0) return { label: `-${gap.toFixed(1)} expected pts`, tone: 'warn' as const };
-      return { label: `-${gap.toFixed(1)} expected pts`, tone: 'bad' as const };
+      if (gap < 0.05) return { label: copy.coach.bestMovePoints, tone: 'good' as const };
+      if (gap < 1.0) return { label: copy.coach.pointsGap(gap.toFixed(1)), tone: 'warn' as const };
+      return { label: copy.coach.pointsGap(gap.toFixed(1)), tone: 'bad' as const };
     }
     const gapPp = review.playedEval.regret_win_pp;
-    if (gapPp < 0.15) return { label: 'Best move (0.0 pp gap)', tone: 'good' as const };
-    if (gapPp < 2.5) return { label: `-${gapPp.toFixed(1)} pp win chance`, tone: 'warn' as const };
-    return { label: `-${gapPp.toFixed(1)} pp win chance`, tone: 'bad' as const };
+    if (gapPp < 0.15) return { label: copy.coach.bestMoveWin, tone: 'good' as const };
+    if (gapPp < 2.5) return { label: copy.coach.winGap(gapPp.toFixed(1)), tone: 'warn' as const };
+    return { label: copy.coach.winGap(gapPp.toFixed(1)), tone: 'bad' as const };
   };
 
   const getReviewRuleLink = (review: MoveReviewEntry) => {
     const firstDilemma = review.snapshot.dilemmas[0];
-    if (firstDilemma && DILEMMA_META[firstDilemma]) {
+    if (firstDilemma && dilemmaMap[firstDilemma]) {
       return {
-        ruleId: DILEMMA_META[firstDilemma].ruleId,
-        wisdomId: DILEMMA_META[firstDilemma].wisdomId,
-        title: DILEMMA_META[firstDilemma].badge,
+        ruleId: dilemmaMap[firstDilemma].ruleId,
+        wisdomId: dilemmaMap[firstDilemma].wisdomId,
+        title: dilemmaMap[firstDilemma].badge,
       };
     }
     return {
       ruleId: ruleIdFromPrimaryRule(review.snapshot.primary_rule),
       wisdomId: undefined,
-      title: primaryRuleLabel(review.snapshot.primary_rule),
+      title: primaryRuleLabel(review.snapshot.primary_rule, locale),
     };
   };
 
   return (
     <div className="coach-panel">
-      {/* Win Probability Pulse */}
       <div className="panel-card">
         <div className="panel-card-header">
-          <h3>Win Probability Pulse</h3>
+          <h3>{copy.coach.winProbabilityHeading}</h3>
           <span className={`status-chip status-chip--${neuralStatus}`}>
             {neuralStatus === 'ready'
-              ? 'v3_s2 live'
+              ? copy.coach.statusReady
               : neuralStatus === 'loading'
-                ? 'Loading v3_s2...'
-                : 'Handbook fallback'}
+                ? copy.coach.statusLoading
+                : copy.coach.statusFallback}
           </span>
         </div>
 
@@ -92,19 +96,23 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
             <div className="pulse-metrics">
               <div className="pulse-big">
                 <span className="pulse-val">{Math.round(latestPulse.winProb * 100)}%</span>
-                <span className="pulse-sub">Win</span>
+                <span className="pulse-sub">{copy.coach.winLabel}</span>
               </div>
               <div className="pulse-secondary">
-                <span>Tie {Math.round(latestPulse.tieProb * 100)}%</span>
-                <span>Loss {Math.round(latestPulse.lossProb * 100)}%</span>
+                <span>
+                  {copy.coach.tieLabel} {Math.round(latestPulse.tieProb * 100)}%
+                </span>
+                <span>
+                  {copy.coach.lossLabel} {Math.round(latestPulse.lossProb * 100)}%
+                </span>
               </div>
               <div className="pulse-ev">
                 <span className="pulse-ev-val">{latestPulse.ptsEv.toFixed(1)}</span>
-                <span className="pulse-sub">Est. pts</span>
+                <span className="pulse-sub">{copy.coach.estimatedPoints}</span>
               </div>
             </div>
 
-            <div className="pulse-bar" aria-label="Estimated win, tie, and loss probabilities">
+            <div className="pulse-bar" aria-label={copy.coach.pulseAria}>
               <div
                 className="pulse-seg pulse-seg--win"
                 style={{ width: `${Math.max(2, latestPulse.winProb * 100)}%` }}
@@ -120,23 +128,21 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
             </div>
 
             <p className="panel-footnote">
-              Direct v3_s2 estimate from your turn on trick {latestPulse.trickNumber + 1}. Uses
-              only your hand and public plays.
+              {copy.coach.pulseFootnote(latestPulse.trickNumber + 1)}
             </p>
           </>
         ) : (
           <p className="panel-empty">
             {neuralStatus === 'fallback'
-              ? 'Neural weights unavailable; playing with validated Handbook (F+Clean2) rules.'
-              : 'Play your first turn to see live win probability and expected card points.'}
+              ? copy.coach.pulseFallbackEmpty
+              : copy.coach.pulseWaitingEmpty}
           </p>
         )}
       </div>
 
-      {/* Post-Move Instant Review */}
       <div className="panel-card">
         <div className="panel-card-header">
-          <h3>Move Review</h3>
+          <h3>{copy.coach.moveReviewHeading}</h3>
           {moveHistory.length > 0 && (
             <div className="review-stepper">
               <button
@@ -144,12 +150,16 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
                 className="stepper-btn"
                 disabled={activeReviewIndex <= 0}
                 onClick={() => setSelectedIdx(Math.max(0, activeReviewIndex - 1))}
-                aria-label="Previous move"
+                aria-label={copy.coach.prevMoveAria}
               >
-                ‹
+                &lt;
               </button>
               <span className="stepper-label">
-                T{activeReview!.trickNumber + 1} ({activeReviewIndex + 1}/{moveHistory.length})
+                {copy.coach.trickCounter(
+                  activeReview!.trickNumber + 1,
+                  activeReviewIndex + 1,
+                  moveHistory.length,
+                )}
               </span>
               <button
                 type="button"
@@ -158,9 +168,9 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
                 onClick={() =>
                   setSelectedIdx(Math.min(moveHistory.length - 1, activeReviewIndex + 1))
                 }
-                aria-label="Next move"
+                aria-label={copy.coach.nextMoveAria}
               >
-                ›
+                &gt;
               </button>
             </div>
           )}
@@ -182,16 +192,18 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
 
                 <div className="review-comparison-grid">
                   <div className="review-cell">
-                    <span className="review-cell-label">You played</span>
-                    <strong className="review-card-code">{formatCard(activeReview.playedCard)}</strong>
+                    <span className="review-cell-label">{copy.coach.youPlayed}</span>
+                    <strong className="review-card-code">
+                      {formatCard(activeReview.playedCard)}
+                    </strong>
                   </div>
                   <div className="review-cell">
-                    <span className="review-cell-label">Handbook</span>
+                    <span className="review-cell-label">{copy.coach.handbookChoice}</span>
                     <strong className="review-card-code">{formatCard(hbCard)}</strong>
                   </div>
                   {nnCard !== null && (
                     <div className="review-cell">
-                      <span className="review-cell-label">Neural v3</span>
+                      <span className="review-cell-label">{copy.coach.neuralChoice}</span>
                       <strong className="review-card-code">{formatCard(nnCard)}</strong>
                     </div>
                   )}
@@ -200,25 +212,26 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
                 {activeReview.playedEval && nnCard !== null && (
                   <p className="review-detail">
                     {snap.neural_objective === 'points'
-                      ? `Early game (tricks 1–5): v3_s2 evaluates expected card points (${activeReview.playedEval.q_pts.toFixed(
-                          1,
-                        )} vs ${activeReview.bestNeuralEval?.q_pts.toFixed(1)} pts).`
-                      : `Late game (tricks 6–10): v3_s2 optimizes strict win chance (${(
-                          activeReview.playedEval.q_win_prob * 100
-                        ).toFixed(1)}% vs ${((activeReview.bestNeuralEval?.q_win_prob ?? 0) * 100).toFixed(
-                          1,
-                        )}%).`}
+                      ? copy.coach.earlyGameDetail(
+                          activeReview.playedEval.q_pts.toFixed(1),
+                          (activeReview.bestNeuralEval?.q_pts ?? 0).toFixed(1),
+                        )
+                      : copy.coach.lateGameDetail(
+                          (activeReview.playedEval.q_win_prob * 100).toFixed(1),
+                          ((activeReview.bestNeuralEval?.q_win_prob ?? 0) * 100).toFixed(1),
+                        )}
                   </p>
                 )}
 
                 {snap.coach_disagrees && nnCard !== null && (
                   <div className="disagree-callout">
-                    <div className="disagree-title">When the coach disagrees</div>
+                    <div className="disagree-title">{copy.coach.disagreeHeading}</div>
                     <p>
-                      Handbook ({primaryRuleLabel(snap.primary_rule)}) chooses{' '}
-                      <strong>{formatCard(hbCard)}</strong>, while Neural v3 prefers{' '}
-                      <strong>{formatCard(nnCard)}</strong> using full play history and card
-                      beliefs.
+                      {copy.coach.disagreeBody(
+                        primaryRuleLabel(snap.primary_rule, locale),
+                        formatCard(hbCard),
+                        formatCard(nnCard),
+                      )}
                     </p>
                   </div>
                 )}
@@ -228,20 +241,16 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
                   className="evidence-link-btn"
                   onClick={() => onOpenRule(link.ruleId, link.wisdomId)}
                 >
-                  See the handbook evidence →
+                  {copy.coach.seeEvidence}
                 </button>
               </div>
             );
           })()
         ) : (
-          <p className="panel-empty">
-            After each card you play, your decision is compared against both the validated Handbook
-            rules and Neural v3 without spoilers beforehand.
-          </p>
+          <p className="panel-empty">{copy.coach.reviewEmpty}</p>
         )}
       </div>
 
-      {/* Hidden-Card Belief Radar */}
       <div className="panel-card">
         <button
           type="button"
@@ -249,13 +258,13 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
           onClick={() => setRadarOpen((prev) => !prev)}
           aria-expanded={radarOpen}
         >
-          <span>Hidden-Card Belief Radar</span>
+          <span>{copy.coach.radarHeading}</span>
           <span className="accordion-meta">
             {liveSnapshot?.hidden_beliefs.length
-              ? `${liveSnapshot.hidden_beliefs.length} key cards`
-              : 'Public estimates'}
-            {' · '}
-            {radarOpen ? 'Hide' : 'Show'}
+              ? copy.coach.radarCardsCount(liveSnapshot.hidden_beliefs.length)
+              : copy.coach.radarPublicLabel}
+            {', '}
+            {radarOpen ? copy.coach.hide : copy.coach.show}
           </span>
         </button>
 
@@ -263,18 +272,15 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
           <div className="radar-body">
             {liveSnapshot && liveSnapshot.hidden_beliefs.length > 0 ? (
               <>
-                <p className="panel-footnote">
-                  Estimated ownership of unseen Trumps, Aces, and Sevens inferred purely from
-                  public plays and revealed voids.
-                </p>
+                <p className="panel-footnote">{copy.coach.radarFootnote}</p>
                 <div className="radar-table-wrap">
                   <table className="radar-table">
                     <thead>
                       <tr>
-                        <th>Card</th>
-                        <th>Opp L</th>
-                        <th>Partner</th>
-                        <th>Opp R</th>
+                        <th>{copy.coach.radarCardCol}</th>
+                        <th>{copy.seats.leftOppShort}</th>
+                        <th>{copy.seats.partner}</th>
+                        <th>{copy.seats.rightOppShort}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -297,9 +303,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
                 </div>
               </>
             ) : (
-              <p className="panel-empty">
-                Wait for your turn with Neural v3 loaded to inspect estimated card locations.
-              </p>
+              <p className="panel-empty">{copy.coach.radarEmpty}</p>
             )}
           </div>
         )}

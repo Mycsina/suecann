@@ -294,6 +294,31 @@ input {
   color: var(--ivory);
 }
 
+.lang-toggle {
+  display: inline-flex;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 2px;
+}
+
+.lang-btn {
+  border: none;
+  background: transparent;
+  color: rgba(251, 247, 239, 0.72);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.24rem 0.48rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.lang-btn.is-active {
+  background: var(--brass);
+  color: var(--bg-deep);
+}
+
 /* ── Main Split Workspace ────────────────────────────────────────────── */
 
 .lab-workspace {
@@ -964,12 +989,22 @@ input {
   font-size: 1.15rem;
 }
 
-.card-trump-dot {
+.card-trump-mark {
   position: absolute;
-  top: 6px;
-  right: 6px;
-  font-size: 0.62rem;
-  color: #9a6d16;
+  top: 5px;
+  right: 5px;
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: rgba(200, 162, 83, 0.24);
+  border: 1px solid var(--brass);
+  color: #7c5610;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .card-pts-chip {

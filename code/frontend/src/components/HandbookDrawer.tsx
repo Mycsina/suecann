@@ -1,13 +1,9 @@
 import React, { useState } from 'react';
-import {
-  CONFIRMATORY_RESULTS,
-  HANDBOOK_RULES,
-  PARETO_PHASE_ALIGNED,
-  PARETO_PURE_WIN,
-  WISDOM_VERDICTS,
-} from '../data/handbookData';
+import { getHandbookContent, type VerdictKey } from '../data/handbookData';
+import { COPY, type Locale } from '../i18n';
 
 interface HandbookDrawerProps {
+  locale: Locale;
   mode: 'handbook' | 'research';
   focusedRuleId: string | null;
   focusedWisdomId: string | null;
@@ -15,11 +11,13 @@ interface HandbookDrawerProps {
   onToggleResearchInspector: () => void;
 }
 
-const ParetoChart: React.FC = () => {
+const ParetoChart: React.FC<{ locale: Locale }> = ({ locale }) => {
   const [objective, setObjective] = useState<'phase' | 'win'>('phase');
   const [selectedBudget, setSelectedBudget] = useState<number>(8);
+  const copy = COPY[locale].handbook;
+  const content = getHandbookContent(locale);
 
-  const series = objective === 'phase' ? PARETO_PHASE_ALIGNED : PARETO_PURE_WIN;
+  const series = objective === 'phase' ? content.paretoPhase : content.paretoWin;
   const activePoint = series.find((pt) => pt.budget === selectedBudget) ?? series[3];
 
   const width = 340;
@@ -51,12 +49,10 @@ const ParetoChart: React.FC = () => {
     <div className="pareto-card">
       <div className="pareto-header">
         <div>
-          <h4>Complexity vs. Regret Frontier</h4>
-          <p className="panel-footnote">
-            Total decision-tree leaves across 6 binary dilemmas (constants cost 0 leaves).
-          </p>
+          <h4>{copy.paretoHeading}</h4>
+          <p className="panel-footnote">{copy.paretoSubtitle}</p>
         </div>
-        <div className="segmented-toggle" role="tablist" aria-label="Pareto objective">
+        <div className="segmented-toggle" role="tablist" aria-label={copy.paretoObjectiveAria}>
           <button
             type="button"
             role="tab"
@@ -64,7 +60,7 @@ const ParetoChart: React.FC = () => {
             className={objective === 'phase' ? 'is-active' : ''}
             onClick={() => setObjective('phase')}
           >
-            Phase-aligned
+            {copy.phaseAligned}
           </button>
           <button
             type="button"
@@ -73,7 +69,7 @@ const ParetoChart: React.FC = () => {
             className={objective === 'win' ? 'is-active' : ''}
             onClick={() => setObjective('win')}
           >
-            Pure win
+            {copy.pureWin}
           </button>
         </div>
       </div>
@@ -82,7 +78,7 @@ const ParetoChart: React.FC = () => {
         viewBox={`0 0 ${width} ${height}`}
         className="pareto-svg"
         role="img"
-        aria-label="Pareto frontier of rule complexity versus held-out regret"
+        aria-label={copy.paretoSvgAria}
       >
         {[0, 0.5, 1].map((frac) => {
           const y = padT + frac * innerH;
@@ -91,7 +87,7 @@ const ParetoChart: React.FC = () => {
             <g key={frac}>
               <line x1={padL} y1={y} x2={width - padR} y2={y} className="pareto-grid" />
               <text x={padL - 6} y={y + 3} textAnchor="end" className="pareto-axis-label">
-                {objective === 'phase' ? labelVal.toFixed(1) : `${labelVal.toFixed(2)}`}
+                {objective === 'phase' ? labelVal.toFixed(1) : labelVal.toFixed(2)}
               </text>
             </g>
           );
@@ -133,31 +129,36 @@ const ParetoChart: React.FC = () => {
         })}
 
         <text x={width / 2 + 12} y={height - 1} textAnchor="middle" className="pareto-caption">
-          Leaves
+          {copy.leavesAxis}
         </text>
         <text x={6} y={11} className="pareto-caption">
-          {objective === 'phase' ? 'Regret (×1e-3)' : 'Win regret (pp)'}
+          {objective === 'phase' ? copy.regretAxisPhase : copy.regretAxisWin}
         </text>
       </svg>
 
       <div className="pareto-detail">
         <div className="pareto-detail-row">
-          <strong>
-            {activePoint.leavesUsed} leaves ({activePoint.sharePct.toFixed(1)}% of 31-leaf gain)
-          </strong>
+          <strong>{copy.paretoPointSummary(activePoint.leavesUsed, activePoint.sharePct.toFixed(1))}</strong>
           <span className="pareto-metric">
             {objective === 'phase'
-              ? `${activePoint.objectiveRegret.toFixed(6)} obj · ${activePoint.ptsRegret.toFixed(3)} pts`
-              : `${activePoint.winRegretPp.toFixed(3)} pp win · ${activePoint.ptsRegret.toFixed(3)} pts`}
+              ? copy.paretoMetricPhase(
+                  activePoint.objectiveRegret.toFixed(6),
+                  activePoint.ptsRegret.toFixed(3),
+                )
+              : copy.paretoMetricWin(
+                  activePoint.winRegretPp.toFixed(3),
+                  activePoint.ptsRegret.toFixed(3),
+                )}
           </span>
         </div>
-        <p className="panel-footnote">Allocation: {activePoint.allocation}.</p>
+        <p className="panel-footnote">{copy.paretoAllocation(activePoint.allocation)}</p>
       </div>
     </div>
   );
 };
 
 export const HandbookDrawer: React.FC<HandbookDrawerProps> = ({
+  locale,
   mode,
   focusedRuleId,
   focusedWisdomId,
@@ -165,36 +166,40 @@ export const HandbookDrawer: React.FC<HandbookDrawerProps> = ({
   onToggleResearchInspector,
 }) => {
   const [expandedRule, setExpandedRule] = useState<string | null>(focusedRuleId ?? 'rule_feed');
-  const [wisdomFilter, setWisdomFilter] = useState<string>('ALL');
+  const [wisdomFilter, setWisdomFilter] = useState<'ALL' | VerdictKey>('ALL');
+  const copy = COPY[locale].handbook;
+  const content = getHandbookContent(locale);
 
   const activeRuleId = focusedRuleId ?? expandedRule;
 
   if (mode === 'handbook') {
     const filteredWisdom =
       wisdomFilter === 'ALL'
-        ? WISDOM_VERDICTS
-        : WISDOM_VERDICTS.filter((w) => w.verdictTag === wisdomFilter);
+        ? content.wisdom
+        : content.wisdom.filter((w) => w.verdictKey === wisdomFilter);
+
+    const filterKeys: Array<'ALL' | VerdictKey> = [
+      'ALL',
+      'confirmed',
+      'refined',
+      'conditional',
+      'refuted',
+    ];
 
     return (
       <div className="handbook-view">
         <div className="panel-card">
           <div className="panel-card-header">
-            <h3>Five Validated Sueca Rules</h3>
+            <h3>{copy.rulesHeading}</h3>
             <span className="status-chip status-chip--ready">F+Clean2</span>
           </div>
-          <p className="panel-footnote">
-            Every rule below survived both counterfactual 128-world discovery and independent
-            3,000-deal full-game validation.
-          </p>
+          <p className="panel-footnote">{copy.rulesSubtitle}</p>
 
           <div className="rule-accordion-list">
-            {HANDBOOK_RULES.map((rule) => {
+            {content.rules.map((rule) => {
               const isOpen = activeRuleId === rule.id;
               return (
-                <div
-                  key={rule.id}
-                  className={`rule-card ${isOpen ? 'is-open' : ''}`}
-                >
+                <div key={rule.id} className={`rule-card ${isOpen ? 'is-open' : ''}`}>
                   <button
                     type="button"
                     className="rule-card-trigger"
@@ -206,22 +211,22 @@ export const HandbookDrawer: React.FC<HandbookDrawerProps> = ({
                       <strong>{rule.shortLabel}</strong>
                       <span className="rule-code">{rule.code}</span>
                     </span>
-                    <span className="rule-chevron">{isOpen ? '−' : '+'}</span>
+                    <span className="rule-chevron">{isOpen ? '-' : '+'}</span>
                   </button>
 
                   {isOpen && (
                     <div className="rule-card-body">
                       <p className="rule-headline">{rule.title}</p>
                       <dl className="rule-dl">
-                        <dt>When it applies</dt>
+                        <dt>{copy.whenApplies}</dt>
                         <dd>{rule.condition}</dd>
-                        <dt>Action</dt>
+                        <dt>{copy.action}</dt>
                         <dd>{rule.recommendation}</dd>
-                        <dt>Counterfactual evidence</dt>
+                        <dt>{copy.counterfactualEvidence}</dt>
                         <dd>{rule.counterfactualEvidence}</dd>
-                        <dt>Full-game validation</dt>
+                        <dt>{copy.fullGameValidation}</dt>
                         <dd>{rule.fullGameEvidence}</dd>
-                        <dt>Exception</dt>
+                        <dt>{copy.exception}</dt>
                         <dd>{rule.exception}</dd>
                       </dl>
                     </div>
@@ -234,23 +239,19 @@ export const HandbookDrawer: React.FC<HandbookDrawerProps> = ({
 
         <div className="panel-card">
           <div className="panel-card-header">
-            <h3>Portuguese Sueca Wisdom (W1–W10)</h3>
+            <h3>{copy.wisdomHeading}</h3>
           </div>
-          <p className="panel-footnote">
-            Held-out 6,000-deal estimates under CriticDepth1PIMC(128). For W1–W5, each delta
-            compares the teacher’s best legal card in each action class (opportunity cost, not
-            random alternatives).
-          </p>
+          <p className="panel-footnote">{copy.wisdomSubtitle}</p>
 
           <div className="filter-row">
-            {['ALL', 'Confirmed', 'Refined', 'Conditional', 'Refuted'].map((tag) => (
+            {filterKeys.map((key) => (
               <button
-                key={tag}
+                key={key}
                 type="button"
-                className={`filter-chip ${wisdomFilter === tag ? 'is-active' : ''}`}
-                onClick={() => setWisdomFilter(tag)}
+                className={`filter-chip ${wisdomFilter === key ? 'is-active' : ''}`}
+                onClick={() => setWisdomFilter(key)}
               >
-                {tag === 'ALL' ? 'All 10' : tag}
+                {key === 'ALL' ? copy.filterAll : content.verdictFilterLabels[key]}
               </button>
             ))}
           </div>
@@ -264,14 +265,20 @@ export const HandbookDrawer: React.FC<HandbookDrawerProps> = ({
                 <div className="wisdom-top">
                   <span className="wisdom-id">{item.id}</span>
                   <strong className="wisdom-q">{item.question}</strong>
-                  <span className={`verdict-badge verdict-badge--${item.verdictTag.toLowerCase()}`}>
-                    {item.verdictTag}
+                  <span className={`verdict-badge verdict-badge--${item.verdictKey}`}>
+                    {item.verdictLabel}
                   </span>
                 </div>
                 <div className="wisdom-stats">
-                  <span>Pts: {item.ptsDelta}</span>
-                  <span>Win: {item.winDelta}</span>
-                  <span>N={item.states}</span>
+                  <span>
+                    {copy.pointsLabel} {item.ptsDelta}
+                  </span>
+                  <span>
+                    {copy.winLabel} {item.winDelta}
+                  </span>
+                  <span>
+                    {copy.statesLabel} {item.states}
+                  </span>
                 </div>
                 <p className="wisdom-summary">{item.summary}</p>
               </div>
@@ -284,55 +291,48 @@ export const HandbookDrawer: React.FC<HandbookDrawerProps> = ({
 
   return (
     <div className="research-view">
-      <ParetoChart />
+      <ParetoChart locale={locale} />
 
       <div className="panel-card">
         <div className="panel-card-header">
-          <h3>Confirmatory Validation (seed 20261701)</h3>
-          <span className="status-chip status-chip--ready">3,000 deals</span>
+          <h3>{copy.confirmatoryHeading}</h3>
+          <span className="status-chip status-chip--ready">{copy.confirmatoryChip}</span>
         </div>
-        <p className="panel-footnote">
-          F+Clean2 (FeedAndLead + SingletonVoid + Trump4Plus) changes only 2.9% to 3.1% of
-          non-forced moves, strictly beating F+All5 and clearing zero against both FeedAndLead and
-          v3_s2 Direct. Win margin is P(win) − P(loss).
-        </p>
+        <p className="panel-footnote">{copy.confirmatorySubtitle}</p>
 
         <div className="results-list">
-          {CONFIRMATORY_RESULTS.map((row) => (
+          {content.confirmatory.map((row) => (
             <div key={row.label} className={`result-row result-row--${row.tone}`}>
               <div className="result-label">{row.label}</div>
               <div className="result-metrics">
-                <span>Margin: <strong>{row.winMargin}</strong></span>
-                <span>Pts: {row.pts}</span>
-                <span>Win: {row.strictWin}</span>
+                <span>
+                  {copy.marginLabel} <strong>{row.winMargin}</strong>
+                </span>
+                <span>
+                  {copy.pointsLabel} {row.pts}
+                </span>
+                <span>
+                  {copy.strictWinLabel} {row.strictWin}
+                </span>
               </div>
             </div>
           ))}
         </div>
 
-        <p className="panel-footnote">
-          Aggregate policy gap: F+Clean2 still trails zero-search v3_s2 Direct by −14.867 pp win
-          margin (−16.250 pp for FeedAndLead), leaving a large gap between compact static rules and
-          full-history neural play.
-        </p>
+        <p className="panel-footnote">{copy.policyGapFootnote}</p>
       </div>
 
       <div className="panel-card">
         <div className="panel-card-header">
-          <h3>Advanced Research Mode</h3>
+          <h3>{copy.researchModeHeading}</h3>
         </div>
-        <p className="panel-footnote">
-          Unlock the archived Phase 1 WANN network inspector during play (only visible when WANN
-          bots are seated). Disabled by default to prevent private-hand leakage during live play.
-        </p>
+        <p className="panel-footnote">{copy.researchModeSubtitle}</p>
         <button
           type="button"
           className={`research-toggle-btn ${researchInspectorEnabled ? 'is-on' : ''}`}
           onClick={onToggleResearchInspector}
         >
-          {researchInspectorEnabled
-            ? 'Omniscient WANN Inspector: Enabled'
-            : 'Enable Omniscient WANN Inspector'}
+          {researchInspectorEnabled ? copy.wannInspectorOn : copy.wannInspectorOff}
         </button>
       </div>
     </div>

@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { BOT_OPTIONS, type BotTypeId, type NeuralLoadStatus } from '../types';
+import { COPY, type Locale } from '../i18n';
+import { type BotTypeId, type NeuralLoadStatus, getBotOptions } from '../types';
 
 interface SettingsModalProps {
+  locale: Locale;
   botTypes: [BotTypeId, BotTypeId, BotTypeId];
   botDelayMs: number;
   neuralStatus: NeuralLoadStatus;
@@ -14,6 +16,7 @@ interface SettingsModalProps {
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
+  locale,
   botTypes,
   botDelayMs,
   neuralStatus,
@@ -23,11 +26,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [draftBots, setDraftBots] = useState<[BotTypeId, BotTypeId, BotTypeId]>(botTypes);
   const [draftDelay, setDraftDelay] = useState<number>(botDelayMs);
   const [seedInput, setSeedInput] = useState<string>('');
+  const copy = COPY[locale];
+  const botOptions = getBotOptions(locale);
 
   const seats: Array<{ index: 0 | 1 | 2; label: string; role: string }> = [
-    { index: 1, label: 'Partner', role: 'Seat 2 (Top · Your team)' },
-    { index: 0, label: 'Opponent L', role: 'Seat 1 (Left)' },
-    { index: 2, label: 'Opponent R', role: 'Seat 3 (Right)' },
+    { index: 1, label: copy.seats.partner, role: copy.settings.seatRoles.partner },
+    { index: 0, label: copy.seats.leftOpp, role: copy.settings.seatRoles.leftOpp },
+    { index: 2, label: copy.seats.rightOpp, role: copy.settings.seatRoles.rightOpp },
   ];
 
   const handleApply = () => {
@@ -36,53 +41,46 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     onApply({
       botTypes: draftBots,
       botDelayMs: draftDelay,
-      customSeed: parsedSeed !== null && Number.isFinite(parsedSeed) && parsedSeed >= 0 ? parsedSeed : null,
+      customSeed:
+        parsedSeed !== null && Number.isFinite(parsedSeed) && parsedSeed >= 0 ? parsedSeed : null,
     });
   };
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Table settings">
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label={copy.settings.ariaLabel}
+    >
       <div className="modal-card">
         <div className="modal-header">
           <div>
-            <h2>Table Configuration</h2>
-            <p className="panel-footnote">
-              Bots are pinned for the entire deal so opponents never switch mid-hand.
-            </p>
+            <h2>{copy.settings.heading}</h2>
+            <p className="panel-footnote">{copy.settings.subtitle}</p>
           </div>
-          <button type="button" className="icon-close-btn" onClick={onClose} aria-label="Close">
-            ×
+          <button
+            type="button"
+            className="icon-close-btn"
+            onClick={onClose}
+            aria-label={copy.settings.closeAria}
+          >
+            x
           </button>
         </div>
 
         <div className="preset-row">
-          <button
-            type="button"
-            className="preset-btn"
-            onClick={() => setDraftBots([0, 0, 0])}
-          >
-            All Neural v3
+          <button type="button" className="preset-btn" onClick={() => setDraftBots([0, 0, 0])}>
+            {copy.settings.presets.allNeural}
           </button>
-          <button
-            type="button"
-            className="preset-btn"
-            onClick={() => setDraftBots([1, 1, 1])}
-          >
-            All Handbook
+          <button type="button" className="preset-btn" onClick={() => setDraftBots([1, 1, 1])}>
+            {copy.settings.presets.allHandbook}
           </button>
-          <button
-            type="button"
-            className="preset-btn"
-            onClick={() => setDraftBots([0, 1, 0])}
-          >
-            Handbook Partner vs Neural
+          <button type="button" className="preset-btn" onClick={() => setDraftBots([0, 1, 0])}>
+            {copy.settings.presets.handbookPartner}
           </button>
-          <button
-            type="button"
-            className="preset-btn"
-            onClick={() => setDraftBots([3, 3, 3])}
-          >
-            Legacy WANN
+          <button type="button" className="preset-btn" onClick={() => setDraftBots([3, 3, 3])}>
+            {copy.settings.presets.legacyWann}
           </button>
         </div>
 
@@ -102,9 +100,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   setDraftBots(next);
                 }}
               >
-                {BOT_OPTIONS.map((opt) => (
+                {botOptions.map((opt) => (
                   <option key={opt.id} value={opt.id}>
-                    {opt.name} — {opt.badge}
+                    {opt.name} ({opt.badge})
                   </option>
                 ))}
               </select>
@@ -115,36 +113,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         {neuralStatus !== 'ready' && draftBots.includes(0) && (
           <p className="settings-notice">
             {neuralStatus === 'loading'
-              ? 'Neural v3 weights (2.4 MB) are still downloading; deals use Handbook until ready.'
-              : 'Neural v3 weights failed to load; seats assigned to Neural v3 will play Handbook (F+Clean2).'}
+              ? copy.settings.neuralLoadingNotice
+              : copy.settings.neuralFallbackNotice}
           </p>
         )}
 
         <div className="settings-row-split">
           <label className="settings-field">
             <span className="settings-label">
-              <strong>Bot Pace</strong>
+              <strong>{copy.settings.botSpeed}</strong>
             </span>
             <select
               className="settings-select"
               value={draftDelay}
               onChange={(e) => setDraftDelay(Number(e.target.value))}
             >
-              <option value={320}>Fast (0.3s)</option>
-              <option value={620}>Normal (0.6s)</option>
-              <option value={950}>Relaxed (1.0s)</option>
+              <option value={320}>{copy.settings.speedFast}</option>
+              <option value={620}>{copy.settings.speedNormal}</option>
+              <option value={950}>{copy.settings.speedRelaxed}</option>
             </select>
           </label>
 
           <label className="settings-field">
             <span className="settings-label">
-              <strong>Deal Seed (optional)</strong>
+              <strong>{copy.settings.dealSeedOptional}</strong>
             </span>
             <input
               type="text"
               inputMode="numeric"
               className="settings-input"
-              placeholder="Random seed"
+              placeholder={copy.settings.randomSeedPlaceholder}
               value={seedInput}
               onChange={(e) => setSeedInput(e.target.value.replace(/[^0-9]/g, ''))}
             />
@@ -153,10 +151,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         <div className="modal-actions">
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {copy.settings.cancel}
           </button>
           <button type="button" className="btn-primary" onClick={handleApply}>
-            Apply &amp; Deal New Hand
+            {copy.settings.apply}
           </button>
         </div>
       </div>

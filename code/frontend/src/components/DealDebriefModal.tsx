@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { primaryRuleLabel } from '../data/handbookData';
+import { COPY, type Locale } from '../i18n';
 import { type MoveReviewEntry, type WasmGameState, formatCard, seatLabel } from '../types';
 
 interface DealDebriefModalProps {
+  locale: Locale;
   gameState: WasmGameState;
   matchScoreUs: number;
   matchScoreThem: number;
@@ -11,10 +13,10 @@ interface DealDebriefModalProps {
   onNextDeal: () => void;
   onReplayDeal: () => void;
   onNewMatch: () => void;
-  onInspectRule: (ruleId: string) => void;
 }
 
 export const DealDebriefModal: React.FC<DealDebriefModalProps> = ({
+  locale,
   gameState,
   matchScoreUs,
   matchScoreThem,
@@ -25,36 +27,35 @@ export const DealDebriefModal: React.FC<DealDebriefModalProps> = ({
   onNewMatch,
 }) => {
   const [copied, setCopied] = useState(false);
+  const copy = COPY[locale];
 
   const matchOver = matchScoreUs >= 4 || matchScoreThem >= 4;
   const dealOutcome =
     gameState.winner_team === 0
       ? gameState.game_points_02 === 4
-        ? 'Bandeira! (+4 GP)'
+        ? copy.debrief.bandeiraUs
         : gameState.game_points_02 === 2
-          ? 'Capote! (+2 GP)'
-          : 'Deal Won (+1 GP)'
+          ? copy.debrief.capoteUs
+          : copy.debrief.dealWon
       : gameState.winner_team === 1
         ? gameState.game_points_13 === 4
-          ? 'Opponents Bandeira (+4 GP)'
+          ? copy.debrief.bandeiraThem
           : gameState.game_points_13 === 2
-            ? 'Opponents Capote (+2 GP)'
-            : 'Deal Lost (+1 GP Them)'
-        : 'Draw (60 – 60)';
+            ? copy.debrief.capoteThem
+            : copy.debrief.dealLost
+        : copy.debrief.draw;
 
   const nonForced = moveHistory.filter((m) => !m.snapshot.forced);
   const neuralEvaluated = nonForced.filter((m) => m.snapshot.neural_card !== null);
   const neuralMatches = neuralEvaluated.filter((m) => m.matchedNeural).length;
   const handbookMatches = nonForced.filter((m) => m.matchedHandbook).length;
 
-  // Rank largest decision gaps separately without summing win probabilities across turns.
   const rankedGaps = [...neuralEvaluated]
     .map((entry) => {
       const isPts = entry.snapshot.neural_objective === 'points';
       const rawGap = isPts
         ? (entry.playedEval?.regret_pts ?? 0)
         : (entry.playedEval?.regret_win_pp ?? 0);
-      // Normalize only for sorting priority (120 pts ~ 100 pp scale) while displaying exact native units.
       const sortScore = isPts ? rawGap / 1.2 : rawGap;
       return { entry, isPts, rawGap, sortScore };
     })
@@ -77,84 +78,88 @@ export const DealDebriefModal: React.FC<DealDebriefModalProps> = ({
   };
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Deal debrief">
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={copy.debrief.ariaLabel}>
       <div className="modal-card modal-card--debrief">
         <div className="debrief-header">
           <div>
             <span className="debrief-kicker">
               {matchOver
                 ? matchScoreUs >= 4
-                  ? 'Match Victory'
-                  : 'Match Complete'
-                : 'Deal Debrief'}
+                  ? copy.debrief.matchVictory
+                  : copy.debrief.matchComplete
+                : copy.debrief.dealDebrief}
             </span>
             <h2>{dealOutcome}</h2>
           </div>
           <div className="debrief-match-pill">
-            Match <strong>{matchScoreUs}</strong> – <strong>{matchScoreThem}</strong>
+            {copy.match} <strong>{matchScoreUs}</strong> / <strong>{matchScoreThem}</strong>
           </div>
         </div>
 
         <div className="debrief-score-strip">
           <div className="debrief-team debrief-team--us">
-            <span>You &amp; Partner</span>
+            <span>{copy.debrief.youAndPartner}</span>
             <strong>{gameState.team_02_score}</strong>
-            <small>card points</small>
+            <small>{copy.debrief.cardPoints}</small>
           </div>
-          <div className="debrief-vs">120 pts</div>
+          <div className="debrief-vs">{copy.debrief.totalDeckPoints}</div>
           <div className="debrief-team debrief-team--them">
-            <span>Opponents</span>
+            <span>{copy.debrief.opponents}</span>
             <strong>{gameState.team_13_score}</strong>
-            <small>card points</small>
+            <small>{copy.debrief.cardPoints}</small>
           </div>
         </div>
 
         <div className="debrief-stats-grid">
           <div className="debrief-stat">
-            <span className="debrief-stat-label">Neural v3 agreement</span>
+            <span className="debrief-stat-label">{copy.debrief.neuralAgreement}</span>
             <strong>
               {neuralEvaluated.length > 0
                 ? `${neuralMatches}/${neuralEvaluated.length} (${Math.round(
                     (neuralMatches / neuralEvaluated.length) * 100,
                   )}%)`
-                : 'N/A'}
+                : copy.debrief.notAvailable}
             </strong>
-            <small>non-forced turns</small>
+            <small>{copy.debrief.nonForcedTurns}</small>
           </div>
           <div className="debrief-stat">
-            <span className="debrief-stat-label">Handbook agreement</span>
+            <span className="debrief-stat-label">{copy.debrief.handbookAgreement}</span>
             <strong>
               {nonForced.length > 0
                 ? `${handbookMatches}/${nonForced.length} (${Math.round(
                     (handbookMatches / nonForced.length) * 100,
                   )}%)`
-                : 'N/A'}
+                : copy.debrief.notAvailable}
             </strong>
-            <small>F+Clean2 rules</small>
+            <small>{copy.debrief.cleanRulesLabel}</small>
           </div>
         </div>
 
         {rankedGaps.length > 0 ? (
           <div className="debrief-section">
-            <h4>Biggest Decision Gaps</h4>
+            <h4>{copy.debrief.biggestGapsHeading}</h4>
             <div className="gap-list">
               {rankedGaps.map(({ entry, isPts, rawGap }) => (
                 <div key={entry.trickNumber} className="gap-item">
                   <div className="gap-item-top">
                     <span>
-                      Trick {entry.trickNumber + 1} · {seatLabel(0)} played{' '}
-                      <strong>{formatCard(entry.playedCard)}</strong>
+                      {copy.debrief.trickMoveLine(
+                        entry.trickNumber + 1,
+                        seatLabel(0, locale),
+                        formatCard(entry.playedCard),
+                      )}
                     </span>
                     <span className="gap-loss">
                       {isPts
-                        ? `−${rawGap.toFixed(1)} expected pts`
-                        : `−${rawGap.toFixed(1)} pp win chance`}
+                        ? copy.coach.pointsGap(rawGap.toFixed(1))
+                        : copy.coach.winGap(rawGap.toFixed(1))}
                     </span>
                   </div>
                   <p className="gap-item-sub">
-                    Neural v3 preferred{' '}
-                    <strong>{formatCard(entry.snapshot.neural_card!)}</strong> · Handbook preferred{' '}
-                    <strong>{formatCard(entry.snapshot.handbook_card)}</strong>
+                    {copy.debrief.preferredLine(
+                      formatCard(entry.snapshot.neural_card!),
+                      formatCard(entry.snapshot.handbook_card),
+                    )}
                   </p>
                 </div>
               ))}
@@ -162,19 +167,17 @@ export const DealDebriefModal: React.FC<DealDebriefModalProps> = ({
           </div>
         ) : (
           neuralEvaluated.length > 0 && (
-            <div className="debrief-clean-banner">
-              Clean hand — no decision deviated meaningfully from Neural v3.
-            </div>
+            <div className="debrief-clean-banner">{copy.debrief.cleanHandBanner}</div>
           )
         )}
 
         {triggeredRules.length > 0 && (
           <div className="debrief-section">
-            <h4>Handbook Rules Seen This Deal</h4>
+            <h4>{copy.debrief.rulesSeenHeading}</h4>
             <div className="debrief-rule-chips">
               {triggeredRules.map((rule) => (
                 <span key={rule} className="debrief-rule-chip">
-                  {primaryRuleLabel(rule)}
+                  {primaryRuleLabel(rule, locale)}
                 </span>
               ))}
             </div>
@@ -182,23 +185,25 @@ export const DealDebriefModal: React.FC<DealDebriefModalProps> = ({
         )}
 
         <div className="debrief-seed-bar">
-          <span>Deal seed: <code>{dealSeed}</code></span>
+          <span>
+            {copy.debrief.dealSeedLabel} <code>{dealSeed}</code>
+          </span>
           <button type="button" className="text-btn" onClick={copySeed}>
-            {copied ? 'Copied' : 'Copy seed'}
+            {copied ? copy.debrief.copied : copy.debrief.copySeed}
           </button>
         </div>
 
         <div className="modal-actions">
           <button type="button" className="btn-secondary" onClick={onReplayDeal}>
-            Replay Deal
+            {copy.debrief.replayDeal}
           </button>
           {matchOver ? (
             <button type="button" className="btn-primary" onClick={onNewMatch}>
-              New Match
+              {copy.debrief.newMatch}
             </button>
           ) : (
             <button type="button" className="btn-primary" onClick={onNextDeal}>
-              Next Deal →
+              {copy.debrief.nextDeal}
             </button>
           )}
         </div>

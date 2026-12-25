@@ -21,7 +21,7 @@ Read the counterfactual wisdom table (W1 to W10) with five constraints in mind.
 
 All estimates below come from the 6,000 held-out test deals under the 128-world `CriticDepth1PIMC` teacher, with deal-clustered 95% confidence intervals.
 
-| Question | Applicable test states | Card-point delta | Strict-win delta (pp) | Net match-point delta | Verdict |
+| Question | Applicable test states | Card-point delta | Strict-win delta (percentage points) | Net match-point delta | Verdict |
 | --- | ---: | ---: | ---: | ---: | --- |
 | **W1. Cash an Ace on lead** (best non-trump Ace vs best other legal lead, overall / trick 0) | 3,422 / 693 | -0.324 / -0.772 | -0.915 / -1.433 | -0.025 / -0.031 | **Unconditional Ace leading loses to the best alternative on average.** Losses are steepest into a known opponent void (-4.447 points, -7.198 percentage points) or with 7+ unseen cards in the suit (-0.713 points). Exploratory trees favor holding trumps over cashing Aces early, while cashing becomes attractive with zero trumps or when 8+ unseen trumps remain (outstanding trumps include partner's cards). |
 | **W2. Lead trumps with trump majority** (best trump vs best non-trump, `own > out` / `own >= 4`) | 808 / 635 | -0.409 / **+0.937** | -0.520 / **+1.104** | -0.015 / **+0.057** | **Four or more trumps is the favorable observed subgroup.** Bare trump majority loses on average, 3 trumps sit near zero (-0.070 points [-0.171, +0.031], -0.719 percentage points), and leading from 1 or 2 trumps is costly (-1.760 and -1.199 points). Four or more trumps helps in 57.6% of states. The phase-aligned depth-1 tree splits on score difference (an exploratory deficit branch appears when trailing by 17+ points with opponents at 38 to 59). |
@@ -79,7 +79,7 @@ On the 6,000 held-out test deals across all six binary tactical dilemmas (`leadi
 
 ### Phase-aligned objective frontier (card points / 120 on tricks 0 to 4, win probability on tricks 5 to 8)
 
-| Leaf budget | Leaves used | Held-out phase-aligned regret | Held-out card-point regret | Held-out win regret (pp) | Share of 31-leaf gain | Allocation |
+| Leaf budget | Leaves used | Held-out phase-aligned regret | Held-out card-point regret | Held-out win regret (percentage points) | Share of 31-leaf gain | Allocation |
 | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | 0 | 0 | 0.008609 | 0.6283 | 1.1914 | 0.0% | Best constant per dilemma |
 | 2 | 2 | 0.008088 | 0.6322 | 1.1353 | 23.6% | `leading_trump` depth 1 |
@@ -90,7 +90,7 @@ On the 6,000 held-out test deals across all six binary tactical dilemmas (`leadi
 
 ### Pure-win objective frontier (win probability across tricks 0 to 8)
 
-| Leaf budget | Leaves used | Held-out pure-win regret (pp) | Held-out card-point regret | Share of 31-leaf gain | Allocation |
+| Leaf budget | Leaves used | Held-out pure-win regret (percentage points) | Held-out card-point regret | Share of 31-leaf gain | Allocation |
 | ---: | ---: | ---: | ---: | ---: | --- |
 | 0 | 0 | 1.1914 | 0.6283 | 0.0% | Best constant per dilemma |
 | 2 | 2 | 1.1353 | 0.6322 | 19.2% | `leading_trump` depth 1 |
@@ -105,7 +105,7 @@ The first 8 leaves capture **71.6%** of the observed 31-leaf phase-aligned impro
 
 Following our initial exploratory validation ([handbook-validate.txt](results/handbook-validate.txt), seed `20261601`), we ran a fresh confirmatory benchmark ([handbook-clean-confirm.txt](results/handbook-clean-confirm.txt), seed `20261701`, 3,000 paired deals per benchmark) comparing `FeedAndLead`, **`F+Clean2`** (`FeedAndLead + SingletonVoid + Trump4Plus`), **`F+Clean3`** (adding `AntiNakedSeven`), and `F+All5` (also adding `SmartFeed3rd` and `H4Follow`). Win margin is defined as `P(win) - P(loss)` in percentage points.
 
-| Confirmatory benchmark (`seed = 20261701`, 3,000 paired deals) | Card points | Strict win delta (pp) | Win margin `P(win) - P(loss)` (pp) | Net match points |
+| Confirmatory benchmark (`seed = 20261701`, 3,000 paired deals) | Card points | Strict win delta (percentage points) | Win margin `P(win) - P(loss)` (percentage points) | Net match points |
 | --- | ---: | ---: | ---: | ---: |
 | **`F+Clean2 minus FeedAndLead`** vs `FeedAndLead` (2-seat) | **+0.571** [+0.415, +0.727] | **+0.950** [+0.433, +1.467] | **+1.633** [+0.654, +2.613] | **+0.028** [+0.017, +0.039] |
 | `F+Clean2 minus F+All5` vs `FeedAndLead` (2-seat) | **+0.118** [+0.062, +0.174] | **+0.250** [+0.041, +0.459] | **+0.533** [+0.131, +0.936] | **+0.007** [+0.003, +0.012] |
@@ -118,10 +118,10 @@ Following our initial exploratory validation ([handbook-validate.txt](results/ha
 
 Prior exploratory benchmarks (`seed = 20261601`, [handbook-validate.txt](results/handbook-validate.txt)) also establish the baseline upgrade and negative controls.
 
-| Reference benchmark (`seed = 20261601`, 3,000 paired deals) | Card points | Strict win (%) | Win margin `P(win) - P(loss)` (pp) | Net match points |
+| Reference benchmark (`seed = 20261601`, 3,000 paired deals) | Card points | Strict win (%) | Win margin `P(win) - P(loss)` (percentage points) | Net match points |
 | --- | ---: | ---: | ---: | ---: |
 | `FeedAndLead` vs `Heuristic(current)` (2-seat) | 61.988 | 52.333% | +6.600 [+5.341, +7.859] | +0.102 [+0.087, +0.116] |
-| `F+All5` vs `FeedAndLead` (2-seat, +0.583 pp strict win over F) | 60.432 | 49.683% | +1.233 [+0.174, +2.293] | +0.023 [+0.011, +0.035] |
+| `F+All5` vs `FeedAndLead` (2-seat, +0.583 percentage points strict win over F) | 60.432 | 49.683% | +1.233 [+0.174, +2.293] | +0.023 [+0.011, +0.035] |
 | **Negative control (`HB_All` vs `FeedAndLead`)** | 58.478 | 46.267% | **-5.400** [-7.041, -3.759] | **-0.080** [-0.098, -0.061] |
 
 - **Why removing non-transferring overrides mattered.** On the confirmatory seed, dropping `SmartFeed3rd` and `H4Follow` from `F+All5` to form **`F+Clean2`** (`FeedAndLead + SingletonVoid + Trump4Plus`) strictly outperformed `F+All5` on all four metrics against `FeedAndLead` (+0.533 percentage points), in single-seat play with `v3_s2` (+0.442 percentage points), and against corrected `PIMC(32)` (+0.733 percentage points). Changing only **2.88% to 3.07%** of non-forced decisions, `F+Clean2` cleared zero on all four metrics against both `FeedAndLead` (+1.633 percentage points margin, +0.950 percentage points strict win, +0.571 points) and `v3_s2 Direct` (+1.383 percentage points margin, +0.667 percentage points strict win, +0.267 points).

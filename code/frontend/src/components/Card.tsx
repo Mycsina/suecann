@@ -1,8 +1,10 @@
 import React from 'react';
+import { COPY, type Locale } from '../i18n';
 import { cardRank, cardSuit } from '../types';
 
 export interface CardProps {
   card: number;
+  locale: Locale;
   trumpSuit?: number;
   interactive?: boolean;
   playable?: boolean;
@@ -15,6 +17,7 @@ export interface CardProps {
 
 export const Card: React.FC<CardProps> = ({
   card,
+  locale,
   trumpSuit,
   interactive = false,
   playable = true,
@@ -24,8 +27,9 @@ export const Card: React.FC<CardProps> = ({
   throwSeat,
   onClick,
 }) => {
-  const suit = cardSuit(card);
-  const rank = cardRank(card);
+  const copy = COPY[locale];
+  const suit = cardSuit(card, locale);
+  const rank = cardRank(card, locale);
   const isTrump = trumpSuit !== undefined && suit.index === trumpSuit;
 
   const classes = [
@@ -44,11 +48,11 @@ export const Card: React.FC<CardProps> = ({
 
   const hintLabel =
     hintTag === 'both'
-      ? 'Both'
+      ? copy.hintTags.both
       : hintTag === 'neural'
-        ? 'v3'
+        ? copy.hintTags.neural
         : hintTag === 'handbook'
-          ? 'Rule'
+          ? copy.hintTags.handbook
           : null;
 
   const content = (
@@ -61,7 +65,11 @@ export const Card: React.FC<CardProps> = ({
 
       <div className="card-center" aria-hidden="true">
         <span className="card-center-suit">{suit.symbol}</span>
-        {isTrump && <span className="card-trump-dot" title="Trump suit">★</span>}
+        {isTrump && (
+          <span className="card-trump-mark" title={copy.trump}>
+            T
+          </span>
+        )}
       </div>
 
       <div className="card-corner card-corner--br" aria-hidden="true">
@@ -78,15 +86,12 @@ export const Card: React.FC<CardProps> = ({
   );
 
   if (interactive) {
-    const ariaText = `${rank.name} of ${suit.name}${isTrump ? ', trump' : ''}${
-      rank.points > 0 ? `, ${rank.points} points` : ''
-    }${!playable ? ', not legal to play' : ''}`;
     return (
       <button
         type="button"
         className={classes}
         disabled={!playable}
-        aria-label={ariaText}
+        aria-label={copy.cardAria(rank.name, suit.name, isTrump, rank.points, playable)}
         onClick={playable ? onClick : undefined}
       >
         {content}
@@ -95,7 +100,10 @@ export const Card: React.FC<CardProps> = ({
   }
 
   return (
-    <div className={classes} aria-label={`${rank.name} of ${suit.name}`}>
+    <div
+      className={classes}
+      aria-label={copy.cardAria(rank.name, suit.name, isTrump, rank.points, true)}
+    >
       {content}
     </div>
   );
@@ -104,15 +112,17 @@ export const Card: React.FC<CardProps> = ({
 export const CardBackFan: React.FC<{
   count: number;
   orientation: 'horizontal' | 'vertical';
-}> = ({ count, orientation }) => {
+  locale: Locale;
+}> = ({ count, orientation, locale }) => {
+  const copy = COPY[locale];
   const shown = Math.min(count, 10);
   if (shown === 0) {
-    return <span className="hand-empty-label">0 cards</span>;
+    return <span className="hand-empty-label">{copy.zeroCards}</span>;
   }
   return (
     <div
       className={`card-back-fan card-back-fan--${orientation}`}
-      aria-label={`${count} cards remaining`}
+      aria-label={copy.cardsRemaining(count)}
     >
       {Array.from({ length: shown }, (_, i) => (
         <span

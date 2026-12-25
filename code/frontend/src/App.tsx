@@ -2,15 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import init, { SuecaLabSession } from './wasm/sueca_wasm';
 import bestGenome from './best_genome_final.json';
 import neuralWeightsUrl from './assets/neural_teacher_v3_s2.bin?url';
+import { COPY, getInitialLocale, saveLocale, type Locale } from './i18n';
 import {
   type BotTypeId,
   type HumanCoachSnapshot,
   type MobileTab,
   type MoveReviewEntry,
   type NeuralLoadStatus,
-  SUITS,
   type SideTab,
   type WasmGameState,
+  getSuits,
   seatLabel,
 } from './types';
 import { TableArena } from './components/TableArena';
@@ -42,6 +43,7 @@ function validateNeuralPayload(buf: ArrayBuffer): Uint8Array {
 }
 
 export function App() {
+  const [locale, setLocale] = useState<Locale>(() => getInitialLocale());
   const [wasmReady, setWasmReady] = useState(false);
   const [initError, setInitError] = useState<string | null>(null);
   const [neuralStatus, setNeuralStatus] = useState<NeuralLoadStatus>('loading');
@@ -49,22 +51,18 @@ export function App() {
   const [gameState, setGameState] = useState<WasmGameState | null>(null);
   const [dealSeed, setDealSeed] = useState<number>(() => randomSeed());
 
-  // User's preferred bot lineup (applied at the start of each deal; pinned mid-deal).
   const [preferredBots, setPreferredBots] = useState<[BotTypeId, BotTypeId, BotTypeId]>([0, 0, 0]);
   const [botDelayMs, setBotDelayMs] = useState<number>(620);
 
-  // Match score (Game Points to 4).
   const [matchScoreUs, setMatchScoreUs] = useState(0);
   const [matchScoreThem, setMatchScoreThem] = useState(0);
 
-  // Trick animation / pause state.
   const [visualTrickCards, setVisualTrickCards] = useState<number[]>([]);
   const [visualTrickSeats, setVisualTrickSeats] = useState<number[]>([]);
   const [visualTrickWinner, setVisualTrickWinner] = useState<number | null>(null);
   const [trickBanner, setTrickBanner] = useState<{ winner: number; points: number } | null>(null);
   const [isThinking, setIsThinking] = useState(false);
 
-  // Live Coach + Handbook state.
   const [hintsEnabled, setHintsEnabled] = useState(false);
   const [liveSnapshot, setLiveSnapshot] = useState<HumanCoachSnapshot | null>(null);
   const [latestPulse, setLatestPulse] = useState<{
@@ -76,25 +74,29 @@ export function App() {
   } | null>(null);
   const [moveHistory, setMoveHistory] = useState<MoveReviewEntry[]>([]);
 
-  // Navigation & modals.
   const [sideTab, setSideTab] = useState<SideTab>('coach');
   const [mobileTab, setMobileTab] = useState<MobileTab>('play');
   const [focusedRuleId, setFocusedRuleId] = useState<string | null>(null);
   const [focusedWisdomId, setFocusedWisdomId] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
-  // Optional archived WANN inspector (Research mode only).
   const [researchInspectorEnabled, setResearchInspectorEnabled] = useState(false);
   const [inspectedSeat, setInspectedSeat] = useState<number | null>(null);
   const [wannEvalData, setWannEvalData] = useState<NetworkEval | null>(null);
 
-  // Mutable refs for safe async lifecycle and WASM ownership.
   const sessionRef = useRef<SuecaLabSession | null>(null);
   const dealGenRef = useRef<number>(0);
   const timersRef = useRef<Set<number>>(new Set());
   const preferredBotsRef = useRef<[BotTypeId, BotTypeId, BotTypeId]>(preferredBots);
   const botDelayRef = useRef<number>(botDelayMs);
   const dealScoredGenRef = useRef<number>(-1);
+
+  const copy = COPY[locale];
+
+  useEffect(() => {
+    document.documentElement.lang = locale === 'pt' ? 'pt-PT' : 'en';
+    saveLocale(locale);
+  }, [locale]);
 
   useEffect(() => {
     preferredBotsRef.current = preferredBots;
@@ -170,7 +172,6 @@ export function App() {
     [refreshHumanCoach],
   );
 
-  // Bot turn progression loop guarded by dealGenRef before AND after every timeout.
   const advanceBots = useCallback(
     (initialGen: number) => {
       const stepBot = (gen: number) => {
@@ -242,7 +243,6 @@ export function App() {
     [scheduleTimer, syncFromSession],
   );
 
-  // Pin bots for the deal (never swapping mid-hand).
   const applyPinnedBotsForDeal = useCallback(
     (session: SuecaLabSession, bots: [BotTypeId, BotTypeId, BotTypeId]) => {
       const neuralLoaded = session.is_neural_loaded();
@@ -297,7 +297,6 @@ export function App() {
     [advanceBots, applyPinnedBotsForDeal, clearAllTimers, syncFromSession],
   );
 
-  // Boot WASM once, start playable immediately, and fetch Neural v3 weights asynchronously.
   useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
@@ -312,8 +311,6 @@ export function App() {
         sessionRef.current = session;
         setWasmReady(true);
 
-        // Start fetching Neural v3 weights immediately; wait briefly (up to 450ms) so fast
-        // connections start directly on a Neural v3 table without ever delaying slow links.
         const weightPromise = fetch(neuralWeightsUrl, { signal: controller.signal })
           .then((res) => {
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -341,7 +338,6 @@ export function App() {
         if (cancelled || !sessionRef.current) return;
         startDeal(initialSeed, { resetMatch: true });
 
-        // If weights finish right after initial start, refresh human coach without swapping bots mid-hand.
         weightPromise.then((loaded) => {
           if (!loaded || cancelled || !sessionRef.current) return;
           const active = sessionRef.current;
@@ -400,7 +396,13 @@ export function App() {
   const handlePlayCard = useCallback(
     (card: number) => {
       const session = sessionRef.current;
-      if (!session || !gameState || gameState.is_over || gameState.current_player !== 0 || trickBanner) {
+      if (
+        !session ||
+        !gameState ||
+        gameState.is_over ||
+        gameState.current_player !== 0 ||
+        trickBanner
+      ) {
         return;
       }
       const gen = dealGenRef.current;
@@ -500,7 +502,7 @@ export function App() {
   if (initError) {
     return (
       <div className="boot-screen">
-        <h1>Sueca Lab failed to start</h1>
+        <h1>{copy.bootFailed}</h1>
         <p>{initError}</p>
       </div>
     );
@@ -510,13 +512,14 @@ export function App() {
     return (
       <div className="boot-screen">
         <div className="boot-mark">♠ ♥ ♦ ♣</div>
-        <h1>Sueca Lab</h1>
-        <p>Shuffling deck and loading empirical strategy engine…</p>
+        <h1>{copy.brandTitle}</h1>
+        <p>{copy.bootLoading}</p>
       </div>
     );
   }
 
-  const trumpMeta = SUITS[gameState.trump];
+  const suits = getSuits(locale);
+  const trumpMeta = suits[gameState.trump];
   const pointsRemaining = Math.max(0, 120 - gameState.team_02_score - gameState.team_13_score);
   const usBarPct = (gameState.team_02_score / 120) * 100;
   const themBarPct = (gameState.team_13_score / 120) * 100;
@@ -529,29 +532,31 @@ export function App() {
 
   return (
     <div className="lab-shell">
-      {/* Top Header with Live 120-Point Deal Race */}
       <header className="lab-header">
         <div className="brand-cluster">
           <div className="brand-title-row">
-            <h1 className="brand-title">Sueca Lab</h1>
-            <span className={`neural-dot neural-dot--${neuralStatus}`} title={`Neural v3: ${neuralStatus}`} />
+            <h1 className="brand-title">{copy.brandTitle}</h1>
+            <span
+              className={`neural-dot neural-dot--${neuralStatus}`}
+              title={`Neural v3 (${neuralStatus})`}
+            />
           </div>
-          <span className="brand-sub">Play &amp; Empirical Handbook</span>
+          <span className="brand-sub">{copy.brandSubtitle}</span>
         </div>
 
-        <div className="score-race" aria-label="Deal points race out of 120">
+        <div className="score-race" aria-label={copy.pointsToWinTitle}>
           <div className="score-race-numbers">
             <span className="score-team score-team--us">
-              Us <strong>{gameState.team_02_score}</strong>
+              {copy.us} <strong>{gameState.team_02_score}</strong>
             </span>
-            <span className="score-remaining">{pointsRemaining} pts left</span>
+            <span className="score-remaining">{copy.pointsLeft(pointsRemaining)}</span>
             <span className="score-team score-team--them">
-              <strong>{gameState.team_13_score}</strong> Them
+              <strong>{gameState.team_13_score}</strong> {copy.them}
             </span>
           </div>
           <div className="score-race-bar">
             <div className="score-race-fill score-race-fill--us" style={{ width: `${usBarPct}%` }} />
-            <div className="score-race-midline" title="61 points wins the deal" />
+            <div className="score-race-midline" title={copy.pointsToWinTitle} />
             <div
               className="score-race-fill score-race-fill--them"
               style={{ width: `${themBarPct}%` }}
@@ -562,30 +567,45 @@ export function App() {
         <div className="header-meta">
           <div
             className={`trump-pill ${trumpMeta.isRed ? 'trump-pill--red' : 'trump-pill--ink'}`}
-            title={`Trump suit: ${trumpMeta.name}`}
+            title={copy.trumpTitle(trumpMeta.name)}
           >
             <span className="trump-pill-symbol">{trumpMeta.symbol}</span>
-            <span>Trump</span>
+            <span>{copy.trump}</span>
           </div>
 
-          <div className="meta-chip" title="Current trick out of 10">
-            <span>Trick</span>
+          <div className="meta-chip" title={copy.trickTitle}>
+            <span>{copy.trick}</span>
             <strong>{Math.min(gameState.trick_number + (gameState.is_over ? 0 : 1), 10)}/10</strong>
           </div>
 
-          <div className="meta-chip" title="Match Game Points (first to 4 GP)">
-            <span>Match</span>
+          <div className="meta-chip" title={copy.matchTitle}>
+            <span>{copy.match}</span>
             <strong>
-              {matchScoreUs}–{matchScoreThem}
+              {matchScoreUs}/{matchScoreThem}
             </strong>
           </div>
 
-          <button
-            type="button"
-            className="header-btn"
-            onClick={() => setSettingsOpen(true)}
-          >
-            Table
+          <div className="lang-toggle" role="group" aria-label="Language">
+            <button
+              type="button"
+              className={`lang-btn ${locale === 'en' ? 'is-active' : ''}`}
+              aria-pressed={locale === 'en'}
+              onClick={() => setLocale('en')}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              className={`lang-btn ${locale === 'pt' ? 'is-active' : ''}`}
+              aria-pressed={locale === 'pt'}
+              onClick={() => setLocale('pt')}
+            >
+              PT
+            </button>
+          </div>
+
+          <button type="button" className="header-btn" onClick={() => setSettingsOpen(true)}>
+            {copy.tableButton}
           </button>
 
           <button
@@ -593,15 +613,15 @@ export function App() {
             className="header-btn header-btn--subtle"
             onClick={() => startDeal(randomSeed(), { resetMatch: true })}
           >
-            New Match
+            {copy.newMatchButton}
           </button>
         </div>
       </header>
 
-      {/* Main Workspace: Play Table + Right Coach/Handbook Rail */}
       <main className="lab-workspace">
         <div className={`workspace-table ${mobileTab !== 'play' ? 'is-hidden-mobile' : ''}`}>
           <TableArena
+            locale={locale}
             gameState={gameState}
             visualTrickCards={visualTrickCards}
             visualTrickSeats={visualTrickSeats}
@@ -629,14 +649,14 @@ export function App() {
 
         <aside
           className={`workspace-rail ${mobileTab === 'play' ? 'is-hidden-mobile' : ''}`}
-          aria-label="Strategy coach and handbook"
+          aria-label={copy.tabs.handbook}
         >
           <nav className="rail-tabs" role="tablist">
             {(
               [
-                { id: 'coach', label: 'Coach' },
-                { id: 'handbook', label: 'Handbook' },
-                { id: 'research', label: 'Research' },
+                { id: 'coach', label: copy.tabs.coach },
+                { id: 'handbook', label: copy.tabs.handbook },
+                { id: 'research', label: copy.tabs.research },
               ] as const
             ).map((tab) => (
               <button
@@ -661,6 +681,7 @@ export function App() {
           <div className="rail-scroll">
             {sideTab === 'coach' ? (
               <CoachPanel
+                locale={locale}
                 neuralStatus={neuralStatus}
                 latestPulse={latestPulse}
                 liveSnapshot={liveSnapshot}
@@ -669,6 +690,7 @@ export function App() {
               />
             ) : (
               <HandbookDrawer
+                locale={locale}
                 mode={sideTab}
                 focusedRuleId={focusedRuleId}
                 focusedWisdomId={focusedWisdomId}
@@ -687,14 +709,13 @@ export function App() {
         </aside>
       </main>
 
-      {/* Mobile Bottom Navigation */}
-      <nav className="mobile-bottom-nav" aria-label="Main navigation">
+      <nav className="mobile-bottom-nav" aria-label="Navigation">
         {(
           [
-            { id: 'play', label: 'Play' },
-            { id: 'coach', label: 'Coach' },
-            { id: 'handbook', label: 'Handbook' },
-            { id: 'research', label: 'Research' },
+            { id: 'play', label: copy.tabs.play },
+            { id: 'coach', label: copy.tabs.coach },
+            { id: 'handbook', label: copy.tabs.handbook },
+            { id: 'research', label: copy.tabs.research },
           ] as const
         ).map((item) => (
           <button
@@ -711,9 +732,9 @@ export function App() {
         ))}
       </nav>
 
-      {/* Single Unified Deal Debrief / Match Summary Modal */}
       {gameState.is_over && !trickBanner && (
         <DealDebriefModal
+          locale={locale}
           gameState={gameState}
           matchScoreUs={matchScoreUs}
           matchScoreThem={matchScoreThem}
@@ -722,13 +743,12 @@ export function App() {
           onNextDeal={() => startDeal(randomSeed(), { resetMatch: false })}
           onReplayDeal={() => startDeal(dealSeed, { resetMatch: false })}
           onNewMatch={() => startDeal(randomSeed(), { resetMatch: true })}
-          onInspectRule={handleOpenRule}
         />
       )}
 
-      {/* Table Settings Modal */}
       {settingsOpen && (
         <SettingsModal
+          locale={locale}
           botTypes={preferredBots}
           botDelayMs={botDelayMs}
           neuralStatus={neuralStatus}
@@ -737,12 +757,12 @@ export function App() {
         />
       )}
 
-      {/* Optional Legacy WANN Inspector (Research mode or post-deal only) */}
       {inspectedSeat !== null && activeWannGenome && (
         <NetworkInspectorPanel
+          locale={locale}
           genome={activeWannGenome}
           evalData={wannEvalData}
-          playerName={`${seatLabel(inspectedSeat)} (Legacy WANN)`}
+          playerName={seatLabel(inspectedSeat, locale)}
           onClose={() => setInspectedSeat(null)}
         />
       )}
