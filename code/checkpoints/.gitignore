@@ -6,6 +6,7 @@
 
 # Binary training state (can be re-derived from finals + CSV)
 **/training_state.bin
+neural/*.bin
 
 # Runtime data snapshots (dev-time debugging aids)
 **/data/

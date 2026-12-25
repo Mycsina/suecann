@@ -4,6 +4,7 @@ pub mod belief;
 pub mod constants;
 pub mod engine;
 pub mod heuristic;
+pub mod neural;
 pub mod pimc;
 pub mod rng;
 pub mod search;

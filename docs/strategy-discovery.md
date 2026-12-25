@@ -149,3 +149,4 @@ cargo run --locked --release --manifest-path code/Cargo.toml -p sueca_solver --e
 - [Partner-feeding robustness and rule interactions](feeding-robustness.md)
 - [Leading strategy discovery and validation](leading-strategy.md)
 - [Upgrading PIMC rollout policies with validated rules](pimc-rollout-upgrade.md)
+- [Multi-task neural Sueca teacher and belief-weighted PIMC](neural-teacher.md)

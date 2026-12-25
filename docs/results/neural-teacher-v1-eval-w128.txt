@@ -1,0 +1,82 @@
+Neural Sueca evaluation | worlds=128 | seed=941203
+Belief on 500 held-out FeedAndLead self-play deals
+Uniform three-seat baseline  accuracy 33.333%, cross-entropy 1.098612
+Tricks (0–9)       Cards Raw accuracy Raw log-loss  Void-masked Mask log-loss
+Early (0–2)       153000      37.800%     1.065631      37.800%     1.065408
+Mid (3–4)          72000      46.042%     0.982706      46.042%     0.981807
+Late (5–9)         75000      56.485%     0.835896      56.485%     0.833825
+All               300000      44.449%     0.988295      44.449%     0.987448
+
+Both seat orientations per deal. Deal-clustered normal 95% confidence intervals.
+
+NeuralDirect(QHybrid) vs Heuristic(current) (2000 paired deals)
+  Challenger card points  +65.987 [+65.666, +66.307]
+  Challenger strict wins  +61.350 [+60.302, +62.398]%
+  Opponent strict wins    +37.075 [+36.009, +38.141]%
+  Ties                    63/4000
+  Win margin              +24.275 [+22.197, +26.353] pp
+  Net match points        +0.315 [+0.292, +0.337]
+
+NeuralDirect(QHybrid) vs FeedAndLead (2000 paired deals)
+  Challenger card points  +63.782 [+63.476, +64.088]
+  Challenger strict wins  +58.325 [+57.323, +59.327]%
+  Opponent strict wins    +40.575 [+39.561, +41.589]%
+  Ties                    44/4000
+  Win margin              +17.750 [+15.760, +19.740] pp
+  Net match points        +0.221 [+0.199, +0.243]
+
+NeuralDirect(Policy) vs FeedAndLead (2000 paired deals)
+  Challenger card points  +64.398 [+64.093, +64.704]
+  Challenger strict wins  +57.025 [+56.040, +58.010]%
+  Opponent strict wins    +41.325 [+40.327, +42.323]%
+  Ties                    66/4000
+  Win margin              +15.700 [+13.757, +17.643] pp
+  Net match points        +0.215 [+0.194, +0.237]
+
+NeuralDirect(QHybrid) vs PIMC(128, HeuristicCurrent) (2000 paired deals)
+  Challenger card points  +60.190 [+59.889, +60.490]
+  Challenger strict wins  +50.050 [+49.090, +51.010]%
+  Opponent strict wins    +48.450 [+47.487, +49.413]%
+  Ties                    60/4000
+  Win margin              +1.600 [-0.286, +3.486] pp
+  Net match points        +0.004 [-0.018, +0.025]
+
+NeuralDirect(QHybrid) vs PIMC(128, FeedAndLead) (2000 paired deals)
+  Challenger card points  +59.970 [+59.666, +60.274]
+  Challenger strict wins  +50.350 [+49.390, +51.310]%
+  Opponent strict wins    +48.650 [+47.691, +49.609]%
+  Ties                    40/4000
+  Win margin              +1.700 [-0.192, +3.592] pp
+  Net match points        -0.003 [-0.025, +0.018]
+
+NeuralBeliefPIMC(128, beta=0.25, oversample=1, FeedAndLead) vs PIMC(128, FeedAndLead) (2000 paired deals)
+  Challenger card points  +60.301 [+60.103, +60.500]
+  Challenger strict wins  +50.325 [+49.666, +50.984]%
+  Opponent strict wins    +48.825 [+48.160, +49.490]%
+  Ties                    34/4000
+  Win margin              +1.500 [+0.212, +2.788] pp
+  Net match points        +0.018 [+0.004, +0.033]
+
+NeuralBeliefPIMC(128, beta=0.50, oversample=1, FeedAndLead) vs PIMC(128, FeedAndLead) (2000 paired deals)
+  Challenger card points  +60.242 [+59.997, +60.488]
+  Challenger strict wins  +50.300 [+49.510, +51.090]%
+  Opponent strict wins    +48.450 [+47.654, +49.246]%
+  Ties                    50/4000
+  Win margin              +1.850 [+0.302, +3.398] pp
+  Net match points        +0.023 [+0.005, +0.040]
+
+NeuralBeliefPIMC(128, beta=0.50, oversample=4, FeedAndLead) vs PIMC(128, FeedAndLead) (2000 paired deals)
+  Challenger card points  +60.504 [+60.198, +60.810]
+  Challenger strict wins  +49.600 [+48.652, +50.548]%
+  Opponent strict wins    +49.000 [+48.061, +49.939]%
+  Ties                    56/4000
+  Win margin              +0.600 [-1.251, +2.451] pp
+  Net match points        +0.019 [-0.002, +0.040]
+
+NeuralBeliefPIMC(128, beta=0.50, oversample=4, FeedAndLead) vs PIMC(128, HeuristicCurrent) (2000 paired deals)
+  Challenger card points  +60.324 [+60.005, +60.643]
+  Challenger strict wins  +49.600 [+48.598, +50.602]%
+  Opponent strict wins    +49.250 [+48.248, +50.252]%
+  Ties                    46/4000
+  Win margin              +0.350 [-1.623, +2.323] pp
+  Net match points        +0.011 [-0.011, +0.034]
