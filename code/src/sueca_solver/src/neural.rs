@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 use std::fs::File;
-use std::io::{self, BufWriter, Read, Write};
+use std::io::{self, BufWriter, Write};
 use std::path::Path;
 
 use crate::engine::GameState;
@@ -347,9 +347,16 @@ impl NeuralNet {
     }
 
     pub fn load(path: impl AsRef<Path>) -> io::Result<Self> {
-        let mut file = File::open(path)?;
-        let mut header = [0; 12];
-        file.read_exact(&mut header)?;
+        Self::from_bytes(&std::fs::read(path)?)
+    }
+
+    pub fn from_bytes(bytes: &[u8]) -> io::Result<Self> {
+        let (header, payload) = bytes.split_at_checked(12).ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::UnexpectedEof,
+                "truncated neural weights header",
+            )
+        })?;
         let format = match (
             &header[..8],
             u32::from_le_bytes(header[8..].try_into().unwrap()),
@@ -363,16 +370,31 @@ impl NeuralNet {
                 ));
             }
         };
-        let mut bytes = vec![0; format.weight_count() * 4];
-        file.read_exact(&mut bytes)?;
-        if file.read(&mut [0])? != 0 {
+        let expected = format.weight_count() * 4;
+        if payload.len() < expected {
+            return Err(io::Error::new(
+                io::ErrorKind::UnexpectedEof,
+                "truncated neural weights payload",
+            ));
+        }
+        if payload.len() > expected {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "trailing bytes in neural weights",
             ));
         }
-        let (words, _) = bytes.as_chunks::<4>();
-        let weights = words.iter().copied().map(f32::from_le_bytes).collect();
+        let (words, _) = payload.as_chunks::<4>();
+        let mut weights = Vec::with_capacity(format.weight_count());
+        for &word in words {
+            let weight = f32::from_le_bytes(word);
+            if !weight.is_finite() {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "non-finite neural weight",
+                ));
+            }
+            weights.push(weight);
+        }
         Ok(Self { format, weights })
     }
 
@@ -1148,6 +1170,48 @@ mod tests {
 
     fn nonzero_net() -> NeuralNet {
         nonzero_net_for(WeightFormat::V1)
+    }
+
+    #[test]
+    fn from_bytes_round_trips_v2_and_rejects_malformed_weights() {
+        let net = nonzero_net_for(WeightFormat::V2);
+        let (magic, version) = net.format.header();
+        let mut payload = magic.to_vec();
+        payload.extend(version.to_le_bytes());
+        payload.extend(net.weights.iter().flat_map(|weight| weight.to_le_bytes()));
+
+        let decoded = NeuralNet::from_bytes(&payload).unwrap();
+        assert_eq!(decoded.format.header(), (magic, version));
+        assert!(
+            decoded
+                .weights
+                .iter()
+                .zip(&net.weights)
+                .all(|(a, b)| a.to_bits() == b.to_bits())
+        );
+        assert_eq!(decoded.weights.len(), net.weights.len());
+
+        let error = |bytes: &[u8]| NeuralNet::from_bytes(bytes).err().unwrap().kind();
+        assert_eq!(error(&payload[..11]), io::ErrorKind::UnexpectedEof);
+        assert_eq!(
+            error(&payload[..payload.len() - 1]),
+            io::ErrorKind::UnexpectedEof
+        );
+        payload.push(0);
+        assert_eq!(error(&payload), io::ErrorKind::InvalidData);
+        payload.pop();
+
+        payload[0] = b'X';
+        assert_eq!(error(&payload), io::ErrorKind::InvalidData);
+        payload[0] = magic[0];
+        payload[8..12].copy_from_slice(&1u32.to_le_bytes());
+        assert_eq!(error(&payload), io::ErrorKind::InvalidData);
+        payload[8..12].copy_from_slice(&version.to_le_bytes());
+
+        for weight in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            payload[12..16].copy_from_slice(&weight.to_le_bytes());
+            assert_eq!(error(&payload), io::ErrorKind::InvalidData);
+        }
     }
 
     fn nonzero_net_for(format: WeightFormat) -> NeuralNet {

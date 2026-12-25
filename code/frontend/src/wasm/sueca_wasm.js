@@ -1,36 +1,58 @@
 /* @ts-self-types="./sueca_wasm.d.ts" */
 
-export class WannSuecaGameSession {
+export class SuecaLabSession {
     __destroy_into_raw() {
         const ptr = this.__wbg_ptr;
         this.__wbg_ptr = 0;
-        WannSuecaGameSessionFinalization.unregister(this);
+        SuecaLabSessionFinalization.unregister(this);
         return ptr;
     }
     free() {
         const ptr = this.__destroy_into_raw();
-        wasm.__wbg_wannsuecagamesession_free(ptr, 0);
+        wasm.__wbg_suecalabsession_free(ptr, 0);
     }
     /**
      * @returns {number}
      */
     current_player() {
-        const ret = wasm.wannsuecagamesession_current_player(this.__wbg_ptr);
+        const ret = wasm.suecalabsession_current_player(this.__wbg_ptr);
         return ret;
     }
     /**
-     * Returns real-time WANN evaluation data for the inspector panel.
-     * Encodes belief state for the given seat, runs the appropriate brain
-     * (lead or follow), and returns beliefs, averaged outputs, and
-     * per-node activations as a JSON string.
-     * @param {number} seat_idx
+     * Public-only live coach snapshot for human seat 0.
+     * Strictly refuses non-human turns and terminal states to guarantee zero hidden-hand leakage.
      * @returns {string}
      */
-    get_realtime_bot_eval(seat_idx) {
+    get_human_coach_snapshot() {
         let deferred2_0;
         let deferred2_1;
         try {
-            const ret = wasm.wannsuecagamesession_get_realtime_bot_eval(this.__wbg_ptr, seat_idx);
+            const ret = wasm.suecalabsession_get_human_coach_snapshot(this.__wbg_ptr);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * Legacy WANN inspector evaluation. Blocked for opponent/partner seats during live play
+     * unless `allow_research` is explicitly enabled or the deal has ended.
+     * @param {number} seat_idx
+     * @param {boolean} allow_research
+     * @returns {string}
+     */
+    get_realtime_bot_eval(seat_idx, allow_research) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.suecalabsession_get_realtime_bot_eval(this.__wbg_ptr, seat_idx, allow_research);
             var ptr1 = ret[0];
             var len1 = ret[1];
             if (ret[3]) {
@@ -51,7 +73,7 @@ export class WannSuecaGameSession {
         let deferred1_0;
         let deferred1_1;
         try {
-            const ret = wasm.wannsuecagamesession_get_state_json(this.__wbg_ptr);
+            const ret = wasm.suecalabsession_get_state_json(this.__wbg_ptr);
             deferred1_0 = ret[0];
             deferred1_1 = ret[1];
             return getStringFromWasm0(ret[0], ret[1]);
@@ -63,8 +85,27 @@ export class WannSuecaGameSession {
      * @returns {boolean}
      */
     is_game_over() {
-        const ret = wasm.wannsuecagamesession_is_game_over(this.__wbg_ptr);
+        const ret = wasm.suecalabsession_is_game_over(this.__wbg_ptr);
         return ret !== 0;
+    }
+    /**
+     * @returns {boolean}
+     */
+    is_neural_loaded() {
+        const ret = wasm.suecalabsession_is_neural_loaded(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * Load SUECANN2 weights once and reuse them across subsequent deals.
+     * @param {Uint8Array} bytes
+     */
+    load_neural_weights(bytes) {
+        const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.suecalabsession_load_neural_weights(this.__wbg_ptr, ptr0, len0);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
     }
     /**
      * @param {string} genome_json
@@ -73,19 +114,19 @@ export class WannSuecaGameSession {
     constructor(genome_json, seed) {
         const ptr0 = passStringToWasm0(genome_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len0 = WASM_VECTOR_LEN;
-        const ret = wasm.wannsuecagamesession_new(ptr0, len0, seed);
+        const ret = wasm.suecalabsession_new(ptr0, len0, seed);
         if (ret[2]) {
             throw takeFromExternrefTable0(ret[1]);
         }
         this.__wbg_ptr = ret[0];
-        WannSuecaGameSessionFinalization.register(this, this.__wbg_ptr, this);
+        SuecaLabSessionFinalization.register(this, this.__wbg_ptr, this);
         return this;
     }
     /**
      * @returns {number}
      */
     play_bot_turn() {
-        const ret = wasm.wannsuecagamesession_play_bot_turn(this.__wbg_ptr);
+        const ret = wasm.suecalabsession_play_bot_turn(this.__wbg_ptr);
         if (ret[2]) {
             throw takeFromExternrefTable0(ret[1]);
         }
@@ -95,10 +136,17 @@ export class WannSuecaGameSession {
      * @param {number} card
      */
     play_player_card(card) {
-        const ret = wasm.wannsuecagamesession_play_player_card(this.__wbg_ptr, card);
+        const ret = wasm.suecalabsession_play_player_card(this.__wbg_ptr, card);
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
+    }
+    /**
+     * Start a fresh deal using the given seed without reloading neural or WANN weights.
+     * @param {bigint} seed
+     */
+    reset_deal(seed) {
+        wasm.suecalabsession_reset_deal(this.__wbg_ptr, seed);
     }
     /**
      * @param {number} bot1
@@ -106,10 +154,10 @@ export class WannSuecaGameSession {
      * @param {number} bot3
      */
     set_bot_types(bot1, bot2, bot3) {
-        wasm.wannsuecagamesession_set_bot_types(this.__wbg_ptr, bot1, bot2, bot3);
+        wasm.suecalabsession_set_bot_types(this.__wbg_ptr, bot1, bot2, bot3);
     }
 }
-if (Symbol.dispose) WannSuecaGameSession.prototype[Symbol.dispose] = WannSuecaGameSession.prototype.free;
+if (Symbol.dispose) SuecaLabSession.prototype[Symbol.dispose] = SuecaLabSession.prototype.free;
 function __wbg_get_imports() {
     const import0 = {
         __proto__: null,
@@ -137,9 +185,9 @@ function __wbg_get_imports() {
     };
 }
 
-const WannSuecaGameSessionFinalization = (typeof FinalizationRegistry === 'undefined')
+const SuecaLabSessionFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
-    : new FinalizationRegistry(ptr => wasm.__wbg_wannsuecagamesession_free(ptr, 1));
+    : new FinalizationRegistry(ptr => wasm.__wbg_suecalabsession_free(ptr, 1));
 
 function getStringFromWasm0(ptr, len) {
     return decodeText(ptr >>> 0, len);
@@ -151,6 +199,13 @@ function getUint8ArrayMemory0() {
         cachedUint8ArrayMemory0 = new Uint8Array(wasm.memory.buffer);
     }
     return cachedUint8ArrayMemory0;
+}
+
+function passArray8ToWasm0(arg, malloc) {
+    const ptr = malloc(arg.length * 1, 1) >>> 0;
+    getUint8ArrayMemory0().set(arg, ptr / 1);
+    WASM_VECTOR_LEN = arg.length;
+    return ptr;
 }
 
 function passStringToWasm0(arg, malloc, realloc) {

@@ -1,1041 +1,753 @@
-import React, { useEffect, useState, useRef } from 'react';
-import init, { WannSuecaGameSession } from './wasm/sueca_wasm';
-import wasmUrl from './wasm/sueca_wasm_bg.wasm?url';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import init, { SuecaLabSession } from './wasm/sueca_wasm';
 import bestGenome from './best_genome_final.json';
-import Card from './components/Card';
+import neuralWeightsUrl from './assets/neural_teacher_v3_s2.bin?url';
+import {
+  type BotTypeId,
+  type HumanCoachSnapshot,
+  type MobileTab,
+  type MoveReviewEntry,
+  type NeuralLoadStatus,
+  SUITS,
+  type SideTab,
+  type WasmGameState,
+  seatLabel,
+} from './types';
+import { TableArena } from './components/TableArena';
+import { CoachPanel } from './components/CoachPanel';
+import { HandbookDrawer } from './components/HandbookDrawer';
+import { DealDebriefModal } from './components/DealDebriefModal';
+import { SettingsModal } from './components/SettingsModal';
 import NetworkInspectorPanel, { type NetworkEval } from './components/NetworkInspectorPanel';
 
-interface WasmLastTrick {
-  cards: number[];
-  seats: number[];
-  winner: number;
-  points: number;
+const EXPECTED_WEIGHT_BYTES = 2_447_580;
+
+function randomSeed(): number {
+  return Math.floor(Math.random() * 1_000_000_000);
 }
 
-interface WasmGameState {
-  trump: number;
-  player_hand: number[];
-  legal_moves: number[];
-  other_hands_sizes: number[];
-  other_hands: number[][];
-  current_trick: number[];
-  current_trick_seats: number[];
-  led_suit: number;
-  current_player: number;
-  team_02_score: number;
-  team_13_score: number;
-  trick_number: number;
-  voids: number[];
-  is_over: boolean;
-  winner_team?: number;
-  game_points_02: number;
-  game_points_13: number;
-  last_trick?: WasmLastTrick;
+function validateNeuralPayload(buf: ArrayBuffer): Uint8Array {
+  const bytes = new Uint8Array(buf);
+  if (bytes.byteLength !== EXPECTED_WEIGHT_BYTES) {
+    throw new Error(
+      `Unexpected neural weights size: ${bytes.byteLength} (expected ${EXPECTED_WEIGHT_BYTES})`,
+    );
+  }
+  const magic = String.fromCharCode(...bytes.slice(0, 8));
+  const version = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(8, true);
+  if (magic !== 'SUECANN2' || version !== 2) {
+    throw new Error(`Unexpected neural weights header: ${magic} v${version}`);
+  }
+  return bytes;
 }
 
-const SUIT_SYMBOLS = ['♥', '♦', '♣', '♠'];
-const SUIT_NAMES = ['Hearts', 'Diamonds', 'Clubs', 'Spades'];
-const SUIT_COLORS = ['#ff2a5f', '#ffb800', '#00f5d4', '#00bbf9'];
-const RANK_LABELS = ['2', '3', '4', '5', '6', 'Q', 'J', 'K', '7', 'A'];
-
-function getCardName(card: number): string {
-  const suit = SUIT_NAMES[Math.floor(card / 10)];
-  const rank = RANK_LABELS[card % 10];
-  const sym = SUIT_SYMBOLS[Math.floor(card / 10)];
-  return `${rank}${sym} (${suit})`;
-}
-
-export const App: React.FC = () => {
+export function App() {
   const [wasmReady, setWasmReady] = useState(false);
-  const [session, setSession] = useState<WannSuecaGameSession | null>(null);
+  const [initError, setInitError] = useState<string | null>(null);
+  const [neuralStatus, setNeuralStatus] = useState<NeuralLoadStatus>('loading');
+
   const [gameState, setGameState] = useState<WasmGameState | null>(null);
-  
-  // Decoupled visual state for smooth trick completes
-  const [visualTrick, setVisualTrick] = useState<{ cards: number[]; seats: number[] }>({ cards: [], seats: [] });
-  
-  const [logs, setLogs] = useState<string[]>([]);
-  const [trickWinnerMsg, setTrickWinnerMsg] = useState<string | null>(null);
-  const [isResolvingTrick, setIsResolvingTrick] = useState(false);
-  const [isBotThinking, setIsBotThinking] = useState(false);
-  const [trickDots, setTrickDots] = useState<( 'us' | 'them' | null)[]>(() => Array(10).fill(null));
-  
-  const [seed, setSeed] = useState(() => Math.floor(Math.random() * 100000));
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [dealSeed, setDealSeed] = useState<number>(() => randomSeed());
 
-  // Refs for synchronous guard checks — prevents stale closures and concurrent bot turns
-  const isBotThinkingRef = useRef(false);
-  const sessionRef = useRef<WannSuecaGameSession | null>(null);
-  const gameIdRef = useRef(0); // incremented on each new game; async ops abort if mismatch
+  // User's preferred bot lineup (applied at the start of each deal; pinned mid-deal).
+  const [preferredBots, setPreferredBots] = useState<[BotTypeId, BotTypeId, BotTypeId]>([0, 0, 0]);
+  const [botDelayMs, setBotDelayMs] = useState<number>(620);
 
-  // Match & settings states
-  const [gpLimit, setGpLimit] = useState(10);
-  const [gpScoreUs, setGpScoreUs] = useState(0);
-  const [gpScoreThem, setGpScoreThem] = useState(0);
-  const [dealHistory, setDealHistory] = useState<{ id: string, usPts: number, themPts: number, usGP: number, themGP: number }[]>([]);
-  const [showGameOverModal, setShowGameOverModal] = useState(false);
-  
-  const [showSettings, setShowSettings] = useState(false);
-  const [showVoidTracker, setShowVoidTracker] = useState(false);
-  const [showMatchLogs, setShowMatchLogs] = useState(false);
-  const [voidTrackerExpanded, setVoidTrackerExpanded] = useState(false);
-  const [matchLogsExpanded, setMatchLogsExpanded] = useState(false);
-  // Drag state for sidebar panels — null means use CSS positioning
-  const [voidTrackerOffset, setVoidTrackerOffset] = useState<{ x: number; y: number } | null>(null);
-  const [matchLogsOffset, setMatchLogsOffset] = useState<{ x: number; y: number } | null>(null);
-  const [draggingSidebar, setDraggingSidebar] = useState<'void' | 'logs' | null>(null);
-  const sidebarDragRef = useRef({ startX: 0, startY: 0, origX: 0, origY: 0 });
-  const sidebarDragMoved = useRef(false);
-  const [animSpeed, setAnimSpeed] = useState<number>(1);
-  const [botTypes, setBotTypes] = useState<number[]>([0, 0, 0]); // Seat 1, 2, 3
-  const [trickOffsets, setTrickOffsets] = useState<Record<number, { dx: number; dy: number; rot: number }>>({});
-  const [autoContinue, setAutoContinue] = useState(true);
-  const [inspectingSeat, setInspectingSeat] = useState<number | null>(null);
-  const [networkEval, setNetworkEval] = useState<NetworkEval | null>(null);
-  const [pendingContinue, setPendingContinue] = useState(false);
+  // Match score (Game Points to 4).
+  const [matchScoreUs, setMatchScoreUs] = useState(0);
+  const [matchScoreThem, setMatchScoreThem] = useState(0);
 
-  const logsEndRef = useRef<HTMLDivElement>(null);
-  const pendingResolveRef = useRef<{ lastTrick: WasmLastTrick; isOver: boolean; gp02: number; gp13: number; trickNumber: number; team02Score: number; team13Score: number } | null>(null);
+  // Trick animation / pause state.
+  const [visualTrickCards, setVisualTrickCards] = useState<number[]>([]);
+  const [visualTrickSeats, setVisualTrickSeats] = useState<number[]>([]);
+  const [visualTrickWinner, setVisualTrickWinner] = useState<number | null>(null);
+  const [trickBanner, setTrickBanner] = useState<{ winner: number; points: number } | null>(null);
+  const [isThinking, setIsThinking] = useState(false);
 
-  const getPlayerName = (seat: number, currentBotTypes = botTypes) => {
-    if (seat === 0) return 'You';
-    const typeNames = ['WANN', 'Initial Bot', 'Hard Bot'];
-    const botType = currentBotTypes[seat - 1];
-    const botTypeName = typeNames[botType] || 'WANN';
-    if (seat === 2) return `${botTypeName} Partner`;
-    return `${botTypeName} Opponent ${seat === 1 ? 'L' : 'R'}`;
-  };
+  // Live Coach + Handbook state.
+  const [hintsEnabled, setHintsEnabled] = useState(false);
+  const [liveSnapshot, setLiveSnapshot] = useState<HumanCoachSnapshot | null>(null);
+  const [latestPulse, setLatestPulse] = useState<{
+    winProb: number;
+    tieProb: number;
+    lossProb: number;
+    ptsEv: number;
+    trickNumber: number;
+  } | null>(null);
+  const [moveHistory, setMoveHistory] = useState<MoveReviewEntry[]>([]);
 
-  const generateTrickOffsets = () => {
-    const offsets: Record<number, { dx: number; dy: number; rot: number }> = {};
-    for (let i = 0; i < 4; i++) {
-      offsets[i] = {
-        dx: (Math.random() - 0.5) * 15,
-        dy: (Math.random() - 0.5) * 15,
-        rot: (Math.random() - 0.5) * 45,
-      };
-    }
-    setTrickOffsets(offsets);
-  };
+  // Navigation & modals.
+  const [sideTab, setSideTab] = useState<SideTab>('coach');
+  const [mobileTab, setMobileTab] = useState<MobileTab>('play');
+  const [focusedRuleId, setFocusedRuleId] = useState<string | null>(null);
+  const [focusedWisdomId, setFocusedWisdomId] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
-  const handleBotTypeChange = (index: number, value: number) => {
-    const newTypes = [...botTypes];
-    newTypes[index] = value;
-    setBotTypes(newTypes);
-    if (session) {
-      session.set_bot_types(newTypes[0], newTypes[1], newTypes[2]);
-    }
-    // Close inspector if the inspected seat is no longer WANN
-    const seat = index + 1; // index 0→seat 1, index 1→seat 2, index 2→seat 3
-    if (inspectingSeat === seat && value !== 0) {
-      setInspectingSeat(null);
-      setNetworkEval(null);
-    }
-    const targetName = index === 1 ? 'Partner' : index === 0 ? 'Opponent L' : 'Opponent R';
-    const botLabel = value === 0 ? 'WANN Brain' : value === 1 ? 'Initial Bot' : 'Hard Bot';
-    setLogs((prev) => [...prev, `Configured ${targetName} to play as ${botLabel}.`]);
-  };
+  // Optional archived WANN inspector (Research mode only).
+  const [researchInspectorEnabled, setResearchInspectorEnabled] = useState(false);
+  const [inspectedSeat, setInspectedSeat] = useState<number | null>(null);
+  const [wannEvalData, setWannEvalData] = useState<NetworkEval | null>(null);
 
-  // Shared trick resolution — called when a trick completes (player or bot)
-  const resolveTrick = (
-    nextState: WasmGameState,
-    lastT: WasmLastTrick,
-  ): boolean => {
-    const shouldPause = !autoContinue || inspectingSeat !== null;
+  // Mutable refs for safe async lifecycle and WASM ownership.
+  const sessionRef = useRef<SuecaLabSession | null>(null);
+  const dealGenRef = useRef<number>(0);
+  const timersRef = useRef<Set<number>>(new Set());
+  const preferredBotsRef = useRef<[BotTypeId, BotTypeId, BotTypeId]>(preferredBots);
+  const botDelayRef = useRef<number>(botDelayMs);
+  const dealScoredGenRef = useRef<number>(-1);
 
-    setGameState(nextState);
-    setVisualTrick({
-      cards: [...lastT.cards],
-      seats: [...lastT.seats],
-    });
-    setIsResolvingTrick(true);
-    setTrickWinnerMsg(`${getPlayerName(lastT.winner)} wins the trick (+${lastT.points} points)`);
-
-    pendingResolveRef.current = {
-      lastTrick: lastT,
-      isOver: nextState.is_over,
-      gp02: nextState.game_points_02,
-      gp13: nextState.game_points_13,
-      trickNumber: nextState.trick_number,
-      team02Score: nextState.team_02_score,
-      team13Score: nextState.team_13_score,
-    };
-
-    if (shouldPause) {
-      setPendingContinue(true);
-      return true;
-    }
-
-    // Auto-continue after delay
-    setTimeout(() => {
-      finalizeTrickResolution();
-    }, 1500 / animSpeed);
-    return false;
-  };
-
-  // Finalize trick resolution: clear visuals, update dots/logs/scores
-  const finalizeTrickResolution = () => {
-    const pending = pendingResolveRef.current;
-    if (!pending) return;
-
-    setVisualTrick({ cards: [], seats: [] });
-    setTrickDots((prev) => {
-      const updated = [...prev];
-      updated[pending.trickNumber - 1] = (pending.lastTrick.winner % 2 === 0) ? 'us' : 'them';
-      return updated;
-    });
-    setLogs((prev) => [...prev, `--- Trick won by ${getPlayerName(pending.lastTrick.winner)} (${pending.lastTrick.points} pts) ---`]);
-    setTrickWinnerMsg(null);
-    setIsResolvingTrick(false);
-    setPendingContinue(false);
-    isBotThinkingRef.current = false;
-    setIsBotThinking(false);
-
-    generateTrickOffsets();
-
-    if (pending.isOver) {
-      setGpScoreUs((prev) => prev + pending.gp02);
-      setGpScoreThem((prev) => prev + pending.gp13);
-      setDealHistory((prev) => [...prev, {
-        id: crypto.randomUUID(),
-        usPts: pending.team02Score,
-        themPts: pending.team13Score,
-        usGP: pending.gp02,
-        themGP: pending.gp13,
-      }]);
-    }
-
-    pendingResolveRef.current = null;
-  };
-
-  // Unified Continue handler: advances past trick resolution or between-card pauses
-  const handleContinue = () => {
-    if (isResolvingTrick) {
-      finalizeTrickResolution();
-    } else {
-      setPendingContinue(false);
-    }
-  };
-
-
-
-  // Initialize WASM
   useEffect(() => {
-    const initWasm = async () => {
-      try {
-        await init(wasmUrl);
-        setWasmReady(true);
-      } catch (err) {
-        console.error('WASM init failed', err);
-        setErrorMsg('Failed to initialize WebAssembly game engine.');
-      }
-    };
-    initWasm();
+    preferredBotsRef.current = preferredBots;
+  }, [preferredBots]);
+
+  useEffect(() => {
+    botDelayRef.current = botDelayMs;
+  }, [botDelayMs]);
+
+  const clearAllTimers = useCallback(() => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current.clear();
   }, []);
 
-  // Scroll logs to bottom
-  useEffect(() => {
-    logsEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [logs]);
+  const scheduleTimer = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      timersRef.current.delete(id);
+      fn();
+    }, ms);
+    timersRef.current.add(id);
+    return id;
+  }, []);
 
-  // Start new game
-  const startNewGame = (customSeed?: number, resetGP = false) => {
-    if (!wasmReady) return;
-    try {
-      // Abort any in-flight bot turn from a previous game
-      gameIdRef.current += 1;
-      isBotThinkingRef.current = false;
-
-      const activeSeed = customSeed !== undefined ? customSeed : Math.floor(Math.random() * 100000);
-      setSeed(activeSeed);
-
-      const newSession = new WannSuecaGameSession(JSON.stringify(bestGenome), BigInt(activeSeed));
-      newSession.set_bot_types(botTypes[0], botTypes[1], botTypes[2]);
-      
-      const stateStr = newSession.get_state_json();
-      const stateObj = JSON.parse(stateStr) as WasmGameState;
-      
-      setSession(newSession);
-      setGameState(stateObj);
-      
-      setVisualTrick({ cards: stateObj.current_trick, seats: stateObj.current_trick_seats });
-      
-      generateTrickOffsets();
-      
-      if (resetGP) {
-        setGpScoreUs(0);
-        setGpScoreThem(0);
-        setDealHistory([]);
-        setShowGameOverModal(false);
-      }
-      
-      const pName = getPlayerName(stateObj.current_player);
-      setLogs([
-        `Game started (Seed: ${activeSeed}). Trump is ${SUIT_NAMES[stateObj.trump]} ${SUIT_SYMBOLS[stateObj.trump]}.`, 
-        `${pName} leads the first trick.`
-      ]);
-      setTrickWinnerMsg(null);
-      setIsResolvingTrick(false);
-      setIsBotThinking(false);
-      setPendingContinue(false);
-      setInspectingSeat(null);
-      setNetworkEval(null);
-      pendingResolveRef.current = null;
-      setTrickDots(Array(10).fill(null));
-      setErrorMsg(null);
-    } catch (err: any) {
-      console.error(err);
-      setErrorMsg(`Failed to start game: ${err.message || err}`);
-    }
-  };
-
-  // Keep sessionRef in sync with session state
-  useEffect(() => {
-    sessionRef.current = session;
-  }, [session]);
-
-  // Autostart first game once WASM is ready
-  useEffect(() => {
-    if (wasmReady) {
-      startNewGame();
-    }
-  }, [wasmReady]);
-
-  // Sidebar panel drag effect
-  useEffect(() => {
-    if (!draggingSidebar) return;
-    sidebarDragMoved.current = false;
-    const onMove = (e: MouseEvent) => {
-      const dx = e.clientX - sidebarDragRef.current.startX;
-      const dy = e.clientY - sidebarDragRef.current.startY;
-      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) sidebarDragMoved.current = true;
-      const offset = {
-        x: sidebarDragRef.current.origX + dx,
-        y: Math.max(0, sidebarDragRef.current.origY + dy),
-      };
-      if (draggingSidebar === 'void') setVoidTrackerOffset(offset);
-      else setMatchLogsOffset(offset);
-    };
-    const onUp = () => setDraggingSidebar(null);
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
-    return () => { window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
-  }, [draggingSidebar]);
-
-  // Poll WANN eval data when inspector is active.
-  // Depends on gameState (card plays, trick completion) AND isResolvingTrick
-  // (Continue click, trick cleanup) to refresh at every visible state transition.
-  useEffect(() => {
-    if (inspectingSeat === null || !session || !gameState || gameState.is_over) {
-      if (inspectingSeat === null) setNetworkEval(null);
+  const refreshHumanCoach = useCallback((session: SuecaLabSession, state: WasmGameState) => {
+    if (state.is_over || state.current_player !== 0) {
+      setLiveSnapshot(null);
       return;
     }
     try {
-      const evalJson = session.get_realtime_bot_eval(inspectingSeat);
-      setNetworkEval(JSON.parse(evalJson) as NetworkEval);
+      const snap = JSON.parse(session.get_human_coach_snapshot()) as HumanCoachSnapshot;
+      setLiveSnapshot(snap);
+      if (
+        snap.neural_loaded &&
+        snap.state_win_prob !== null &&
+        snap.state_tie_prob !== null &&
+        snap.state_loss_prob !== null &&
+        snap.state_pts_ev !== null
+      ) {
+        setLatestPulse({
+          winProb: snap.state_win_prob,
+          tieProb: snap.state_tie_prob,
+          lossProb: snap.state_loss_prob,
+          ptsEv: snap.state_pts_ev,
+          trickNumber: snap.trick_number,
+        });
+      }
     } catch {
-      // Silently ignore — eval may fail during state transitions
+      setLiveSnapshot(null);
     }
-  }, [gameState, inspectingSeat, session, isResolvingTrick]);
+  }, []);
 
-  // Auto-transition to next deal or game over
+  const syncFromSession = useCallback(
+    (session: SuecaLabSession, gen: number): WasmGameState | null => {
+      if (gen !== dealGenRef.current) return null;
+      const parsed = JSON.parse(session.get_state_json()) as WasmGameState;
+      setGameState(parsed);
+      setVisualTrickCards(parsed.current_trick);
+      setVisualTrickSeats(parsed.current_trick_seats);
+      setVisualTrickWinner(parsed.current_trick_winner);
+      refreshHumanCoach(session, parsed);
+
+      if (parsed.is_over && dealScoredGenRef.current !== gen) {
+        dealScoredGenRef.current = gen;
+        if (parsed.game_points_02 > 0) {
+          setMatchScoreUs((prev) => prev + parsed.game_points_02);
+        }
+        if (parsed.game_points_13 > 0) {
+          setMatchScoreThem((prev) => prev + parsed.game_points_13);
+        }
+      }
+      return parsed;
+    },
+    [refreshHumanCoach],
+  );
+
+  // Bot turn progression loop guarded by dealGenRef before AND after every timeout.
+  const advanceBots = useCallback(
+    (initialGen: number) => {
+      const stepBot = (gen: number) => {
+        if (gen !== dealGenRef.current) return;
+        const session = sessionRef.current;
+        if (!session) return;
+
+        const state = JSON.parse(session.get_state_json()) as WasmGameState;
+        if (state.is_over || state.current_player === 0) {
+          setIsThinking(false);
+          return;
+        }
+
+        setIsThinking(true);
+        scheduleTimer(() => {
+          if (gen !== dealGenRef.current) return;
+          const activeSession = sessionRef.current;
+          if (!activeSession || activeSession.is_game_over() || activeSession.current_player() === 0) {
+            setIsThinking(false);
+            return;
+          }
+
+          const prevTrickNumber = (JSON.parse(activeSession.get_state_json()) as WasmGameState)
+            .trick_number;
+
+          try {
+            activeSession.play_bot_turn();
+          } catch (err) {
+            console.error('Bot turn failed:', err);
+            setIsThinking(false);
+            return;
+          }
+
+          if (gen !== dealGenRef.current) return;
+          const next = JSON.parse(activeSession.get_state_json()) as WasmGameState;
+          const trickCompleted = next.trick_number > prevTrickNumber && next.last_trick !== null;
+
+          if (trickCompleted && next.last_trick) {
+            setGameState(next);
+            setVisualTrickCards(next.last_trick.cards);
+            setVisualTrickSeats(next.last_trick.seats);
+            setVisualTrickWinner(next.last_trick.winner);
+            setTrickBanner({ winner: next.last_trick.winner, points: next.last_trick.points });
+            setLiveSnapshot(null);
+
+            scheduleTimer(() => {
+              if (gen !== dealGenRef.current) return;
+              setTrickBanner(null);
+              const refreshed = syncFromSession(activeSession, gen);
+              if (refreshed && !refreshed.is_over && refreshed.current_player !== 0) {
+                stepBot(gen);
+              } else {
+                setIsThinking(false);
+              }
+            }, 1050);
+          } else {
+            const refreshed = syncFromSession(activeSession, gen);
+            if (refreshed && !refreshed.is_over && refreshed.current_player !== 0) {
+              stepBot(gen);
+            } else {
+              setIsThinking(false);
+            }
+          }
+        }, botDelayRef.current);
+      };
+
+      stepBot(initialGen);
+    },
+    [scheduleTimer, syncFromSession],
+  );
+
+  // Pin bots for the deal (never swapping mid-hand).
+  const applyPinnedBotsForDeal = useCallback(
+    (session: SuecaLabSession, bots: [BotTypeId, BotTypeId, BotTypeId]) => {
+      const neuralLoaded = session.is_neural_loaded();
+      const effective = bots.map((b) => (b === 0 && !neuralLoaded ? 1 : b)) as [
+        number,
+        number,
+        number,
+      ];
+      session.set_bot_types(effective[0], effective[1], effective[2]);
+    },
+    [],
+  );
+
+  const startDeal = useCallback(
+    (
+      seed: number,
+      options?: {
+        resetMatch?: boolean;
+        bots?: [BotTypeId, BotTypeId, BotTypeId];
+      },
+    ) => {
+      const session = sessionRef.current;
+      if (!session) return;
+
+      clearAllTimers();
+      dealGenRef.current += 1;
+      const gen = dealGenRef.current;
+
+      if (options?.resetMatch) {
+        setMatchScoreUs(0);
+        setMatchScoreThem(0);
+      }
+
+      const botsToUse = options?.bots ?? preferredBotsRef.current;
+      applyPinnedBotsForDeal(session, botsToUse);
+      session.reset_deal(BigInt(seed));
+
+      setDealSeed(seed);
+      setTrickBanner(null);
+      setIsThinking(false);
+      setMoveHistory([]);
+      setLatestPulse(null);
+      setLiveSnapshot(null);
+      setInspectedSeat(null);
+      setWannEvalData(null);
+
+      const state = syncFromSession(session, gen);
+      if (state && !state.is_over && state.current_player !== 0) {
+        advanceBots(gen);
+      }
+    },
+    [advanceBots, applyPinnedBotsForDeal, clearAllTimers, syncFromSession],
+  );
+
+  // Boot WASM once, start playable immediately, and fetch Neural v3 weights asynchronously.
   useEffect(() => {
-    if (gameState && gameState.is_over && !isResolvingTrick && !pendingContinue && !showGameOverModal) {
-      if (gpScoreUs >= gpLimit || gpScoreThem >= gpLimit) {
-        setShowGameOverModal(true);
-      } else {
-        // Automatically start the next deal
-        startNewGame(undefined, false);
+    let cancelled = false;
+    const controller = new AbortController();
+
+    async function boot() {
+      try {
+        await init();
+        if (cancelled) return;
+
+        const initialSeed = randomSeed();
+        const session = new SuecaLabSession(JSON.stringify(bestGenome), BigInt(initialSeed));
+        sessionRef.current = session;
+        setWasmReady(true);
+
+        // Start fetching Neural v3 weights immediately; wait briefly (up to 450ms) so fast
+        // connections start directly on a Neural v3 table without ever delaying slow links.
+        const weightPromise = fetch(neuralWeightsUrl, { signal: controller.signal })
+          .then((res) => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.arrayBuffer();
+          })
+          .then((buf) => validateNeuralPayload(buf))
+          .then((bytes) => {
+            if (cancelled || !sessionRef.current) return false;
+            sessionRef.current.load_neural_weights(bytes);
+            setNeuralStatus('ready');
+            return true;
+          })
+          .catch((err) => {
+            if (cancelled || (err as Error).name === 'AbortError') return false;
+            console.warn('Neural v3 weights failed to load, using Handbook fallback:', err);
+            setNeuralStatus('fallback');
+            return false;
+          });
+
+        await Promise.race([
+          weightPromise,
+          new Promise((resolve) => window.setTimeout(resolve, 450)),
+        ]);
+
+        if (cancelled || !sessionRef.current) return;
+        startDeal(initialSeed, { resetMatch: true });
+
+        // If weights finish right after initial start, refresh human coach without swapping bots mid-hand.
+        weightPromise.then((loaded) => {
+          if (!loaded || cancelled || !sessionRef.current) return;
+          const active = sessionRef.current;
+          const st = JSON.parse(active.get_state_json()) as WasmGameState;
+          if (st.played_cards_count === 0) {
+            applyPinnedBotsForDeal(active, preferredBotsRef.current);
+            const updated = JSON.parse(active.get_state_json()) as WasmGameState;
+            setGameState(updated);
+            refreshHumanCoach(active, updated);
+          } else {
+            setGameState(st);
+            refreshHumanCoach(active, st);
+          }
+        });
+      } catch (err) {
+        if (!cancelled) {
+          console.error('Failed to initialize Sueca Lab WASM:', err);
+          setInitError(String(err));
+        }
       }
     }
-  }, [gameState, isResolvingTrick, pendingContinue, gpScoreUs, gpScoreThem, gpLimit, showGameOverModal]);
 
-  // Bot Turn Trigger Loop
-  useEffect(() => {
-    if (!session || !gameState || gameState.is_over || isResolvingTrick || pendingContinue || isBotThinkingRef.current) return;
+    boot();
 
-    const currentPlayer = gameState.current_player;
-    if (currentPlayer === 0) return; // Player's turn, wait for input
+    return () => {
+      cancelled = true;
+      controller.abort();
+      clearAllTimers();
+      if (sessionRef.current) {
+        sessionRef.current.free();
+        sessionRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-    // Synchronous guard: grab the session ref to avoid stale closure issues
-    const currentSession = sessionRef.current;
-    if (!currentSession) return;
+  const inspectSeatNow = useCallback(
+    (seat: number | null, allowResearch: boolean, isOver: boolean) => {
+      const session = sessionRef.current;
+      if (seat === null || !session || (!allowResearch && !isOver)) {
+        setInspectedSeat(null);
+        setWannEvalData(null);
+        return;
+      }
+      setInspectedSeat(seat);
+      try {
+        const json = session.get_realtime_bot_eval(seat, allowResearch || isOver);
+        setWannEvalData(JSON.parse(json) as NetworkEval);
+      } catch {
+        setWannEvalData(null);
+      }
+    },
+    [],
+  );
 
-    // Triggers bot turn
-    const myGameId = gameIdRef.current;
-    const triggerBotPlay = async () => {
-      isBotThinkingRef.current = true;
-      setIsBotThinking(true);
+  const handlePlayCard = useCallback(
+    (card: number) => {
+      const session = sessionRef.current;
+      if (!session || !gameState || gameState.is_over || gameState.current_player !== 0 || trickBanner) {
+        return;
+      }
+      const gen = dealGenRef.current;
+      const preSnapshot = liveSnapshot;
+      const prevTrickNumber = gameState.trick_number;
 
-      if (gameIdRef.current !== myGameId || sessionRef.current !== currentSession) {
-        isBotThinkingRef.current = false;
-        setIsBotThinking(false);
+      try {
+        session.play_player_card(card);
+      } catch (err) {
+        console.error('Illegal card play:', err);
         return;
       }
 
-      // Artificial thinking delay scaled by animSpeed
-      await new Promise((resolve) => setTimeout(resolve, 800 / animSpeed));
+      if (preSnapshot) {
+        const playedEval = preSnapshot.legal_evals.find((e) => e.card === card) ?? null;
+        const bestNeuralEval =
+          preSnapshot.neural_card !== null
+            ? (preSnapshot.legal_evals.find((e) => e.card === preSnapshot.neural_card) ?? null)
+            : null;
+        const handbookEval =
+          preSnapshot.legal_evals.find((e) => e.card === preSnapshot.handbook_card) ?? null;
 
-      try {
-        const isCompleting = gameState.current_trick.length === 3;
-        const playedCard = currentSession.play_bot_turn();
-
-        const stateStr = currentSession.get_state_json();
-        const nextState = JSON.parse(stateStr) as WasmGameState;
-
-        // Add to logs
-        const cardName = getCardName(playedCard);
-        setLogs((prev) => [...prev, `${getPlayerName(currentPlayer)} played ${cardName}.`]);
-
-        if (isCompleting) {
-          // This bot completed the trick
-          const lastT = nextState.last_trick!;
-          resolveTrick(nextState, lastT);
-          // If resolveTrick returned true (paused), leave isBotThinkingRef true
-          // so the guard stays up until the user clicks Continue
-        } else {
-          // Standard play, not completing the trick
-          setGameState(nextState);
-          setVisualTrick({ cards: nextState.current_trick, seats: nextState.current_trick_seats });
-          isBotThinkingRef.current = false;
-          setIsBotThinking(false);
-          if (!autoContinue) setPendingContinue(true);
-        }
-      } catch (err: any) {
-        console.error(err);
-        setErrorMsg(`Engine error during bot play: ${err.message || err}`);
-        isBotThinkingRef.current = false;
-        setIsBotThinking(false);
+        const reviewEntry: MoveReviewEntry = {
+          trickNumber: preSnapshot.trick_number,
+          seatInTrick: preSnapshot.seat_in_trick,
+          playedCard: card,
+          snapshot: preSnapshot,
+          playedEval,
+          bestNeuralEval,
+          handbookEval,
+          matchedNeural: preSnapshot.neural_card === card,
+          matchedHandbook: preSnapshot.handbook_card === card,
+        };
+        setMoveHistory((prev) => [...prev, reviewEntry]);
       }
-    };
 
-    triggerBotPlay();
-  }, [gameState?.current_player, gameState?.trick_number, isResolvingTrick, pendingContinue, session, animSpeed, botTypes]);
+      const next = JSON.parse(session.get_state_json()) as WasmGameState;
+      const trickCompleted = next.trick_number > prevTrickNumber && next.last_trick !== null;
 
-  // Handle Player Card Play
-  const handlePlayerCardPlay = async (card: number) => {
-    if (!session || !gameState || isResolvingTrick || isBotThinking || gameState.current_player !== 0) return;
+      if (trickCompleted && next.last_trick) {
+        setGameState(next);
+        setVisualTrickCards(next.last_trick.cards);
+        setVisualTrickSeats(next.last_trick.seats);
+        setVisualTrickWinner(next.last_trick.winner);
+        setTrickBanner({ winner: next.last_trick.winner, points: next.last_trick.points });
+        setLiveSnapshot(null);
 
-    try {
-      const isCompleting = gameState.current_trick.length === 3;
-      session.play_player_card(card);
-
-      const stateStr = session.get_state_json();
-      const nextState = JSON.parse(stateStr) as WasmGameState;
-
-      // Add to logs
-      const cardName = getCardName(card);
-      setLogs((prev) => [...prev, `You played ${cardName}.`]);
-
-      if (isCompleting) {
-        // Player completed the trick
-        const lastT = nextState.last_trick!;
-        resolveTrick(nextState, lastT);
+        scheduleTimer(() => {
+          if (gen !== dealGenRef.current) return;
+          setTrickBanner(null);
+          const refreshed = syncFromSession(session, gen);
+          if (refreshed && !refreshed.is_over && refreshed.current_player !== 0) {
+            advanceBots(gen);
+          }
+        }, 1050);
       } else {
-        // Standard play
-        setGameState(nextState);
-        setVisualTrick({ cards: nextState.current_trick, seats: nextState.current_trick_seats });
-        if (!autoContinue) setPendingContinue(true);
+        const refreshed = syncFromSession(session, gen);
+        if (refreshed && !refreshed.is_over && refreshed.current_player !== 0) {
+          advanceBots(gen);
+        }
       }
-    } catch (err: any) {
-      console.error(err);
-      setErrorMsg(`Play rejected: ${err.message || err}`);
-    }
-  };
+    },
+    [advanceBots, gameState, liveSnapshot, scheduleTimer, syncFromSession, trickBanner],
+  );
 
-  if (errorMsg) {
+  const handleOpenRule = useCallback((ruleId: string, wisdomId?: string) => {
+    setFocusedRuleId(ruleId);
+    setFocusedWisdomId(wisdomId ?? null);
+    setSideTab('handbook');
+    setMobileTab('handbook');
+  }, []);
+
+  const handleOpenCoachReview = useCallback(() => {
+    setSideTab('coach');
+    setMobileTab('coach');
+  }, []);
+
+  const handleApplySettings = useCallback(
+    (config: {
+      botTypes: [BotTypeId, BotTypeId, BotTypeId];
+      botDelayMs: number;
+      customSeed: number | null;
+    }) => {
+      setPreferredBots(config.botTypes);
+      preferredBotsRef.current = config.botTypes;
+      setBotDelayMs(config.botDelayMs);
+      botDelayRef.current = config.botDelayMs;
+      setSettingsOpen(false);
+      startDeal(config.customSeed ?? randomSeed(), {
+        resetMatch: false,
+        bots: config.botTypes,
+      });
+    },
+    [startDeal],
+  );
+
+  if (initError) {
     return (
-      <div className="overlay-modal">
-        <div className="modal-content" style={{ borderColor: 'var(--accent-red)' }}>
-          <h2 className="winner-banner lost">Engine Error</h2>
-          <p style={{ margin: '20px 0', fontSize: '0.95rem' }}>{errorMsg}</p>
-          <button type="button" className="btn-primary" onClick={() => window.location.reload()}>Reload Page</button>
-        </div>
+      <div className="boot-screen">
+        <h1>Sueca Lab failed to start</h1>
+        <p>{initError}</p>
       </div>
     );
   }
 
   if (!wasmReady || !gameState) {
     return (
-      <div className="overlay-modal">
-        <div className="modal-content">
-          <div className="trump-indicator" style={{ marginBottom: '20px' }}>
-            <span className="card-center-icon neon-glow-cyan" style={{ fontSize: '4rem' }}>♠</span>
-          </div>
-          <h2 style={{ fontFamily: 'Outfit', fontWeight: 800 }}>Loading Sueca WANN Engine...</h2>
-          <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '0.9rem', marginTop: '10px' }}>Compiling WebAssembly and loading evolved logical weights...</p>
-        </div>
+      <div className="boot-screen">
+        <div className="boot-mark">♠ ♥ ♦ ♣</div>
+        <h1>Sueca Lab</h1>
+        <p>Shuffling deck and loading empirical strategy engine…</p>
       </div>
     );
   }
 
-  // Find played cards for current trick seat positions
-  const getPlayedCardForSeat = (seat: number) => {
-    const idx = visualTrick.seats.indexOf(seat);
-    if (idx !== -1) {
-      return { card: visualTrick.cards[idx], seatIndex: seat };
-    }
-    return null;
-  };
+  const trumpMeta = SUITS[gameState.trump];
+  const pointsRemaining = Math.max(0, 120 - gameState.team_02_score - gameState.team_13_score);
+  const usBarPct = (gameState.team_02_score / 120) * 100;
+  const themBarPct = (gameState.team_13_score / 120) * 100;
+
+  const canInspectSeat = (seat: number) =>
+    (researchInspectorEnabled || gameState.is_over) && gameState.bot_types[seat] === 3;
+
+  const activeWannGenome =
+    wannEvalData?.brain_type === 'lead' ? bestGenome.lead : bestGenome.follow;
 
   return (
-    <div className="game-container" style={{ '--anim-speed': animSpeed } as React.CSSProperties}>
-      {/* HEADER */}
-      <header className="game-header">
-        <div className="game-title">SUECA WANN</div>
-        
-        {/* Central game state info & Trick dots */}
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', position: 'absolute', left: '50%', transform: 'translateX(-50%)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '30px', background: 'rgba(255,255,255,0.02)', padding: '6px 20px', borderRadius: '14px', border: '1px solid rgba(255,255,255,0.05)' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Trump Suit</span>
-              <span style={{ color: SUIT_COLORS[gameState.trump], fontWeight: 700, fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <span style={{ fontSize: '1.2rem', lineHeight: 1 }}>{SUIT_SYMBOLS[gameState.trump]}</span> {SUIT_NAMES[gameState.trump]}
-              </span>
-            </div>
-            <div style={{ width: '1px', height: '24px', background: 'rgba(255,255,255,0.1)' }} />
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Seed</span>
-              <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.9rem' }}>{seed}</span>
-            </div>
-            {pendingContinue && (isResolvingTrick || gameState.current_player !== 0) && (
-              <>
-                <div style={{ width: '1px', height: '24px', background: 'rgba(255,255,255,0.1)' }} />
-                <button type="button" className="btn-continue-header" onClick={handleContinue}>
-                  Continue ▶
-                </button>
-              </>
-            )}
+    <div className="lab-shell">
+      {/* Top Header with Live 120-Point Deal Race */}
+      <header className="lab-header">
+        <div className="brand-cluster">
+          <div className="brand-title-row">
+            <h1 className="brand-title">Sueca Lab</h1>
+            <span className={`neural-dot neural-dot--${neuralStatus}`} title={`Neural v3: ${neuralStatus}`} />
           </div>
-          {/* Trick outcome dots */}
-          <div className="trick-indicator-list" style={{ margin: '0' }}>
-            {trickDots.map((dot, idx) => (
-              <div 
-                key={idx} 
-                className={`trick-dot ${dot === 'us' ? 'won-us' : dot === 'them' ? 'won-them' : ''}`}
-                title={`Trick ${idx + 1}`}
-              />
-            ))}
+          <span className="brand-sub">Play &amp; Empirical Handbook</span>
+        </div>
+
+        <div className="score-race" aria-label="Deal points race out of 120">
+          <div className="score-race-numbers">
+            <span className="score-team score-team--us">
+              Us <strong>{gameState.team_02_score}</strong>
+            </span>
+            <span className="score-remaining">{pointsRemaining} pts left</span>
+            <span className="score-team score-team--them">
+              <strong>{gameState.team_13_score}</strong> Them
+            </span>
+          </div>
+          <div className="score-race-bar">
+            <div className="score-race-fill score-race-fill--us" style={{ width: `${usBarPct}%` }} />
+            <div className="score-race-midline" title="61 points wins the deal" />
+            <div
+              className="score-race-fill score-race-fill--them"
+              style={{ width: `${themBarPct}%` }}
+            />
           </div>
         </div>
 
-        {/* Right Section: Match Tracker & Settings */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-          <div className="match-tracker">
-            <div className="tracker-row">
-              <span className="tracker-label us">Us</span>
-              <div className="tracker-bars">
-                {Array(gpLimit).fill(0).map((_, i) => (
-                  <span key={i} className={`tracker-bar ${i < gpScoreUs ? 'active-us' : ''}`}>|</span>
-                ))}
-              </div>
-            </div>
-            <div className="tracker-row">
-              <span className="tracker-label them">Them</span>
-              <div className="tracker-bars">
-                {Array(gpLimit).fill(0).map((_, i) => (
-                  <span key={i} className={`tracker-bar ${i < gpScoreThem ? 'active-them' : ''}`}>|</span>
-                ))}
-              </div>
-            </div>
+        <div className="header-meta">
+          <div
+            className={`trump-pill ${trumpMeta.isRed ? 'trump-pill--red' : 'trump-pill--ink'}`}
+            title={`Trump suit: ${trumpMeta.name}`}
+          >
+            <span className="trump-pill-symbol">{trumpMeta.symbol}</span>
+            <span>Trump</span>
           </div>
-          
-          <button type="button" className="btn-settings-gear" onClick={() => setShowSettings(true)} title="Settings">
-            ⚙
+
+          <div className="meta-chip" title="Current trick out of 10">
+            <span>Trick</span>
+            <strong>{Math.min(gameState.trick_number + (gameState.is_over ? 0 : 1), 10)}/10</strong>
+          </div>
+
+          <div className="meta-chip" title="Match Game Points (first to 4 GP)">
+            <span>Match</span>
+            <strong>
+              {matchScoreUs}–{matchScoreThem}
+            </strong>
+          </div>
+
+          <button
+            type="button"
+            className="header-btn"
+            onClick={() => setSettingsOpen(true)}
+          >
+            Table
+          </button>
+
+          <button
+            type="button"
+            className="header-btn header-btn--subtle"
+            onClick={() => startDeal(randomSeed(), { resetMatch: true })}
+          >
+            New Match
           </button>
         </div>
       </header>
 
-      {/* GAME BOARD LAYOUT */}
-      <div className="game-main">
-        {/* Absolutely Positioned Moveable Panels */}
-        
-        {/* Void Tracker */}
-        {showVoidTracker && (
-          <div
-            className={`sidebar-panel void-tracker-panel side-left ${voidTrackerExpanded ? 'expanded' : ''} ${draggingSidebar === 'void' ? 'dragging' : ''}`}
-            style={voidTrackerOffset ? { left: voidTrackerOffset.x, top: voidTrackerOffset.y, right: 'auto' } : undefined}
-          >
-            <div
-              className="panel-header"
-              onMouseDown={(e) => {
-                if ((e.target as HTMLElement).closest('button')) return;
-                const panel = e.currentTarget.parentElement!;
-                const panelRect = panel.getBoundingClientRect();
-                const parentRect = panel.offsetParent!.getBoundingClientRect();
-                sidebarDragRef.current = {
-                  startX: e.clientX, startY: e.clientY,
-                  origX: panelRect.left - parentRect.left,
-                  origY: panelRect.top - parentRect.top,
-                };
-                setDraggingSidebar('void');
-                e.preventDefault();
-              }}
-            >
-              <span
-                className="panel-title-text"
+      {/* Main Workspace: Play Table + Right Coach/Handbook Rail */}
+      <main className="lab-workspace">
+        <div className={`workspace-table ${mobileTab !== 'play' ? 'is-hidden-mobile' : ''}`}>
+          <TableArena
+            gameState={gameState}
+            visualTrickCards={visualTrickCards}
+            visualTrickSeats={visualTrickSeats}
+            visualTrickWinner={visualTrickWinner}
+            trickBanner={trickBanner}
+            coachSnapshot={liveSnapshot}
+            hintsEnabled={hintsEnabled}
+            onToggleHints={() => setHintsEnabled((prev) => !prev)}
+            onPlayCard={handlePlayCard}
+            onOpenRule={handleOpenRule}
+            onOpenCoachReview={handleOpenCoachReview}
+            hasLastReview={moveHistory.length > 0}
+            isThinking={isThinking}
+            canInspectSeat={canInspectSeat}
+            inspectedSeat={inspectedSeat}
+            onInspectSeat={(seat) =>
+              inspectSeatNow(
+                inspectedSeat === seat ? null : seat,
+                researchInspectorEnabled,
+                gameState.is_over,
+              )
+            }
+          />
+        </div>
+
+        <aside
+          className={`workspace-rail ${mobileTab === 'play' ? 'is-hidden-mobile' : ''}`}
+          aria-label="Strategy coach and handbook"
+        >
+          <nav className="rail-tabs" role="tablist">
+            {(
+              [
+                { id: 'coach', label: 'Coach' },
+                { id: 'handbook', label: 'Handbook' },
+                { id: 'research', label: 'Research' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={sideTab === tab.id}
+                className={`rail-tab ${sideTab === tab.id ? 'is-active' : ''}`}
                 onClick={() => {
-                  if (sidebarDragMoved.current) { sidebarDragMoved.current = false; return; }
-                  setVoidTrackerExpanded(!voidTrackerExpanded);
+                  setSideTab(tab.id);
+                  setMobileTab(tab.id);
                 }}
               >
-                Void Tracker
-              </span>
-              <button
-                type="button"
-                className="panel-minimize-btn"
-                onClick={() => setVoidTrackerExpanded(!voidTrackerExpanded)}
-                title={voidTrackerExpanded ? 'Collapse' : 'Expand'}
-              >
-                {voidTrackerExpanded ? '−' : '□'}
+                {tab.label}
+                {tab.id === 'coach' && moveHistory.length > 0 && (
+                  <span className="rail-tab-count">{moveHistory.length}</span>
+                )}
               </button>
-            </div>
-            {voidTrackerExpanded && (
-              <div className="voids-grid">
-                {[0, 1, 2, 3].map((playerIdx) => (
-                  <div key={playerIdx} style={{ display: 'contents' }}>
-                    <div style={{ gridColumn: 'span 4', color: 'rgba(255,255,255,0.4)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '6px', fontWeight: 600 }}>
-                      {getPlayerName(playerIdx)}
-                    </div>
-                    {SUIT_SYMBOLS.map((sym, suitIdx) => {
-                      const isVoid = (gameState.voids[playerIdx] & (1 << suitIdx)) !== 0;
-                      return (
-                        <div
-                          key={suitIdx}
-                          className={`void-item ${isVoid ? 'void-active' : ''}`}
-                          title={`${getPlayerName(playerIdx)} void in ${SUIT_NAMES[suitIdx]}`}
-                        >
-                          {sym}
-                        </div>
-                      );
-                    })}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+            ))}
+          </nav>
 
-        {/* Match Logs */}
-        {showMatchLogs && (
-          <div
-            className={`sidebar-panel match-logs-panel side-right ${matchLogsExpanded ? 'expanded' : ''} ${draggingSidebar === 'logs' ? 'dragging' : ''}`}
-            style={matchLogsOffset ? { left: matchLogsOffset.x, top: matchLogsOffset.y, right: 'auto' } : undefined}
-          >
-            <div
-              className="panel-header"
-              onMouseDown={(e) => {
-                if ((e.target as HTMLElement).closest('button')) return;
-                const panel = e.currentTarget.parentElement!;
-                const panelRect = panel.getBoundingClientRect();
-                const parentRect = panel.offsetParent!.getBoundingClientRect();
-                sidebarDragRef.current = {
-                  startX: e.clientX, startY: e.clientY,
-                  origX: panelRect.left - parentRect.left,
-                  origY: panelRect.top - parentRect.top,
-                };
-                setDraggingSidebar('logs');
-                e.preventDefault();
-              }}
-            >
-              <span
-                className="panel-title-text"
-                onClick={() => {
-                  if (sidebarDragMoved.current) { sidebarDragMoved.current = false; return; }
-                  setMatchLogsExpanded(!matchLogsExpanded);
+          <div className="rail-scroll">
+            {sideTab === 'coach' ? (
+              <CoachPanel
+                neuralStatus={neuralStatus}
+                latestPulse={latestPulse}
+                liveSnapshot={liveSnapshot}
+                moveHistory={moveHistory}
+                onOpenRule={handleOpenRule}
+              />
+            ) : (
+              <HandbookDrawer
+                mode={sideTab}
+                focusedRuleId={focusedRuleId}
+                focusedWisdomId={focusedWisdomId}
+                researchInspectorEnabled={researchInspectorEnabled}
+                onToggleResearchInspector={() => {
+                  const next = !researchInspectorEnabled;
+                  setResearchInspectorEnabled(next);
+                  if (!next && !gameState.is_over) {
+                    setInspectedSeat(null);
+                    setWannEvalData(null);
+                  }
                 }}
-              >
-                Match Logs
-              </span>
-              <button
-                type="button"
-                className="panel-minimize-btn"
-                onClick={() => setMatchLogsExpanded(!matchLogsExpanded)}
-                title={matchLogsExpanded ? 'Collapse' : 'Expand'}
-              >
-                {matchLogsExpanded ? '−' : '□'}
-              </button>
-            </div>
-            {matchLogsExpanded && (
-              <div className="log-list">
-                {logs.map((log, idx) => (
-                  /* eslint-disable-next-line react-doctor/no-array-index-as-key */
-                  <div key={idx} className="log-item">{log}</div>
-                ))}
-                <div ref={logsEndRef} />
-              </div>
+              />
             )}
           </div>
-        )}
+        </aside>
+      </main>
 
-        {/* SEAT: TOP (Partner) */}
-        <div className="seat-top">
-            <div className={`player-info-card ${gameState.current_player === 2 && !gameState.is_over ? 'active-turn' : ''} ${inspectingSeat === 2 ? 'inspected' : ''}`}>
-              <span className="player-role">Partner</span>
-              <span className="player-name">{getPlayerName(2)}</span>
-              {botTypes[1] === 0 && (
-                <button
-                  type="button"
-                  className={`btn-inspect-brain ${inspectingSeat === 2 ? 'active' : ''}`}
-                  onClick={() => setInspectingSeat(inspectingSeat === 2 ? null : 2)}
-                  title={inspectingSeat === 2 ? 'Close inspector' : 'Inspect WANN brain'}
-                >
-                  🧠
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="center-row">
-            {/* SEAT: LEFT (Opponent L) */}
-            <div className="seat-left">
-              <div className={`player-info-card ${gameState.current_player === 1 && !gameState.is_over ? 'active-turn' : ''} ${inspectingSeat === 1 ? 'inspected' : ''}`}>
-                <span className="player-role">Opponent L</span>
-                <span className="player-name">{getPlayerName(1)}</span>
-                {botTypes[0] === 0 && (
-                  <button
-                    type="button"
-                    className={`btn-inspect-brain ${inspectingSeat === 1 ? 'active' : ''}`}
-                    onClick={() => setInspectingSeat(inspectingSeat === 1 ? null : 1)}
-                    title={inspectingSeat === 1 ? 'Close inspector' : 'Inspect WANN brain'}
-                  >
-                    🧠
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* CENTRAL PLAY ARENA */}
-            <div className="play-arena">
-              <div className="table-surface" />
-              
-              <div className="trick-cards-overlay">
-                {/* Show played cards of the current trick overlayed by played order */}
-                {[0, 1, 2, 3].map((seatIdx) => {
-                  const played = getPlayedCardForSeat(seatIdx);
-                  if (!played) return null;
-                  
-                  let baseTransform = '';
-                  if (seatIdx === 0) baseTransform = 'translateY(10px) rotate(-5deg)';
-                  else if (seatIdx === 3) baseTransform = 'translateX(45px) rotate(12deg)';
-                  else if (seatIdx === 2) baseTransform = 'translateY(-10px) rotate(4deg)';
-                  else if (seatIdx === 1) baseTransform = 'translateX(-45px) rotate(-8deg)';
-                  
-                  const offsets = trickOffsets[seatIdx] || { dx: 0, dy: 0, rot: 0 };
-                  const playOrderIndex = visualTrick.seats.indexOf(seatIdx);
-                  const zIndex = 10 + playOrderIndex;
-                  const transformStyle = `${baseTransform} translate(${offsets.dx}px, ${offsets.dy}px) rotate(${offsets.rot}deg)`;
-                  
-                  return (
-                    <div 
-                      key={seatIdx} 
-                      className={`played-card-wrapper`}
-                      style={{
-                        transform: transformStyle,
-                        zIndex: zIndex,
-                      }}
-                    >
-                      <Card 
-                        card={played.card} 
-                        throwAnimSeat={played.seatIndex}
-                      />
-                    </div>
-                  );
-                })}
-
-                {/* Trick winner alert banner */}
-                {trickWinnerMsg && (
-                  <div className="trick-winner-alert">
-                    {trickWinnerMsg}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* SEAT: RIGHT (Opponent R) */}
-            <div className="seat-right">
-              <div className={`player-info-card ${gameState.current_player === 3 && !gameState.is_over ? 'active-turn' : ''} ${inspectingSeat === 3 ? 'inspected' : ''}`}>
-                <span className="player-role">Opponent R</span>
-                <span className="player-name">{getPlayerName(3)}</span>
-                {botTypes[2] === 0 && (
-                  <button
-                    type="button"
-                    className={`btn-inspect-brain ${inspectingSeat === 3 ? 'active' : ''}`}
-                    onClick={() => setInspectingSeat(inspectingSeat === 3 ? null : 3)}
-                    title={inspectingSeat === 3 ? 'Close inspector' : 'Inspect WANN brain'}
-                  >
-                    🧠
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-
-        {/* SEAT: BOTTOM (Player Hand) */}
-        <div className="seat-bottom">
-          <div 
-            className="turn-indicator"
-            style={{ 
-              color: gameState.current_player === 0 && !gameState.is_over && !isResolvingTrick ? 'var(--accent-cyan)' : 'rgba(255,255,255,0.3)',
+      {/* Mobile Bottom Navigation */}
+      <nav className="mobile-bottom-nav" aria-label="Main navigation">
+        {(
+          [
+            { id: 'play', label: 'Play' },
+            { id: 'coach', label: 'Coach' },
+            { id: 'handbook', label: 'Handbook' },
+            { id: 'research', label: 'Research' },
+          ] as const
+        ).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`mobile-nav-btn ${mobileTab === item.id ? 'is-active' : ''}`}
+            onClick={() => {
+              setMobileTab(item.id);
+              if (item.id !== 'play') setSideTab(item.id);
             }}
           >
-            {gameState.current_player === 0 && !gameState.is_over && !isResolvingTrick ? (
-              <>
-                <span className="card-dot active" style={{ display: 'inline-block' }} /> Your Turn
-              </>
-            ) : isBotThinking ? (
-              'Opponents are thinking...'
-            ) : isResolvingTrick ? (
-              'Resolving trick...'
-            ) : (
-              'Waiting for turn...'
-            )}
-          </div>
+            {item.label}
+          </button>
+        ))}
+      </nav>
 
-          <div className="hand-area">
-            {gameState.player_hand.map((card) => {
-              const isPlayable = gameState.legal_moves.includes(card);
-              const isMyTurn = gameState.current_player === 0;
-              return (
-                <Card
-                  key={card}
-                  card={card}
-                  isPlayable={isPlayable}
-                  disabled={!isMyTurn || isResolvingTrick}
-                  onClick={() => handlePlayerCardPlay(card)}
-                />
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* NETWORK INSPECTOR PANEL */}
-      {inspectingSeat !== null && (
-        <NetworkInspectorPanel
-          genome={(networkEval?.brain_type === 'follow') ? bestGenome.follow : bestGenome.lead}
-          evalData={networkEval}
-          playerName={getPlayerName(inspectingSeat)}
-          onClose={() => {
-            setInspectingSeat(null);
-            setNetworkEval(null);
-            // Pause persists — user must click Continue explicitly
-          }}
+      {/* Single Unified Deal Debrief / Match Summary Modal */}
+      {gameState.is_over && !trickBanner && (
+        <DealDebriefModal
+          gameState={gameState}
+          matchScoreUs={matchScoreUs}
+          matchScoreThem={matchScoreThem}
+          dealSeed={dealSeed}
+          moveHistory={moveHistory}
+          onNextDeal={() => startDeal(randomSeed(), { resetMatch: false })}
+          onReplayDeal={() => startDeal(dealSeed, { resetMatch: false })}
+          onNewMatch={() => startDeal(randomSeed(), { resetMatch: true })}
+          onInspectRule={handleOpenRule}
         />
       )}
 
-      {/* SETTINGS OVERLAY MODAL */}
-      {showSettings && (
-        // eslint-disable-next-line react-doctor/prefer-tag-over-role
-        <div className="settings-overlay" role="button" tabIndex={0} onClick={() => setShowSettings(false)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setShowSettings(false); }}>
-          <div className="settings-content" role="presentation" onClick={(e) => e.stopPropagation()}>
-            <h3 className="settings-title">Match Settings</h3>
-
-            <div className="settings-grid">
-              {/* ── Left Column: General Settings ── */}
-              <div className="settings-col">
-                <h4 className="settings-section-title">General</h4>
-
-                <div className="setting-row">
-                  <span className="setting-label">Match GP Limit</span>
-                  <div className="setting-control">
-                    <select value={gpLimit} onChange={(e) => setGpLimit(parseInt(e.target.value))}>
-                      <option value={2}>2 GP</option>
-                      <option value={4}>4 GP</option>
-                      <option value={10}>10 GP</option>
-                      <option value={20}>20 GP</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="setting-row">
-                  <span className="setting-label">Animation Speed</span>
-                  <div className="setting-control">
-                    <select value={animSpeed} onChange={(e) => setAnimSpeed(parseInt(e.target.value))}>
-                      <option value={1}>1x (Normal)</option>
-                      <option value={2}>2x (Fast)</option>
-                      <option value={4}>4x (Insane)</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="setting-row">
-                  <span className="setting-label">Auto-continue Tricks</span>
-                  <div className="setting-control">
-                    <label className="toggle-switch" aria-label="Auto-continue Tricks">
-                      <input type="checkbox" checked={autoContinue} onChange={(e) => setAutoContinue(e.target.checked)} />
-                      <span className="slider"></span>
-                    </label>
-                  </div>
-                </div>
-
-                <div className="setting-row">
-                  <span className="setting-label">Show Void Tracker</span>
-                  <div className="setting-control">
-                    <label className="toggle-switch" aria-label="Show Void Tracker">
-                      <input type="checkbox" checked={showVoidTracker} onChange={(e) => setShowVoidTracker(e.target.checked)} />
-                      <span className="slider"></span>
-                    </label>
-                  </div>
-                </div>
-
-                <div className="setting-row">
-                  <span className="setting-label">Show Match Logs</span>
-                  <div className="setting-control">
-                    <label className="toggle-switch" aria-label="Show Match Logs">
-                      <input type="checkbox" checked={showMatchLogs} onChange={(e) => setShowMatchLogs(e.target.checked)} />
-                      <span className="slider"></span>
-                    </label>
-                  </div>
-                </div>
-              </div>
-
-              {/* ── Right Column: Bot Configurations ── */}
-              <div className="settings-col">
-                <h4 className="settings-section-title">Bot Brains</h4>
-
-                <div className="setting-row">
-                  <span className="setting-label">Opponent L (Seat 1)</span>
-                  <div className="setting-control">
-                    <select value={botTypes[0]} onChange={(e) => handleBotTypeChange(0, parseInt(e.target.value))}>
-                      <option value={0}>WANN Brain</option>
-                      <option value={1}>Initial Bot</option>
-                      <option value={2}>Hard Bot</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="setting-row">
-                  <span className="setting-label">Partner (Seat 2)</span>
-                  <div className="setting-control">
-                    <select value={botTypes[1]} onChange={(e) => handleBotTypeChange(1, parseInt(e.target.value))}>
-                      <option value={0}>WANN Brain</option>
-                      <option value={1}>Initial Bot</option>
-                      <option value={2}>Hard Bot</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="setting-row">
-                  <span className="setting-label">Opponent R (Seat 3)</span>
-                  <div className="setting-control">
-                    <select value={botTypes[2]} onChange={(e) => handleBotTypeChange(2, parseInt(e.target.value))}>
-                      <option value={0}>WANN Brain</option>
-                      <option value={1}>Initial Bot</option>
-                      <option value={2}>Hard Bot</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="settings-actions">
-              <button type="button" className="btn-primary" onClick={() => setShowSettings(false)}>
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
+      {/* Table Settings Modal */}
+      {settingsOpen && (
+        <SettingsModal
+          botTypes={preferredBots}
+          botDelayMs={botDelayMs}
+          neuralStatus={neuralStatus}
+          onClose={() => setSettingsOpen(false)}
+          onApply={handleApplySettings}
+        />
       )}
 
-      {/* MATCH OVER DIALOG OVERLAY */}
-      {(gpScoreUs >= gpLimit || gpScoreThem >= gpLimit) && (
-        <div className="overlay-modal">
-          <div className="modal-content" style={{ borderColor: 'var(--accent-purple)' }}>
-            <div className="trump-indicator" style={{ marginBottom: '15px' }}>
-              <span className="card-center-icon neon-glow-cyan" style={{ fontSize: '4.5rem' }}>🏆</span>
-            </div>
-            
-            {gpScoreUs >= gpLimit ? (
-              <h1 className="winner-banner">Match Victory!</h1>
-            ) : (
-              <h1 className="winner-banner lost">Match Defeat</h1>
-            )}
-
-            <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.95rem', margin: '15px 0' }}>
-              {gpScoreUs >= gpLimit 
-                ? 'Congratulations! Your team won the match.' 
-                : 'The opponents beat your team in the match.'}
-            </p>
-
-            <div className="game-over-stats" style={{ background: 'rgba(0,0,0,0.2)', padding: '15px', borderRadius: '12px' }}>
-              <div className="stat-row">
-                <span className="stat-label">Final Score Us (0+2)</span>
-                <span className="stat-value" style={{ color: 'var(--accent-green)', fontSize: '1.2rem' }}>{gpScoreUs} GP</span>
-              </div>
-              <div className="stat-row" style={{ border: 'none' }}>
-                <span className="stat-label">Final Score Them (1+3)</span>
-                <span className="stat-value" style={{ color: 'var(--accent-red)', fontSize: '1.2rem' }}>{gpScoreThem} GP</span>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '20px' }}>
-              <button 
-                type="button"
-                className="btn-primary" 
-                onClick={() => startNewGame(undefined, true)}
-              >
-                Start New Match
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* GAME OVER DIALOG OVERLAY */}
-      {showGameOverModal && (
-        <div className="overlay-modal">
-          <div className="modal-content" style={{ minWidth: '400px' }}>
-            <div className="trump-indicator" style={{ marginBottom: '15px' }}>
-              <span className="card-center-icon neon-glow-gold" style={{ fontSize: '3.5rem' }}>★</span>
-            </div>
-            
-            {gpScoreUs >= gpLimit ? (
-              <h1 className="winner-banner">Game Won!</h1>
-            ) : (
-              <h1 className="winner-banner lost">Game Lost</h1>
-            )}
-
-            <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '0.9rem', marginBottom: '20px' }}>
-              Final Score: Us <span style={{color:'var(--accent-green)'}}>{gpScoreUs}</span> - <span style={{color:'var(--accent-red)'}}>{gpScoreThem}</span> Them
-            </p>
-
-            <div className="game-over-stats" style={{ maxHeight: '300px', overflowY: 'auto', marginBottom: '20px' }}>
-              <table style={{ width: '100%', textAlign: 'left', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
-                <thead>
-                  <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
-                    <th style={{ padding: '8px' }}>Deal</th>
-                    <th style={{ padding: '8px', color: 'var(--accent-green)' }}>Us Pts</th>
-                    <th style={{ padding: '8px', color: 'var(--accent-red)' }}>Them Pts</th>
-                    <th style={{ padding: '8px' }}>GP</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {dealHistory.map((deal, idx) => (
-                    <tr key={deal.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                      <td style={{ padding: '8px' }}>#{idx + 1}</td>
-                      <td style={{ padding: '8px' }}>{deal.usPts}</td>
-                      <td style={{ padding: '8px' }}>{deal.themPts}</td>
-                      <td style={{ padding: '8px' }}>
-                        {deal.usGP > 0 ? <span style={{color:'var(--accent-green)'}}>+{deal.usGP}</span> : deal.themGP > 0 ? <span style={{color:'var(--accent-red)'}}>+{deal.themGP}</span> : '0'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <button 
-              type="button"
-              className="btn-primary" 
-              onClick={() => startNewGame(undefined, true)}
-              style={{ width: '100%' }}
-            >
-              Play Again
-            </button>
-          </div>
-        </div>
+      {/* Optional Legacy WANN Inspector (Research mode or post-deal only) */}
+      {inspectedSeat !== null && activeWannGenome && (
+        <NetworkInspectorPanel
+          genome={activeWannGenome}
+          evalData={wannEvalData}
+          playerName={`${seatLabel(inspectedSeat)} (Legacy WANN)`}
+          onClose={() => setInspectedSeat(null)}
+        />
       )}
     </div>
   );
-};
+}
+
 export default App;

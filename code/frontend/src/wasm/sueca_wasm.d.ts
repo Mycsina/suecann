@@ -1,22 +1,34 @@
 /* tslint:disable */
 /* eslint-disable */
 
-export class WannSuecaGameSession {
+export class SuecaLabSession {
     free(): void;
     [Symbol.dispose](): void;
     current_player(): number;
     /**
-     * Returns real-time WANN evaluation data for the inspector panel.
-     * Encodes belief state for the given seat, runs the appropriate brain
-     * (lead or follow), and returns beliefs, averaged outputs, and
-     * per-node activations as a JSON string.
+     * Public-only live coach snapshot for human seat 0.
+     * Strictly refuses non-human turns and terminal states to guarantee zero hidden-hand leakage.
      */
-    get_realtime_bot_eval(seat_idx: number): string;
+    get_human_coach_snapshot(): string;
+    /**
+     * Legacy WANN inspector evaluation. Blocked for opponent/partner seats during live play
+     * unless `allow_research` is explicitly enabled or the deal has ended.
+     */
+    get_realtime_bot_eval(seat_idx: number, allow_research: boolean): string;
     get_state_json(): string;
     is_game_over(): boolean;
+    is_neural_loaded(): boolean;
+    /**
+     * Load SUECANN2 weights once and reuse them across subsequent deals.
+     */
+    load_neural_weights(bytes: Uint8Array): void;
     constructor(genome_json: string, seed: bigint);
     play_bot_turn(): number;
     play_player_card(card: number): void;
+    /**
+     * Start a fresh deal using the given seed without reloading neural or WANN weights.
+     */
+    reset_deal(seed: bigint): void;
     set_bot_types(bot1: number, bot2: number, bot3: number): void;
 }
 
@@ -24,15 +36,19 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
-    readonly __wbg_wannsuecagamesession_free: (a: number, b: number) => void;
-    readonly wannsuecagamesession_current_player: (a: number) => number;
-    readonly wannsuecagamesession_get_realtime_bot_eval: (a: number, b: number) => [number, number, number, number];
-    readonly wannsuecagamesession_get_state_json: (a: number) => [number, number];
-    readonly wannsuecagamesession_is_game_over: (a: number) => number;
-    readonly wannsuecagamesession_new: (a: number, b: number, c: bigint) => [number, number, number];
-    readonly wannsuecagamesession_play_bot_turn: (a: number) => [number, number, number];
-    readonly wannsuecagamesession_play_player_card: (a: number, b: number) => [number, number];
-    readonly wannsuecagamesession_set_bot_types: (a: number, b: number, c: number, d: number) => void;
+    readonly __wbg_suecalabsession_free: (a: number, b: number) => void;
+    readonly suecalabsession_current_player: (a: number) => number;
+    readonly suecalabsession_get_human_coach_snapshot: (a: number) => [number, number, number, number];
+    readonly suecalabsession_get_realtime_bot_eval: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly suecalabsession_get_state_json: (a: number) => [number, number];
+    readonly suecalabsession_is_game_over: (a: number) => number;
+    readonly suecalabsession_is_neural_loaded: (a: number) => number;
+    readonly suecalabsession_load_neural_weights: (a: number, b: number, c: number) => [number, number];
+    readonly suecalabsession_new: (a: number, b: number, c: bigint) => [number, number, number];
+    readonly suecalabsession_play_bot_turn: (a: number) => [number, number, number];
+    readonly suecalabsession_play_player_card: (a: number, b: number) => [number, number];
+    readonly suecalabsession_reset_deal: (a: number, b: bigint) => void;
+    readonly suecalabsession_set_bot_types: (a: number, b: number, c: number, d: number) => void;
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __externref_table_dealloc: (a: number) => void;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;

@@ -3,6 +3,7 @@
 pub mod belief;
 pub mod constants;
 pub mod engine;
+pub mod handbook;
 pub mod heuristic;
 pub mod iter3;
 pub mod neural;

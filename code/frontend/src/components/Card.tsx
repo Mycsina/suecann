@@ -1,100 +1,132 @@
 import React from 'react';
+import { cardRank, cardSuit } from '../types';
 
 export interface CardProps {
   card: number;
-  disabled?: boolean;
-  isPlayable?: boolean;
+  trumpSuit?: number;
+  interactive?: boolean;
+  playable?: boolean;
+  isWinning?: boolean;
+  hintTag?: 'both' | 'neural' | 'handbook' | null;
+  size?: 'hand' | 'table' | 'mini';
+  throwSeat?: number;
   onClick?: () => void;
-  throwAnimSeat?: number; // 0..3 to trigger throw animation from seat
-  isFlipped?: boolean; // if false, shows back of card
-  style?: React.CSSProperties;
 }
-
-const SUITS = [
-  { name: 'Hearts', symbol: '♥', colorClass: 'neon-glow-red', styleColor: '#ff2a5f' },
-  { name: 'Diamonds', symbol: '♦', colorClass: 'neon-glow-gold', styleColor: '#ffb800' },
-  { name: 'Clubs', symbol: '♣', colorClass: 'neon-glow-green', styleColor: '#00f5d4' },
-  { name: 'Spades', symbol: '♠', colorClass: 'neon-glow-cyan', styleColor: '#00bbf9' },
-];
-
-const RANKS = [
-  { label: '2', points: 0 },
-  { label: '3', points: 0 },
-  { label: '4', points: 0 },
-  { label: '5', points: 0 },
-  { label: '6', points: 0 },
-  { label: 'Q', points: 2 },
-  { label: 'J', points: 3 },
-  { label: 'K', points: 4 },
-  { label: '7', points: 10 },
-  { label: 'A', points: 11 },
-];
 
 export const Card: React.FC<CardProps> = ({
   card,
-  disabled = false,
-  isPlayable = true,
+  trumpSuit,
+  interactive = false,
+  playable = true,
+  isWinning = false,
+  hintTag = null,
+  size = 'hand',
+  throwSeat,
   onClick,
-  throwAnimSeat,
-  isFlipped = true,
-  style,
 }) => {
-  const suitIndex = Math.floor(card / 10);
-  const rankIndex = card % 10;
-  
-  const suit = SUITS[suitIndex];
-  const rank = RANKS[rankIndex];
+  const suit = cardSuit(card);
+  const rank = cardRank(card);
+  const isTrump = trumpSuit !== undefined && suit.index === trumpSuit;
 
-  const handleCardClick = () => {
-    if (!disabled && isPlayable && onClick) {
-      onClick();
-    }
-  };
+  const classes = [
+    'sueca-card',
+    `sueca-card--${size}`,
+    suit.isRed ? 'sueca-card--red' : 'sueca-card--ink',
+    isTrump ? 'sueca-card--trump' : '',
+    isWinning ? 'sueca-card--winning' : '',
+    interactive && playable ? 'sueca-card--playable' : '',
+    interactive && !playable ? 'sueca-card--locked' : '',
+    hintTag ? `sueca-card--hint-${hintTag}` : '',
+    throwSeat !== undefined ? `throw-from-${throwSeat}` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
-  const throwClass = throwAnimSeat !== undefined ? `throw-anim-${throwAnimSeat}` : '';
-  const disableClass = disabled || !isPlayable ? 'disabled' : '';
+  const hintLabel =
+    hintTag === 'both'
+      ? 'Both'
+      : hintTag === 'neural'
+        ? 'v3'
+        : hintTag === 'handbook'
+          ? 'Rule'
+          : null;
 
-  if (!isFlipped) {
-    return (
-      <div className={`card-container ${throwClass}`} style={style}>
-        <div className="card-inner" style={{ transform: 'rotateY(180deg)' }}>
-          <div className="card-face card-back" />
-        </div>
+  const content = (
+    <>
+      {hintLabel && <span className={`card-hint-tag card-hint-tag--${hintTag}`}>{hintLabel}</span>}
+      <div className="card-corner card-corner--tl">
+        <span className="card-rank">{rank.label}</span>
+        <span className="card-suit">{suit.symbol}</span>
       </div>
+
+      <div className="card-center" aria-hidden="true">
+        <span className="card-center-suit">{suit.symbol}</span>
+        {isTrump && <span className="card-trump-dot" title="Trump suit">★</span>}
+      </div>
+
+      <div className="card-corner card-corner--br" aria-hidden="true">
+        <span className="card-rank">{rank.label}</span>
+        <span className="card-suit">{suit.symbol}</span>
+      </div>
+
+      {rank.points > 0 && size !== 'mini' && (
+        <span className="card-pts-chip" aria-hidden="true">
+          {rank.points}
+        </span>
+      )}
+    </>
+  );
+
+  if (interactive) {
+    const ariaText = `${rank.name} of ${suit.name}${isTrump ? ', trump' : ''}${
+      rank.points > 0 ? `, ${rank.points} points` : ''
+    }${!playable ? ', not legal to play' : ''}`;
+    return (
+      <button
+        type="button"
+        className={classes}
+        disabled={!playable}
+        aria-label={ariaText}
+        onClick={playable ? onClick : undefined}
+      >
+        {content}
+      </button>
     );
   }
 
   return (
-    // eslint-disable-next-line react-doctor/no-static-element-interactions, react-doctor/click-events-have-key-events
-    <div 
-      className={`card-container ${disableClass} ${throwClass}`}
-      onClick={handleCardClick}
-      style={style}
-    >
-      <div className="card-inner">
-        <div className="card-face card-front" style={{ borderColor: `${suit.styleColor}33` }}>
-          <div className={`card-corner top-left ${suit.colorClass}`}>
-            <span className="card-value">{rank.label}</span>
-            <span className="card-suit-small">{suit.symbol}</span>
-          </div>
-          
-          <div className={`card-center-icon ${suit.colorClass}`}>
-            {suit.symbol}
-          </div>
-          
-          <div className={`card-corner bottom-right ${suit.colorClass}`}>
-            <span className="card-value">{rank.label}</span>
-            <span className="card-suit-small">{suit.symbol}</span>
-          </div>
-
-          {rank.points > 0 && (
-            <div className="card-points-badge">
-              +{rank.points} PTS
-            </div>
-          )}
-        </div>
-      </div>
+    <div className={classes} aria-label={`${rank.name} of ${suit.name}`}>
+      {content}
     </div>
   );
 };
+
+export const CardBackFan: React.FC<{
+  count: number;
+  orientation: 'horizontal' | 'vertical';
+}> = ({ count, orientation }) => {
+  const shown = Math.min(count, 10);
+  if (shown === 0) {
+    return <span className="hand-empty-label">0 cards</span>;
+  }
+  return (
+    <div
+      className={`card-back-fan card-back-fan--${orientation}`}
+      aria-label={`${count} cards remaining`}
+    >
+      {Array.from({ length: shown }, (_, i) => (
+        <span
+          key={i}
+          className="azulejo-back"
+          style={
+            orientation === 'horizontal'
+              ? { marginLeft: i === 0 ? 0 : -15 }
+              : { marginTop: i === 0 ? 0 : -22 }
+          }
+        />
+      ))}
+    </div>
+  );
+};
+
 export default Card;

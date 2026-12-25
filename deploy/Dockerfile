@@ -1,11 +1,11 @@
-# Stage 1: Build frontend (WASM is pre-built and committed)
+# Stage 1: Build frontend (WASM and neural_teacher_v3_s2.bin are committed under code/frontend/src/)
 # NOTE: the frontend lives at code/frontend/ since the repo restructure (c426825);
 # the build context is the repo root (see deploy/docker-compose.yml).
 FROM oven/bun:alpine AS builder
 
 WORKDIR /build
 COPY code/frontend/ frontend/
-RUN cd frontend && bun install && bun x vite build
+RUN cd frontend && bun install --frozen-lockfile && bun run build
 
 # Stage 2: Serve static files
 FROM nginx:alpine

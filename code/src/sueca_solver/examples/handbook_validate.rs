@@ -1,16 +1,13 @@
 #[allow(dead_code)]
 mod strategy;
 
-use std::cmp::Reverse;
 use std::io;
 use std::time::Instant;
 
 use rand::{SeedableRng, rngs::StdRng};
 use rayon::prelude::*;
-use strategy::{
-    PairedDifferences, TIE_POINTS, eligible_moves_any_trick, play_legal, random_deal, team_points,
-};
-use sueca_solver::engine::{CARD_POINTS, CARD_RANK, CARD_SUIT, GameState, next_player_after};
+use strategy::{PairedDifferences, TIE_POINTS, play_legal, random_deal, team_points};
+use sueca_solver::handbook::{HandbookConfig, SurgicalConfig, SurgicalRule};
 use sueca_solver::heuristic::{RolloutPolicy, select_card_with_policy};
 use sueca_solver::neural::{NeuralNet, NeuralSelectMode, PlayHistory};
 use sueca_solver::pimc::{
@@ -18,399 +15,9 @@ use sueca_solver::pimc::{
 };
 use sueca_solver::simulator::SuecaSimulatorGame;
 
-const DECK: u64 = (1 << 40) - 1;
 const DEFAULT_SEED: u64 = 20_261_601;
+const CLEAN_CONFIRM_SEED: u64 = 20_261_701;
 const PIMC_WORLDS: usize = 32;
-const ACE_RANK: u8 = 9;
-const SEVEN_RANK: u8 = 8;
-
-fn suit(card: u8) -> u8 {
-    CARD_SUIT[usize::from(card)]
-}
-
-fn rank(card: u8) -> u8 {
-    CARD_RANK[usize::from(card)]
-}
-
-fn points(card: u8) -> u8 {
-    CARD_POINTS[usize::from(card)]
-}
-
-fn suit_mask(suit: u8) -> u64 {
-    0x3ff << (10 * suit)
-}
-
-fn bit(card: u8) -> u64 {
-    1 << card
-}
-
-fn cards(mut mask: u64) -> impl Iterator<Item = u8> {
-    std::iter::from_fn(move || {
-        if mask == 0 {
-            return None;
-        }
-        let card = mask.trailing_zeros() as u8;
-        mask &= mask - 1;
-        Some(card)
-    })
-}
-
-fn is_boss_in_suit(card: u8, unseen_mask: u64) -> bool {
-    unseen_mask & suit_mask(suit(card)) & !((bit(card) << 1) - 1) == 0
-}
-
-fn lowest(mask: u64) -> Option<u8> {
-    cards(mask).min_by_key(|&card| (rank(card), card))
-}
-
-fn best_feed(mask: u64, allow_ace: bool) -> Option<u8> {
-    cards(mask)
-        .filter(|&card| points(card) >= 2 && (allow_ace || rank(card) != ACE_RANK))
-        .max_by_key(|&card| (points(card), rank(card), Reverse(card)))
-}
-
-#[derive(Clone, Copy)]
-struct HandbookConfig {
-    h1_trump: bool,
-    h2_feed: bool,
-    h3_lead: bool,
-    h4_follow: bool,
-}
-
-impl HandbookConfig {
-    fn choose(self, game: &SuecaSimulatorGame, played_mask: u64) -> u8 {
-        let turn = Turn::new(game, played_mask);
-        if turn.legal.is_power_of_two() {
-            return turn.legal.trailing_zeros() as u8;
-        }
-
-        let card = if game.current_trick_len == 0 {
-            self.h3_lead.then(|| turn.lead())
-        } else if turn.hand & suit_mask(game.state.led_suit) != 0 {
-            self.h4_follow
-                .then(|| turn.follow(self.h2_feed))
-                .flatten()
-                .or_else(|| {
-                    (self.h2_feed && turn.partner_winning())
-                        .then(|| turn.feed())
-                        .flatten()
-                })
-        } else if turn.partner_winning() {
-            self.h2_feed.then(|| turn.feed()).flatten()
-        } else {
-            self.h1_trump.then(|| turn.ruff_or_discard()).flatten()
-        };
-
-        // HeuristicCurrent's hand union is the public set of cards absent from play history.
-        card.unwrap_or_else(|| {
-            select_card_with_policy(game, turn.seat, RolloutPolicy::HeuristicCurrent)
-        })
-    }
-}
-
-struct Turn<'a> {
-    game: &'a SuecaSimulatorGame,
-    seat: u8,
-    hand: u64,
-    legal: u64,
-    unseen: u64,
-    own_score: u8,
-    opp_score: u8,
-    trumps: u64,
-    non_trumps: u64,
-    out_trumps: u32,
-}
-
-impl<'a> Turn<'a> {
-    fn new(game: &'a SuecaSimulatorGame, played_mask: u64) -> Self {
-        let state = &game.state;
-        let seat = state.current_player;
-        let hand = state.hands[usize::from(seat)];
-        let legal = state.legal_moves();
-        let unseen = DECK & !hand & !played_mask;
-        let trump_mask = suit_mask(state.trump);
-        let (own_score, opp_score) = if seat % 2 == 0 {
-            (state.team_02_score, state.team_13_score)
-        } else {
-            (state.team_13_score, state.team_02_score)
-        };
-
-        Self {
-            game,
-            seat,
-            hand,
-            legal,
-            unseen,
-            own_score,
-            opp_score,
-            trumps: legal & trump_mask,
-            non_trumps: legal & !trump_mask,
-            out_trumps: (unseen & trump_mask).count_ones(),
-        }
-    }
-
-    fn partner_winning(&self) -> bool {
-        self.game.state.current_trick_winner == self.seat ^ 2
-    }
-
-    fn winner_is_boss(&self) -> bool {
-        is_boss_in_suit(self.game.state.current_trick_best_card, self.unseen)
-    }
-
-    fn known_void(&self, seat: u8, suit: u8) -> bool {
-        self.game.voids[usize::from(seat)] & (1 << suit) != 0
-    }
-
-    fn opponent_void_count(&self, suit: u8) -> usize {
-        [self.seat ^ 1, self.seat ^ 3]
-            .into_iter()
-            .filter(|&seat| self.known_void(seat, suit))
-            .count()
-    }
-
-    fn later_opponent_void_in_led(&self) -> bool {
-        std::iter::successors(Some(next_player_after(self.seat)), |&seat| {
-            Some(next_player_after(seat))
-        })
-        .take(3 - self.game.current_trick_len)
-        .any(|seat| (seat ^ self.seat) & 1 != 0 && self.known_void(seat, self.game.state.led_suit))
-    }
-
-    fn beats_winner(&self, card: u8) -> bool {
-        let state = &self.game.state;
-        GameState::beats_card(
-            card,
-            state.current_trick_best_card,
-            state.trump,
-            state.led_suit,
-        )
-    }
-
-    // H1
-    fn ruff_or_discard(&self) -> Option<u8> {
-        let (trump, discard) = eligible_moves_any_trick(&self.game.state)?;
-        if self.game.trick_points == 0 && self.game.state.trick_number <= 7 && self.own_score <= 54
-        {
-            Some(discard)
-        } else {
-            Some(trump)
-        }
-    }
-
-    // H2
-    fn feed(&self) -> Option<u8> {
-        let low = || lowest(self.non_trumps).or_else(|| lowest(self.legal));
-        let state = &self.game.state;
-        match self.game.current_trick_len {
-            3 => best_feed(self.non_trumps, true).or_else(low),
-            2 => {
-                if suit(state.current_trick_best_card) == state.trump
-                    || !self.winner_is_boss()
-                    || self.known_void(next_player_after(self.seat), state.led_suit)
-                {
-                    low()
-                } else {
-                    let allow_ace = self.out_trumps >= 7 || self.own_score >= 45;
-                    best_feed(self.non_trumps, allow_ace).or_else(low)
-                }
-            }
-            _ => None,
-        }
-    }
-
-    // H3
-    fn lead(&self) -> u8 {
-        let state = &self.game.state;
-        let own_trumps = self.trumps.count_ones();
-        let score_diff = i16::from(self.own_score) - i16::from(self.opp_score);
-        if own_trumps >= 4
-            || (own_trumps >= 1 && score_diff <= -17 && (38..=59).contains(&self.opp_score))
-        {
-            let trump_ace = 10 * state.trump + ACE_RANK;
-            if self.out_trumps > 0 && self.trumps & bit(trump_ace) != 0 {
-                return trump_ace;
-            }
-            return lowest(self.trumps).expect("trump lead requires a trump");
-        }
-
-        if own_trumps >= 1 && state.trick_number <= 4 {
-            let singleton = cards(self.non_trumps)
-                .filter(|&card| {
-                    points(card) == 0 && (self.hand & suit_mask(suit(card))).is_power_of_two()
-                })
-                .min_by_key(|&card| (self.opponent_void_count(suit(card)) > 0, rank(card), card));
-            if let Some(card) = singleton {
-                return card;
-            }
-        }
-
-        let ace = cards(self.non_trumps)
-            .filter(|&card| rank(card) == ACE_RANK && self.opponent_void_count(suit(card)) == 0)
-            .map(|card| ((self.unseen & suit_mask(suit(card))).count_ones(), card))
-            .filter(|&(unseen, _)| {
-                (own_trumps == 0 && unseen <= 6) || self.out_trumps >= 8 || self.own_score >= 41
-            })
-            .min();
-        if let Some((_, card)) = ace {
-            return card;
-        }
-
-        cards(self.non_trumps)
-            .filter(|&card| {
-                let ace = suit(card) * 10 + ACE_RANK;
-                rank(card) != SEVEN_RANK
-                    || is_boss_in_suit(card, self.unseen)
-                    || self.hand & bit(ace) != 0
-            })
-            .min_by_key(|&card| {
-                (
-                    self.opponent_void_count(suit(card)),
-                    points(card),
-                    rank(card),
-                    card,
-                )
-            })
-            .or_else(|| lowest(self.trumps))
-            .or_else(|| lowest(self.legal))
-            .expect("non-terminal leader has a legal move")
-    }
-
-    // H4
-    fn follow(&self, h2_feed: bool) -> Option<u8> {
-        if self.partner_winning() {
-            match self.game.current_trick_len {
-                2 => {
-                    if !self.winner_is_boss() && !self.later_opponent_void_in_led() {
-                        let overtake = cards(self.legal)
-                            .filter(|&card| points(card) >= 10 && self.beats_winner(card))
-                            .max_by_key(|&card| rank(card));
-                        if overtake.is_some() {
-                            return overtake;
-                        }
-                    }
-                    if !h2_feed {
-                        return lowest(self.legal);
-                    }
-                }
-                3 if self.out_trumps <= 6 => {
-                    return best_feed(self.legal, false).or_else(|| lowest(self.legal));
-                }
-                _ => {}
-            }
-            return None;
-        }
-
-        let (beating, losing) = cards(self.legal).fold((0, 0), |(beating, losing), card| {
-            if self.beats_winner(card) {
-                (beating | bit(card), losing)
-            } else {
-                (beating, losing | bit(card))
-            }
-        });
-        let cheapest_winner = lowest(beating)?;
-        let lowest_loser = lowest(losing)?;
-        if points(cheapest_winner) >= 10
-            && self.game.trick_points == 0
-            && self.later_opponent_void_in_led()
-        {
-            Some(lowest_loser)
-        } else {
-            Some(cheapest_winner)
-        }
-    }
-}
-
-#[derive(Clone, Copy)]
-struct SurgicalConfig {
-    singleton_void: bool,
-    anti_naked_seven: bool,
-    trump_4_plus: bool,
-    smart_feed_3rd: bool,
-    h4_follow: bool,
-}
-
-impl SurgicalConfig {
-    fn choose(self, game: &SuecaSimulatorGame, played_mask: u64) -> u8 {
-        let turn = Turn::new(game, played_mask);
-        if turn.legal.is_power_of_two() {
-            return turn.legal.trailing_zeros() as u8;
-        }
-        let own_trumps = turn.trumps.count_ones();
-        let is_naked_seven = |card: u8| {
-            suit(card) != game.state.trump
-                && rank(card) == SEVEN_RANK
-                && !is_boss_in_suit(card, turn.unseen)
-                && turn.hand & bit(10 * suit(card) + ACE_RANK) == 0
-        };
-        let base = select_card_with_policy(game, turn.seat, RolloutPolicy::FeedAndLead);
-        if game.current_trick_len == 0 {
-            if self.trump_4_plus && own_trumps >= 4 && turn.out_trumps >= 1 {
-                let trump_ace = game.state.trump * 10 + ACE_RANK;
-                if turn.legal & bit(trump_ace) != 0 {
-                    return trump_ace;
-                }
-                if let Some(low_trump) = lowest(turn.trumps) {
-                    return low_trump;
-                }
-            }
-            if self.singleton_void
-                && own_trumps >= 1
-                && game.state.trick_number <= 4
-                && suit(base) != game.state.trump
-                && points(base) == 0
-            {
-                let singletons = cards(turn.non_trumps).filter(|&card| {
-                    points(card) == 0
-                        && (turn.hand & suit_mask(suit(card))).count_ones() == 1
-                        && turn.opponent_void_count(suit(card)) == 0
-                });
-                if let Some(card) = singletons.min_by_key(|&card| (rank(card), card)) {
-                    return card;
-                }
-            }
-            if self.anti_naked_seven && is_naked_seven(base) {
-                let safe_non_trumps = cards(turn.non_trumps)
-                    .filter(|&card| !is_naked_seven(card))
-                    .fold(0u64, |m, c| m | bit(c));
-                if let Some(card) =
-                    cards(safe_non_trumps).min_by_key(|&card| (points(card), rank(card), card))
-                {
-                    return card;
-                }
-            }
-            return base;
-        }
-
-        if self.h4_follow && turn.hand & suit_mask(game.state.led_suit) != 0 {
-            if let Some(card) = turn.follow(false) {
-                if turn.partner_winning() && game.current_trick_len == 2 {
-                    if points(card) >= 10 && turn.beats_winner(card) {
-                        return card;
-                    }
-                } else {
-                    return card;
-                }
-            }
-        }
-
-        if self.smart_feed_3rd && game.current_trick_len == 2 && turn.partner_winning() {
-            let allow_ace = turn.out_trumps >= 7 || turn.own_score >= 45;
-            let unsafe_feed = suit(game.state.current_trick_best_card) == game.state.trump
-                || turn.later_opponent_void_in_led();
-            if unsafe_feed && suit(base) != game.state.trump && points(base) >= 2 {
-                return lowest(turn.non_trumps).unwrap_or_else(|| lowest(turn.legal).unwrap());
-            }
-            if !allow_ace && suit(base) != game.state.trump && rank(base) == ACE_RANK {
-                return best_feed(turn.non_trumps, false)
-                    .or_else(|| lowest(turn.non_trumps))
-                    .unwrap_or_else(|| lowest(turn.legal).unwrap());
-            }
-        }
-
-        base
-    }
-}
-
 #[derive(Clone, Copy)]
 enum Player<'a> {
     Rollout(RolloutPolicy),
@@ -514,46 +121,39 @@ const HB_ALL: Arm = Arm {
     player: Player::Handbook(H_ALL),
 };
 
-const S_NONE: SurgicalConfig = SurgicalConfig {
-    singleton_void: false,
-    anti_naked_seven: false,
-    trump_4_plus: false,
-    smart_feed_3rd: false,
-    h4_follow: false,
-};
 const F_SINGLETON: Arm = Arm {
     label: "F+SingletonVoid",
     player: Player::Surgical(SurgicalConfig {
         singleton_void: true,
-        ..S_NONE
+        ..SurgicalConfig::NONE
     }),
 };
 const F_ANTI_SEVEN: Arm = Arm {
     label: "F+AntiNakedSeven",
     player: Player::Surgical(SurgicalConfig {
         anti_naked_seven: true,
-        ..S_NONE
+        ..SurgicalConfig::NONE
     }),
 };
 const F_TRUMP4: Arm = Arm {
     label: "F+Trump4Plus",
     player: Player::Surgical(SurgicalConfig {
         trump_4_plus: true,
-        ..S_NONE
+        ..SurgicalConfig::NONE
     }),
 };
 const F_SMART_FEED: Arm = Arm {
     label: "F+SmartFeed3rd",
     player: Player::Surgical(SurgicalConfig {
         smart_feed_3rd: true,
-        ..S_NONE
+        ..SurgicalConfig::NONE
     }),
 };
 const F_H4: Arm = Arm {
     label: "F+H4Follow",
     player: Player::Surgical(SurgicalConfig {
         h4_follow: true,
-        ..S_NONE
+        ..SurgicalConfig::NONE
     }),
 };
 const F_PLUS4: Arm = Arm {
@@ -568,14 +168,18 @@ const F_PLUS4: Arm = Arm {
 };
 const F_ALL5: Arm = Arm {
     label: "F+All5",
-    player: Player::Surgical(SurgicalConfig {
-        singleton_void: true,
-        anti_naked_seven: true,
-        trump_4_plus: true,
-        smart_feed_3rd: true,
-        h4_follow: true,
-    }),
+    player: Player::Surgical(SurgicalConfig::ALL5),
 };
+const F_CLEAN2: Arm = Arm {
+    label: "F+Clean2",
+    player: Player::Surgical(SurgicalConfig::CLEAN2),
+};
+const F_CLEAN3: Arm = Arm {
+    label: "F+Clean3",
+    player: Player::Surgical(SurgicalConfig::CLEAN3),
+};
+const CLEAN_ARMS: &[Arm] = &[FEED_AND_LEAD, F_CLEAN2, F_CLEAN3, F_ALL5];
+const CLEAN_CONTRASTS: &[(usize, usize)] = &[(1, 0), (2, 0), (3, 0), (1, 3), (2, 1)];
 const SURGICAL_LADDER: &[Arm] = &[
     FEED_AND_LEAD,
     F_SINGLETON,
@@ -632,6 +236,7 @@ fn play_hand(
     adoption: Adoption,
     focal: u8,
     seed: u64,
+    mut overrides: Option<&mut OverrideCounts>,
 ) -> u8 {
     let mut history = PlayHistory::new();
     let mut played_mask = 0;
@@ -642,12 +247,56 @@ fn play_hand(
         } else {
             reference
         };
-        let card = player.choose(&game, &history, played_mask, seed);
+        let card = match (player, overrides.as_deref_mut()) {
+            (Player::Surgical(config), Some(counts)) => {
+                let decision = config.choose_with_trace(&game, played_mask);
+                counts.record(
+                    !game.state.legal_moves().is_power_of_two(),
+                    decision.override_rule,
+                );
+                decision.card
+            }
+            _ => player.choose(&game, &history, played_mask, seed),
+        };
         play_legal(&mut game, card);
         history.push(card, seat);
-        played_mask |= bit(card);
+        played_mask |= 1 << card;
     }
     team_points(&game.state, focal)
+}
+
+#[derive(Clone, Copy, Default)]
+struct OverrideCounts {
+    total: u64,
+    non_forced: u64,
+    by_rule: [u64; Self::RULES.len()],
+}
+
+impl OverrideCounts {
+    const RULES: [SurgicalRule; 5] = [
+        SurgicalRule::Trump4Plus,
+        SurgicalRule::SingletonVoid,
+        SurgicalRule::AntiNakedSeven,
+        SurgicalRule::H4Follow,
+        SurgicalRule::SmartFeed3rd,
+    ];
+
+    fn record(&mut self, non_forced: bool, rule: Option<SurgicalRule>) {
+        self.total += 1;
+        self.non_forced += u64::from(non_forced);
+        if let Some(rule) = rule {
+            let index = Self::RULES.iter().position(|&entry| entry == rule).unwrap();
+            self.by_rule[index] += 1;
+        }
+    }
+
+    fn add(&mut self, other: Self) {
+        self.total += other.total;
+        self.non_forced += other.non_forced;
+        for (total, count) in self.by_rule.iter_mut().zip(other.by_rule) {
+            *total += count;
+        }
+    }
 }
 
 const METRICS: [(&str, f64); 4] = [
@@ -677,12 +326,17 @@ struct Benchmark<'a> {
     contrasts: &'static [(usize, usize)],
 }
 
-fn print_row(label: &str, rows: &[Vec<Metrics>], arm: usize, control: Option<usize>) {
+struct ArmResult {
+    metrics: Metrics,
+    overrides: OverrideCounts,
+}
+
+fn print_row(label: &str, rows: &[Vec<ArmResult>], arm: usize, control: Option<usize>) {
     let mut effects: [PairedDifferences; METRICS.len()] = Default::default();
     for row in rows {
         for (index, effect) in effects.iter_mut().enumerate() {
-            let baseline = control.map_or(0.0, |control| row[control][index]);
-            effect.add(row[arm][index] - baseline);
+            let baseline = control.map_or(0.0, |control| row[control].metrics[index]);
+            effect.add(row[arm].metrics[index] - baseline);
         }
     }
     print!("| {label} |");
@@ -693,13 +347,13 @@ fn print_row(label: &str, rows: &[Vec<Metrics>], arm: usize, control: Option<usi
 }
 
 impl Benchmark<'_> {
-    fn run(&self, index: usize, num_deals: usize, base_seed: u64) {
+    fn run(&self, index: usize, num_deals: usize, base_seed: u64, trace_overrides: bool) {
         let start = Instant::now();
         let seed = derive_seed(base_seed, [index as u64]);
         let mut rng = StdRng::seed_from_u64(seed);
         let deals: Vec<_> = (0..num_deals).map(|_| random_deal(&mut rng)).collect();
         let hands_per_deal = self.adoption.focal_seats().len();
-        let rows: Vec<Vec<Metrics>> = deals
+        let rows: Vec<Vec<ArmResult>> = deals
             .par_iter()
             .enumerate()
             .map(|(deal_idx, &game)| {
@@ -707,6 +361,7 @@ impl Benchmark<'_> {
                     .iter()
                     .map(|&arm| {
                         let mut totals = [0.0; METRICS.len()];
+                        let mut overrides = OverrideCounts::default();
                         for focal in self.adoption.focal_seats() {
                             let hand_seed = derive_seed(seed, [deal_idx as u64, u64::from(focal)]);
                             let points = play_hand(
@@ -716,12 +371,16 @@ impl Benchmark<'_> {
                                 self.adoption,
                                 focal,
                                 hand_seed,
+                                trace_overrides.then_some(&mut overrides),
                             );
                             for (total, metric) in totals.iter_mut().zip(hand_metrics(points)) {
                                 *total += metric;
                             }
                         }
-                        totals.map(|metric| metric / hands_per_deal as f64)
+                        ArmResult {
+                            metrics: totals.map(|metric| metric / hands_per_deal as f64),
+                            overrides,
+                        }
                     })
                     .collect()
             })
@@ -746,27 +405,70 @@ impl Benchmark<'_> {
             );
             print_row(&label, &rows, arm, Some(control));
         }
+        if trace_overrides {
+            self.print_overrides(&rows);
+        }
         eprintln!(
             "Benchmark {index} | wall clock {:.3}s",
             start.elapsed().as_secs_f64()
         );
     }
+
+    fn print_overrides(&self, rows: &[Vec<ArmResult>]) {
+        println!("\nSurgical overrides (percentages use non-forced decisions)");
+        print!("\n| Arm | Total decisions | Non-forced decisions |");
+        for rule in OverrideCounts::RULES {
+            print!(" {rule:?} |");
+        }
+        println!("\n| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
+        for (index, arm) in self.arms.iter().enumerate() {
+            if let Player::Surgical(_) = arm.player {
+                let mut counts = OverrideCounts::default();
+                for row in rows {
+                    counts.add(row[index].overrides);
+                }
+                print!(
+                    "| {} | {} | {} |",
+                    arm.label, counts.total, counts.non_forced
+                );
+                for count in counts.by_rule {
+                    let percent = 100.0 * count as f64 / counts.non_forced.max(1) as f64;
+                    print!(" {count} ({percent:.3}%) |");
+                }
+                println!();
+            }
+        }
+    }
 }
 
 fn main() -> io::Result<()> {
-    const USAGE: &str = "usage: handbook_validate <v3_weights> [deals=3000] [seed=20261601]";
-    let mut args = std::env::args_os().skip(1);
+    const USAGE: &str =
+        "usage: handbook_validate <v3_weights> [deals=3000] [seed] [--clean-confirm]";
+    let mut clean_confirm = false;
+    let mut args = std::env::args_os().skip(1).filter(|arg| {
+        if arg == "--clean-confirm" {
+            clean_confirm = true;
+            false
+        } else {
+            true
+        }
+    });
     let weights = args.next().expect(USAGE);
-    let mut parse = |default: u64| {
-        args.next().map_or(default, |arg| {
+    let mut parse = || {
+        args.next().map(|arg| {
             arg.to_str()
                 .and_then(|value| value.parse().ok())
                 .expect(USAGE)
         })
     };
-    let deals = usize::try_from(parse(3_000)).expect(USAGE);
-    let seed = parse(DEFAULT_SEED);
+    let deals = usize::try_from(parse().unwrap_or(3_000)).expect(USAGE);
+    let seed = parse();
     assert!(args.next().is_none() && deals > 0, "{USAGE}");
+    let seed = seed.unwrap_or(if clean_confirm {
+        CLEAN_CONFIRM_SEED
+    } else {
+        DEFAULT_SEED
+    });
 
     let net = NeuralNet::load(weights)?;
     let neural = Player::Neural(&net);
@@ -775,6 +477,37 @@ fn main() -> io::Result<()> {
     println!(
         "H0 is Heuristic(current). Direct uses QHybrid. Intervals are deal-clustered normal 95% CIs."
     );
+    if clean_confirm {
+        let benchmarks = [
+            (
+                "Head-to-head vs FeedAndLead",
+                FEED_AND_LEAD.player,
+                Adoption::TwoSeat,
+            ),
+            ("Head-to-head vs v3_s2 Direct", neural, Adoption::TwoSeat),
+            (
+                "Single-seat adoption with v3_s2 Direct partner and opponents",
+                neural,
+                Adoption::OneSeat,
+            ),
+            (
+                "Head-to-head vs Corrected PIMC(32, FeedAndLead)",
+                Player::CorrectedPimc,
+                Adoption::TwoSeat,
+            ),
+        ];
+        for (index, (label, reference, adoption)) in benchmarks.into_iter().enumerate() {
+            Benchmark {
+                label,
+                reference,
+                adoption,
+                arms: CLEAN_ARMS,
+                contrasts: CLEAN_CONTRASTS,
+            }
+            .run(index + 1, deals, seed, index < 2);
+        }
+        return Ok(());
+    }
     for (index, benchmark) in [
         Benchmark {
             label: "Head-to-head vs Heuristic(current)",
@@ -843,7 +576,7 @@ fn main() -> io::Result<()> {
     .into_iter()
     .enumerate()
     {
-        benchmark.run(index + 1, deals, seed);
+        benchmark.run(index + 1, deals, seed, false);
     }
     Ok(())
 }
@@ -851,73 +584,14 @@ fn main() -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rand::seq::SliceRandom;
-
-    #[test]
-    fn handbook_always_returns_legal_moves_and_is_hidden_hand_invariant() {
-        let mut rng = StdRng::seed_from_u64(DEFAULT_SEED);
-        let mut shuffle_rng = StdRng::seed_from_u64(DEFAULT_SEED + 1);
-        let mut changed_allocations = 0;
-        for deal_idx in 0..30 {
-            let mut game = random_deal(&mut rng);
-            let mut played_mask = 0;
-            while !game.state.is_terminal() {
-                let state = &game.state;
-                let seat = state.current_player;
-                let card = H_ALL.choose(&game, played_mask);
-                let mut permuted = game;
-                let hidden_seats = [
-                    next_player_after(seat),
-                    seat ^ 2,
-                    next_player_after(seat ^ 2),
-                ];
-                let mut hidden: Vec<_> = hidden_seats
-                    .into_iter()
-                    .flat_map(|owner| {
-                        cards(state.hands[usize::from(owner)]).map(move |card| (owner, card))
-                    })
-                    .collect();
-                hidden.shuffle(&mut shuffle_rng);
-
-                // Swap hidden cards wherever both assignments agree with the public voids.
-                let turn = Turn::new(&game, played_mask);
-                for pair in hidden.chunks_exact(2) {
-                    let [(a, first), (b, second)] = [pair[0], pair[1]];
-                    if a != b
-                        && !turn.known_void(a, suit(second))
-                        && !turn.known_void(b, suit(first))
-                    {
-                        let swap = bit(first) | bit(second);
-                        permuted.state.hands[usize::from(a)] ^= swap;
-                        permuted.state.hands[usize::from(b)] ^= swap;
-                    }
-                }
-                changed_allocations += usize::from(permuted.state.hands != state.hands);
-                let mut rehashed = GameState::new(permuted.state.hands, state.trump, seat);
-                rehashed.set_led_suit(state.led_suit);
-                permuted.state.hash = rehashed.hash;
-                assert_eq!(
-                    card,
-                    H_ALL.choose(&permuted, played_mask),
-                    "hidden allocation changed the choice in deal {deal_idx}, seat {seat}"
-                );
-                play_legal(&mut game, card);
-                played_mask |= bit(card);
-            }
-            assert_eq!(played_mask, DECK);
-            team_points(&game.state, 0);
-        }
-        assert!(changed_allocations >= 30);
-    }
-
     fn situation(hands: [[u8; 4]; 4], leader: u8, prefix: &[u8]) -> (SuecaSimulatorGame, u64) {
-        let hands = hands.map(|hand| hand.into_iter().fold(0, |mask, card| mask | bit(card)));
-        let mut played = DECK & !hands.into_iter().fold(0, |mask, hand| mask | hand);
+        let hands = hands.map(|hand| hand.into_iter().fold(0, |mask, card| mask | (1 << card)));
+        let mut played = ((1 << 40) - 1) & !hands.into_iter().fold(0, |mask, hand| mask | hand);
         let mut game = SuecaSimulatorGame::new(hands, 3, leader);
         game.state.trick_number = 6;
         for &card in prefix {
             play_legal(&mut game, card);
-            played |= bit(card);
+            played |= 1 << card;
         }
         (game, played)
     }
