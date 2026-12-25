@@ -1811,6 +1811,68 @@ fn main() -> io::Result<()> {
                 )
             }
         }
+        Some("compare-critics") => {
+            let net_a = NeuralNet::load(args.path("net_a")?)?;
+            let roll_a = FastRolloutNet::load(args.path("rollout_a")?)?;
+            let crit_a = PerfectCriticNet::load(args.path("critic_a")?)?;
+            let net_b = NeuralNet::load(args.path("net_b")?)?;
+            let roll_b = FastRolloutNet::load(args.path("rollout_b")?)?;
+            let crit_b = PerfectCriticNet::load(args.path("critic_b")?)?;
+            let deals_count = args.positive("deals", 3_000)?;
+            let worlds = args.positive("worlds", 128)?;
+            let beta = args.beta()?;
+            let seed = args.number("seed", 20_261_405_u64)?;
+            args.finish()?;
+            let mut rng = StdRng::seed_from_u64(seed);
+            let deals = locked_deals(&mut rng, deals_count);
+            let mut out = io::stdout().lock();
+            writeln!(
+                out,
+                "Compare critics | seed={seed} | worlds={worlds} | beta={beta:.4}"
+            )?;
+            writeln!(
+                out,
+                "Both seat orientations per deal. Deal-clustered normal 95% confidence intervals."
+            )?;
+            let critic_a = Player::Search(
+                Search {
+                    net: &net_a,
+                    beta,
+                    kind: SearchKind::Critic(&roll_a, &crit_a),
+                },
+                worlds,
+            );
+            let critic_b = Player::Search(
+                Search {
+                    net: &net_b,
+                    beta,
+                    kind: SearchKind::Critic(&roll_b, &crit_b),
+                },
+                worlds,
+            );
+            matchup(
+                &deals,
+                "CriticA vs CriticB",
+                [critic_a, critic_b],
+                true,
+                &mut out,
+            )?;
+            matchup(
+                &deals,
+                "CriticA vs NetA Belief(FeedAndLead)",
+                [critic_a, belief_player(&net_a, worlds, beta)],
+                true,
+                &mut out,
+            )?;
+            matchup(
+                &deals,
+                "RolloutA vs NetA Direct",
+                [Player::FastDirect(&roll_a), Player::Direct(&net_a)],
+                false,
+                &mut out,
+            )?;
+            Ok(())
+        }
         _ => Err(invalid(USAGE)),
     }
 }

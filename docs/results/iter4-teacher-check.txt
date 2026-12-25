@@ -1,0 +1,17 @@
+Compare critics | seed=20261405 | worlds=128 | beta=0.5000
+Both seat orientations per deal. Deal-clustered normal 95% confidence intervals.
+CriticA vs CriticB (3000 paired deals)
+  Card points       59.981833 [59.742480, 60.221187]
+  Strict wins       49.266667 [48.524963, 50.008370]%
+  Win margin        -0.233333 [-1.682714, 1.216048]pp
+  Net match points  -0.001833 [-0.018769, 0.015103]
+CriticA vs NetA Belief(FeedAndLead) (3000 paired deals)
+  Card points       60.907000 [60.658982, 61.155018]
+  Strict wins       52.000000 [51.252672, 52.747328]%
+  Win margin        4.966667 [3.496640, 6.436693]pp
+  Net match points  0.056333 [0.039101, 0.073566]
+RolloutA vs NetA Direct (3000 paired deals)
+  Card points       59.237667 [59.015452, 59.459881]
+  Strict wins       47.466667 [46.764179, 48.169154]%
+  Win margin        -3.766667 [-5.136160, -2.397173]pp
+  Net match points  -0.047333 [-0.063216, -0.031451]
