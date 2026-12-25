@@ -278,6 +278,12 @@ fn parity(weights: &Path, dataset: &Path) -> io::Result<()> {
                 "q_win0_4": output.q_win_prob[..4],
             "policy0_4": policy,
                 "value": [output.state_win_prob, output.state_pts_ev],
+                "value4": [
+                    output.state_win_prob,
+                    output.state_tie_prob,
+                    output.state_loss_prob,
+                    output.state_pts_ev,
+                ],
             })
         );
     }

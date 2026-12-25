@@ -152,3 +152,4 @@ cargo run --locked --release --manifest-path code/Cargo.toml -p sueca_solver --e
 - [Multi-task neural Sueca teacher and belief-weighted PIMC](neural-teacher.md)
 - [Exact uniform hidden-world sampling and reference tournament](exact-sampler-and-reference.md)
 - [Revalidating human rules against frozen neural v1 and corrected PIMC](human-rules-retest.md)
+- [Iteration 2 neural teacher, search ablations, and promotion gates](neural-iter2.md)

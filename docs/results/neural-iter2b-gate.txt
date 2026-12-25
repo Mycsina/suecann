@@ -1,0 +1,131 @@
+Astra promotion gates | seed=20261227 | direct_deals=10000 | search_deals=3000 | worlds=128 | beta=0.50
+Matchups use both seat orientations. All intervals are deal-clustered normal 95% confidence intervals.
+
+Gate 1 · Direct improvement
+v2_s1 QHybrid vs v1 QHybrid (10000 paired deals)
+  Card points       61.550000 [61.423553, 61.676447]
+  Strict wins       51.720000 [51.324788, 52.115212]%
+  Win margin        5.120000 [4.344141, 5.895859]pp
+  Net match points  0.079750 [0.070755, 0.088745]
+v2_s2 QHybrid vs v1 QHybrid (10000 paired deals)
+  Card points       61.645200 [61.518673, 61.771727]
+  Strict wins       51.550000 [51.152096, 51.947904]%
+  Win margin        4.800000 [4.024222, 5.575778]pp
+  Net match points  0.079500 [0.070529, 0.088471]
+
+Gate 2 · Escape from heuristic bias
+v2_s1 QHybrid vs v2_control QHybrid (10000 paired deals)
+  Card points       62.808100 [62.675905, 62.940295]
+  Strict wins       54.425000 [54.009584, 54.840416]%
+  Win margin        10.500000 [9.687505, 11.312495]pp
+  Net match points  0.154450 [0.145159, 0.163741]
+v2_control QHybrid vs v1 QHybrid (10000 paired deals)
+  Card points       58.753300 [58.622249, 58.884351]
+  Strict wins       46.730000 [46.320106, 47.139894]%
+  Win margin        -4.780000 [-5.576232, -3.983768]pp
+  Net match points  -0.064900 [-0.074113, -0.055687]
+v2_s1 QHybrid vs Corrected PIMC(128, FeedAndLead) (3000 paired deals)
+  Card points       59.814167 [59.583038, 60.045296]
+  Strict wins       49.000000 [48.267387, 49.732613]%
+  Win margin        -0.683333 [-2.118097, 0.751430]pp
+  Net match points  -0.022667 [-0.039294, -0.006040]
+v2_control QHybrid vs Corrected PIMC(128, FeedAndLead) (3000 paired deals)
+  Card points       57.216000 [56.974282, 57.457718]
+  Strict wins       43.983333 [43.204969, 44.761698]%
+  Win margin        -10.800000 [-12.322686, -9.277314]pp
+  Net match points  -0.164500 [-0.181931, -0.147069]
+
+Gate 3 · Teacher improvement at matched compute
+v2_s1 NeuralBeliefPIMC(128, FeedAndLead) vs v1 NeuralBeliefPIMC(128, FeedAndLead) (3000 paired deals)
+  Card points       59.984833 [59.799311, 60.170356]
+  Strict wins       49.533333 [48.931121, 50.135546]%
+  Win margin        0.133333 [-1.036483, 1.303149]pp
+  Net match points  0.000833 [-0.012885, 0.014552]
+v2_s1 QHybrid vs v1 NeuralBeliefPIMC(128, FeedAndLead) (3000 paired deals)
+  Card points       59.593833 [59.360501, 59.827166]
+  Strict wins       47.766667 [47.058341, 48.474992]%
+  Win margin        -3.316667 [-4.706595, -1.926738]pp
+  Net match points  -0.049500 [-0.065841, -0.033159]
+
+Gate 4 · Partner diversity, single-seat adoption against v1 opponents
+v2_s1 with FeedAndLead partner (10000 paired deals)
+  Card points       59.133400 [58.997314, 59.269486]
+  Strict wins       46.995000 [46.569736, 47.420264]%
+  Win margin        -4.335000 [-5.162189, -3.507811]pp
+  Net match points  -0.050500 [-0.060001, -0.040999]
+v1 with FeedAndLead partner (10000 paired deals)
+  Card points       58.211300 [58.077455, 58.345145]
+  Strict wins       45.390000 [44.964497, 45.815503]%
+  Win margin        -7.520000 [-8.349622, -6.690378]pp
+  Net match points  -0.095850 [-0.105323, -0.086377]
+Paired v2_s1 minus v1 with FeedAndLead partner (10000 paired deals)
+  Card points       0.922100 [0.792317, 1.051883]
+  Strict wins       1.605000 [1.157525, 2.052475]pp
+  Win margin        3.185000 [2.318090, 4.051910]pp
+  Net match points  0.045350 [0.035519, 0.055181]
+v2_s1 with Corrected PIMC(32, FeedAndLead) partner (3000 paired deals)
+  Card points       61.396500 [61.157759, 61.635241]
+  Strict wins       51.883333 [51.136332, 52.630335]%
+  Win margin        5.233333 [3.772508, 6.694158]pp
+  Net match points  0.081333 [0.064373, 0.098293]
+v1 with Corrected PIMC(32, FeedAndLead) partner (3000 paired deals)
+  Card points       60.516167 [60.294193, 60.738140]
+  Strict wins       50.150000 [49.445484, 50.854516]%
+  Win margin        2.083333 [0.695714, 3.470953]pp
+  Net match points  0.038500 [0.022404, 0.054596]
+Paired v2_s1 minus v1 with Corrected PIMC(32, FeedAndLead) partner (3000 paired deals)
+  Card points       0.880333 [0.632934, 1.127732]
+  Strict wins       1.733333 [0.914315, 2.552351]pp
+  Win margin        3.150000 [1.583410, 4.716590]pp
+  Net match points  0.042833 [0.024834, 0.060833]
+v2_s1 with Independent v2_s2 QHybrid partner (10000 paired deals)
+  Card points       61.566250 [61.439700, 61.692800]
+  Strict wins       51.595000 [51.197527, 51.992473]%
+  Win margin        4.870000 [4.092164, 5.647836]pp
+  Net match points  0.080600 [0.071601, 0.089599]
+v1 with Independent v2_s2 QHybrid partner (10000 paired deals)
+  Card points       60.773250 [60.659130, 60.887370]
+  Strict wins       50.450000 [50.080015, 50.819985]%
+  Win margin        2.415000 [1.695637, 3.134363]pp
+  Net match points  0.038050 [0.029774, 0.046326]
+Paired v2_s1 minus v1 with Independent v2_s2 QHybrid partner (10000 paired deals)
+  Card points       0.793000 [0.658186, 0.927814]
+  Strict wins       1.145000 [0.704113, 1.585887]pp
+  Win margin        2.455000 [1.598991, 3.311009]pp
+  Net match points  0.042550 [0.032632, 0.052468]
+
+Gate 5 · Anti-convention cross-play vs self-play
+(v2_s1, v2_s1) self-play vs (v1, v1) (10000 paired deals)
+  Card points       61.550000 [61.423553, 61.676447]
+  Strict wins       51.720000 [51.324788, 52.115212]%
+  Win margin        5.120000 [4.344141, 5.895859]pp
+  Net match points  0.079750 [0.070755, 0.088745]
+(v2_s1, v2_s2) cross-play vs (v1, v1) (10000 paired deals)
+  Card points       61.566250 [61.439700, 61.692800]
+  Strict wins       51.595000 [51.197527, 51.992473]%
+  Win margin        4.870000 [4.092164, 5.647836]pp
+  Net match points  0.080600 [0.071601, 0.089599]
+Paired self-play minus cross-play gap (10000 paired deals)
+  Card points       -0.016250 [-0.143013, 0.110513]
+  Strict wins       0.125000 [-0.293899, 0.543899]pp
+  Win margin        0.250000 [-0.565136, 1.065136]pp
+  Net match points  -0.000850 [-0.010301, 0.008601]
+
+Gate 6 · Belief audit, non-forced decisions on tricks 0–8
+Log-loss and accuracy are scored on actual hidden owners and averaged within deal.
+NeuralDirect(v1, QHybrid) self-play (500 deals, 245903 unseen-card predictions)
+  Exact public  log-loss 1.033082 [1.029050, 1.037114] nats | accuracy 39.301709 [39.020679, 39.582739]%
+  v2_s1         log-loss 0.980576 [0.975548, 0.985604] nats | accuracy 46.345214 [45.897318, 46.793110]%
+    Model minus exact public | log-loss -0.052507 [-0.056097, -0.048916] nats | accuracy 7.043505 [6.642904, 7.444106] pp
+  v2_control    log-loss 1.020295 [1.016055, 1.024534] nats | accuracy 42.726083 [42.340913, 43.111253]%
+    Model minus exact public | log-loss -0.012788 [-0.015236, -0.010340] nats | accuracy 3.424374 [3.089631, 3.759117] pp
+  v1            log-loss 1.005471 [1.000676, 1.010266] nats | accuracy 44.021562 [43.594256, 44.448868]%
+    Model minus exact public | log-loss -0.027611 [-0.030870, -0.024353] nats | accuracy 4.719853 [4.327568, 5.112138] pp
+Corrected PIMC(32, FeedAndLead) self-play (500 deals, 245290 unseen-card predictions)
+  Exact public  log-loss 1.034693 [1.030656, 1.038729] nats | accuracy 39.143101 [38.864895, 39.421307]%
+  v2_s1         log-loss 0.997904 [0.992463, 1.003345] nats | accuracy 44.755683 [44.266052, 45.245314]%
+    Model minus exact public | log-loss -0.036788 [-0.040442, -0.033135] nats | accuracy 5.612582 [5.203614, 6.021551] pp
+  v2_control    log-loss 1.030067 [1.025629, 1.034504] nats | accuracy 41.639286 [41.224495, 42.054076]%
+    Model minus exact public | log-loss -0.004626 [-0.007117, -0.002135] nats | accuracy 2.496185 [2.140223, 2.852146] pp
+  v1            log-loss 1.002190 [0.997254, 1.007126] nats | accuracy 43.868174 [43.409986, 44.326361]%
+    Model minus exact public | log-loss -0.032502 [-0.035416, -0.029589] nats | accuracy 4.725073 [4.344345, 5.105800] pp

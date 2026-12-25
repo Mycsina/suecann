@@ -1,0 +1,22 @@
+Compare search | seed=20261226 | neural_worlds=32 | ref_worlds=128 | beta=0.50
+Both seat orientations per deal. Deal-clustered normal 95% confidence intervals.
+NeuralRolloutPIMC vs NeuralBeliefPIMC(FeedAndLead) (500 paired deals)
+  Card points       59.328000 [58.708334, 59.947666]
+  Strict wins       49.600000 [47.739049, 51.460951]%
+  Win margin        0.100000 [-3.586183, 3.786183]pp
+  Net match points  -0.023000 [-0.066604, 0.020604]
+NeuralDepth1PIMC vs NeuralBeliefPIMC(FeedAndLead) (500 paired deals)
+  Card points       52.711000 [52.013799, 53.408201]
+  Strict wins       40.500000 [38.509308, 42.490692]%
+  Win margin        -18.400000 [-22.335132, -14.464868]pp
+  Net match points  -0.335000 [-0.381946, -0.288054]
+NeuralRolloutPIMC vs NeuralDirect(QHybrid) (500 paired deals)
+  Card points       61.103000 [60.447118, 61.758882]
+  Strict wins       51.700000 [49.676019, 53.723981]%
+  Win margin        4.500000 [0.581228, 8.418772]pp
+  Net match points  0.091000 [0.045984, 0.136016]
+NeuralDepth1PIMC vs NeuralDirect(QHybrid) (500 paired deals)
+  Card points       55.990000 [55.275986, 56.704014]
+  Strict wins       43.500000 [41.437138, 45.562862]%
+  Win margin        -11.400000 [-15.430428, -7.369572]pp
+  Net match points  -0.181000 [-0.228473, -0.133527]
