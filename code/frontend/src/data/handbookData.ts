@@ -150,6 +150,20 @@ const EN_CONTENT: HandbookContent = {
       watchOut:
         'If your partner is safely winning the trick, feed points under Rule 1 instead of discarding a zero-point card.',
     },
+    {
+      id: 'rule_endgame_lock',
+      number: 7,
+      title: 'Pull the last trumps for side winners and cut high to lock 61',
+      shortLabel: 'Endgame trump control and 61 lock',
+      condition:
+        'Either 1 or 2 trumps remain out while you hold the top trump and a winning Ace or Seven, or cutting with an unbeatable high trump immediately reaches 61 points.',
+      recommendation:
+        'On lead, pull the last 1 or 2 opposing trumps with your top trump before cashing side winners. When cutting an opponent trick, use an unbeatable high trump if it guarantees 61 points right now.',
+      whyItWorks:
+        'Confirmed on two independent 3,000-deal tests. Pulling the last trumps adds +0.06 to +0.08 points against the Neural AI, and cutting high to lock 61 adds +0.35 to +0.45 percentage points win margin.',
+      watchOut:
+        'Using a high trump to guarantee 61 can give up a few extra points toward a Capote, which is a good trade when securing the deal win.',
+    },
   ],
   wisdom: [
     {
@@ -513,6 +527,20 @@ const PT_CONTENT: HandbookContent = {
       watchOut:
         'Se o parceiro estiver a ganhar em segurança, dá pontos pela Regra 1 em vez de baldar uma carta de zero pontos.',
     },
+    {
+      id: 'rule_endgame_lock',
+      number: 7,
+      title: 'Limpar os últimos trunfos e cortar alto para fechar os 61',
+      shortLabel: 'Controlo final de trunfos e fecho aos 61',
+      condition:
+        'Ou faltam apenas 1 ou 2 trunfos e tens o trunfo dominante mais um Ás ou Sete vencedor, ou cortar com um trunfo alto imbatível fecha logo os 61 pontos.',
+      recommendation:
+        'Na saída, tira os últimos 1 ou 2 trunfos com o teu trunfo dominante antes de cobrar os naipes laterais. Ao cortar, usa um trunfo alto imbatível se isso garantir os 61 pontos de imediato.',
+      whyItWorks:
+        'Confirmado em dois testes independentes de 3.000 mãos. Tirar os últimos trunfos soma +0,06 a +0,08 pontos contra a IA Neural e cortar alto para fechar 61 ganha +0,35 a +0,45 pontos percentuais.',
+      watchOut:
+        'Gastar um trunfo alto para fechar os 61 pode abdicar de alguns pontos extra de Capote, o que compensa para garantir a vitória na mão.',
+    },
   ],
   wisdom: [
     {
@@ -800,6 +828,9 @@ export function ruleIdFromPrimaryRule(primaryRule: string): string {
       return 'rule_l2_escape';
     case 'smart_discard':
       return 'rule_smart_discard';
+    case 'pull_last_trumps':
+    case 'clinch_61_ruff':
+      return 'rule_endgame_lock';
     case 'feed_partner':
     case 'safe_3rd_follow_feed':
     case 'smart_feed_3rd':
@@ -826,6 +857,10 @@ export function primaryRuleLabel(primaryRule: string, locale: Locale = 'en'): st
         return 'Regra 3 (Fugir de naipes caros)';
       case 'smart_discard':
         return 'Regra 6 (Balda inteligente)';
+      case 'pull_last_trumps':
+        return 'Regra 7 (Limpar últimos trunfos)';
+      case 'clinch_61_ruff':
+        return 'Regra 7 (Cortar alto para fechar 61)';
       case 'feed_partner':
       case 'safe_3rd_follow_feed':
         return 'Regra 1 (Carregar o parceiro)';
@@ -847,6 +882,10 @@ export function primaryRuleLabel(primaryRule: string, locale: Locale = 'en'): st
       return 'Rule 3 (Escape honor suits)';
     case 'smart_discard':
       return 'Rule 6 (Smart discard)';
+    case 'pull_last_trumps':
+      return 'Rule 7 (Pull last trumps)';
+    case 'clinch_61_ruff':
+      return 'Rule 7 (Cut high to lock 61)';
     case 'feed_partner':
     case 'safe_3rd_follow_feed':
       return 'Rule 1 (Feed partner safely)';

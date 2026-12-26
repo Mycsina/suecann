@@ -14,6 +14,16 @@ import {
   getSuits,
   seatLabel,
 } from './types';
+import {
+  appendPlayLog,
+  clearPlayLog,
+  createPlayLogDealRecord,
+  exportPlayLogJson,
+  loadLoggingEnabled,
+  loadPlayLog,
+  saveLoggingEnabled,
+  type PlayLogMove,
+} from './data/playLog';
 import { TableArena } from './components/TableArena';
 import { CoachPanel } from './components/CoachPanel';
 import { HandbookDrawer } from './components/HandbookDrawer';
@@ -73,6 +83,8 @@ export function App() {
     trickNumber: number;
   } | null>(null);
   const [moveHistory, setMoveHistory] = useState<MoveReviewEntry[]>([]);
+  const [loggingEnabled, setLoggingEnabled] = useState(loadLoggingEnabled);
+  const [playLog, setPlayLog] = useState(loadPlayLog);
 
   const [sideTab, setSideTab] = useState<SideTab>('coach');
   const [mobileTab, setMobileTab] = useState<MobileTab>('play');
@@ -90,6 +102,9 @@ export function App() {
   const preferredBotsRef = useRef<[BotTypeId, BotTypeId, BotTypeId]>(preferredBots);
   const botDelayRef = useRef<number>(botDelayMs);
   const dealScoredGenRef = useRef<number>(-1);
+  const dealSeedRef = useRef(dealSeed);
+  const loggingEnabledRef = useRef(loggingEnabled);
+  const moveHistoryRef = useRef<PlayLogMove[]>([]);
 
   const copy = COPY[locale];
 
@@ -166,6 +181,10 @@ export function App() {
         if (parsed.game_points_13 > 0) {
           setMatchScoreThem((prev) => prev + parsed.game_points_13);
         }
+        if (loggingEnabledRef.current) {
+          const record = createPlayLogDealRecord(parsed, dealSeedRef.current, moveHistoryRef.current);
+          setPlayLog(appendPlayLog(record));
+        }
       }
       return parsed;
     },
@@ -210,7 +229,8 @@ export function App() {
           const trickCompleted = next.trick_number > prevTrickNumber && next.last_trick !== null;
 
           if (trickCompleted && next.last_trick) {
-            setGameState(next);
+            if (next.is_over) syncFromSession(activeSession, gen);
+            else setGameState(next);
             setVisualTrickCards(next.last_trick.cards);
             setVisualTrickSeats(next.last_trick.seats);
             setVisualTrickWinner(next.last_trick.winner);
@@ -280,6 +300,8 @@ export function App() {
       applyPinnedBotsForDeal(session, botsToUse);
       session.reset_deal(BigInt(seed));
 
+      dealSeedRef.current = seed;
+      moveHistoryRef.current = [];
       setDealSeed(seed);
       setTrickBanner(null);
       setIsThinking(false);
@@ -436,14 +458,24 @@ export function App() {
           matchedNeural: preSnapshot.neural_card === card,
           matchedHandbook: preSnapshot.handbook_card === card,
         };
+        moveHistoryRef.current.push(reviewEntry);
         setMoveHistory((prev) => [...prev, reviewEntry]);
+      } else {
+        moveHistoryRef.current.push({
+          trickNumber: prevTrickNumber,
+          seatInTrick: gameState.current_trick.length + 1,
+          playedCard: card,
+          snapshot: null,
+          playedEval: null,
+        });
       }
 
       const next = JSON.parse(session.get_state_json()) as WasmGameState;
       const trickCompleted = next.trick_number > prevTrickNumber && next.last_trick !== null;
 
       if (trickCompleted && next.last_trick) {
-        setGameState(next);
+        if (next.is_over) syncFromSession(session, gen);
+        else setGameState(next);
         setVisualTrickCards(next.last_trick.cards);
         setVisualTrickSeats(next.last_trick.seats);
         setVisualTrickWinner(next.last_trick.winner);
@@ -474,6 +506,29 @@ export function App() {
     setSideTab('handbook');
     setMobileTab('handbook');
   }, []);
+
+  const handleToggleLogging = (enabled: boolean) => {
+    loggingEnabledRef.current = enabled;
+    setLoggingEnabled(enabled);
+    saveLoggingEnabled(enabled);
+  };
+
+  const handleExportPlayLog = () => {
+    const file = new Blob([exportPlayLogJson(playLog)], { type: 'application/json' });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'sueca-lab-deals.json';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const handleClearPlayLog = () => {
+    clearPlayLog();
+    setPlayLog([]);
+  };
 
   const handleOpenCoachReview = useCallback(() => {
     setSideTab('coach');
@@ -700,6 +755,11 @@ export function App() {
                 mode={sideTab}
                 focusedRuleId={focusedRuleId}
                 focusedWisdomId={focusedWisdomId}
+                playLog={playLog}
+                loggingEnabled={loggingEnabled}
+                onToggleLogging={handleToggleLogging}
+                onExportPlayLog={handleExportPlayLog}
+                onClearPlayLog={handleClearPlayLog}
                 researchInspectorEnabled={researchInspectorEnabled}
                 onToggleResearchInspector={() => {
                   const next = !researchInspectorEnabled;

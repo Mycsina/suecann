@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { getHandbookContent, type VerdictKey } from '../data/handbookData';
+import { summarizePlayLog, type PlayLogDealRecord } from '../data/playLog';
 import { COPY, type Locale } from '../i18n';
 
 interface HandbookDrawerProps {
@@ -9,6 +10,11 @@ interface HandbookDrawerProps {
   focusedWisdomId: string | null;
   researchInspectorEnabled: boolean;
   onToggleResearchInspector: () => void;
+  playLog: PlayLogDealRecord[];
+  loggingEnabled: boolean;
+  onToggleLogging: (enabled: boolean) => void;
+  onExportPlayLog: () => void;
+  onClearPlayLog: () => void;
 }
 
 const ParetoChart: React.FC<{ locale: Locale }> = ({ locale }) => {
@@ -154,9 +160,15 @@ export const HandbookDrawer: React.FC<HandbookDrawerProps> = ({
   focusedWisdomId,
   researchInspectorEnabled,
   onToggleResearchInspector,
+  playLog,
+  loggingEnabled,
+  onToggleLogging,
+  onExportPlayLog,
+  onClearPlayLog,
 }) => {
   const [expandedRule, setExpandedRule] = useState<string | null>(focusedRuleId ?? 'rule_feed');
   const [wisdomFilter, setWisdomFilter] = useState<'ALL' | VerdictKey>('ALL');
+  const [exportedLog, setExportedLog] = useState(false);
   const copy = COPY[locale].handbook;
   const content = getHandbookContent(locale);
 
@@ -273,8 +285,93 @@ export const HandbookDrawer: React.FC<HandbookDrawerProps> = ({
     );
   }
 
+  const logCopy = COPY[locale].playLog;
+  const logSummary = summarizePlayLog(playLog);
+  const formatLocale = locale === 'pt' ? 'pt-PT' : 'en';
+  const numbers = new Intl.NumberFormat(formatLocale, { maximumFractionDigits: 1 });
+  const percentages = new Intl.NumberFormat(formatLocale, {
+    style: 'percent',
+    maximumFractionDigits: 1,
+  });
+  const formatRate = (rate: number | null) =>
+    rate === null ? logCopy.unavailable : percentages.format(rate / 100);
+  const mostSkippedRule = content.rules.find((rule) => rule.id === logSummary.topRuleMistake?.ruleId);
+  const logMetrics = [
+    { label: logCopy.dealsLogged, value: numbers.format(logSummary.totalDeals) },
+    { label: logCopy.neuralPartner, value: numbers.format(logSummary.neuralPartnerDeals) },
+    { label: logCopy.neuralPartnerWinRate, value: formatRate(logSummary.neuralPartnerWinRate) },
+    {
+      label: logCopy.averagePoints,
+      value: logSummary.averageTeamPoints === null
+        ? logCopy.unavailable
+        : numbers.format(logSummary.averageTeamPoints),
+    },
+    { label: logCopy.matchedNeural, value: formatRate(logSummary.aiAgreementPercentage) },
+  ];
+
   return (
     <div className="research-view">
+      <section className="panel-card" aria-labelledby="play-log-heading">
+        <h3 id="play-log-heading">{logCopy.title}</h3>
+        <label className="play-log-toggle">
+          <input
+            type="checkbox"
+            checked={loggingEnabled}
+            onChange={(event) => onToggleLogging(event.target.checked)}
+            aria-describedby="play-log-privacy"
+          />
+          {logCopy.saveDeals}
+        </label>
+        <p id="play-log-privacy" className="panel-footnote">{logCopy.privacy}</p>
+
+        {playLog.length === 0 ? (
+          <p className="panel-empty">{logCopy.empty}</p>
+        ) : (
+          <dl className="play-log-metrics">
+            {logMetrics.map(({ label, value }) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+            {mostSkippedRule && (
+              <div className="play-log-rule">
+                <dt>{logCopy.mostSkippedRule}</dt>
+                <dd>{mostSkippedRule.title}</dd>
+              </div>
+            )}
+          </dl>
+        )}
+
+        <div className="play-log-actions">
+          <button
+            type="button"
+            className="research-toggle-btn is-on"
+            disabled={playLog.length === 0}
+            onClick={() => {
+              onExportPlayLog();
+              setExportedLog(true);
+            }}
+          >
+            {logCopy.exportLog}
+          </button>
+          <button
+            type="button"
+            className="research-toggle-btn"
+            disabled={playLog.length === 0}
+            onClick={() => {
+              onClearPlayLog();
+              setExportedLog(false);
+            }}
+          >
+            {logCopy.clearLog}
+          </button>
+          <span className="panel-footnote" role="status">
+            {exportedLog ? logCopy.exported : ''}
+          </span>
+        </div>
+      </section>
+
       <ParetoChart locale={locale} />
 
       <div className="panel-card">

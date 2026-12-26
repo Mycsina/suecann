@@ -1801,6 +1801,63 @@ input {
   color: var(--ivory);
 }
 
+.play-log-toggle,
+.play-log-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.play-log-toggle {
+  width: fit-content;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.play-log-toggle input {
+  margin: 0;
+  accent-color: #143d2e;
+}
+
+.play-log-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin: 0;
+}
+
+.play-log-metrics > div {
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--paper-border);
+  border-radius: 8px;
+  background: var(--paper);
+}
+
+.play-log-metrics dt {
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--ink-muted);
+}
+
+.play-log-metrics dd {
+  margin: 0.15rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.play-log-rule {
+  grid-column: 1 / -1;
+}
+
+.play-log-actions {
+  flex-wrap: wrap;
+}
+
+.play-log-actions button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 /* ── Modals (Deal Debrief & Settings) ────────────────────────────────── */
 
 .modal-backdrop {

@@ -131,6 +131,22 @@ export interface UiCopy {
     radarCardCol: string;
     radarEmpty: string;
   };
+  playLog: {
+    title: string;
+    saveDeals: string;
+    privacy: string;
+    dealsLogged: string;
+    neuralPartner: string;
+    neuralPartnerWinRate: string;
+    averagePoints: string;
+    matchedNeural: string;
+    mostSkippedRule: string;
+    unavailable: string;
+    empty: string;
+    exportLog: string;
+    clearLog: string;
+    exported: string;
+  };
   handbook: {
     rulesHeading: string;
     rulesChip: string;
@@ -364,11 +380,27 @@ export const COPY: Record<Locale, UiCopy> = {
       radarCardCol: 'Card',
       radarEmpty: 'Wait for your turn with the Neural AI active to view card estimates.',
     },
+    playLog: {
+      title: 'Your play log',
+      saveDeals: 'Save anonymized deals locally',
+      privacy: 'This browser keeps your last 200 saved deals. Export the log to save a copy elsewhere.',
+      dealsLogged: 'Deals logged',
+      neuralPartner: 'With Neural AI partner',
+      neuralPartnerWinRate: 'Win rate with Neural AI partner',
+      averagePoints: 'Average points for your team',
+      matchedNeural: 'Matched Neural AI',
+      mostSkippedRule: 'Rule you skipped most often',
+      unavailable: 'No data',
+      empty: 'No completed deals saved yet.',
+      exportLog: 'Export JSON log',
+      clearLog: 'Clear log',
+      exported: 'Exported',
+    },
     handbook: {
-      rulesHeading: 'Six rules worth remembering',
+      rulesHeading: 'Seven rules worth remembering',
       rulesChip: 'Tested',
       rulesSubtitle:
-        'Six simple rules that improved win rate in thousands of test deals. They help humans play much cleaner Sueca, though full card counting still beats static rules.',
+        'Seven simple rules that improved win rate in thousands of test deals. They help humans play much cleaner Sueca, though full card counting still beats static rules.',
       whenApplies: 'When it applies',
       action: 'What to play',
       whyItWorks: 'What testing showed',
@@ -400,7 +432,7 @@ export const COPY: Record<Locale, UiCopy> = {
       winMarginLabel: 'Win advantage',
       pointsPerDealLabel: 'Points per deal',
       policyGapFootnote:
-        'Even with all six rules, a rule-based player still trails the Neural AI by about 15 percentage points. Tracking played cards, trumps, and partner clues across all ten tricks makes a large difference.',
+        'Even with all seven rules, a rule-based player still trails the Neural AI by about 14 percentage points. Tracking played cards, trumps, and partner clues across all ten tricks makes a large difference.',
       extraToolsHeading: 'Archived early AI inspector',
       extraToolsSubtitle:
         'Optionally view the older neuroevolution network when Early AI bots are seated. Kept off by default so live hands never leak hidden cards.',
@@ -610,11 +642,27 @@ export const COPY: Record<Locale, UiCopy> = {
       radarCardCol: 'Carta',
       radarEmpty: 'Espera pela tua vez com a IA Neural ativa para ver as estimativas.',
     },
+    playLog: {
+      title: 'O teu registo de jogo',
+      saveDeals: 'Guardar mãos anonimizadas localmente',
+      privacy: 'As últimas 200 mãos guardadas ficam neste navegador. Exporta o registo para guardares uma cópia noutro local.',
+      dealsLogged: 'Mãos registadas',
+      neuralPartner: 'Mãos com a IA Neural como parceira',
+      neuralPartnerWinRate: 'Taxa de vitórias com a IA Neural como parceira',
+      averagePoints: 'Média de pontos da tua equipa',
+      matchedNeural: 'Jogadas iguais às da IA Neural',
+      mostSkippedRule: 'Regra que menos seguiste',
+      unavailable: 'Sem dados',
+      empty: 'Ainda não há mãos concluídas no registo.',
+      exportLog: 'Exportar registo JSON',
+      clearLog: 'Limpar registo',
+      exported: 'Exportado',
+    },
     handbook: {
-      rulesHeading: 'Seis regras que vale a pena lembrar',
+      rulesHeading: 'Sete regras que vale a pena lembrar',
       rulesChip: 'Testado',
       rulesSubtitle:
-        'Seis regras simples que melhoram os resultados em milhares de mãos testadas. Ajudam a jogar Sueca de forma muito mais limpa, mas contar cartas continua a bater regras fixas.',
+        'Sete regras simples que melhoram os resultados em milhares de mãos testadas. Ajudam a jogar Sueca de forma muito mais limpa, mas contar cartas continua a bater regras fixas.',
       whenApplies: 'Quando se aplica',
       action: 'O que jogar',
       whyItWorks: 'O que os testes mostraram',
@@ -646,7 +694,7 @@ export const COPY: Record<Locale, UiCopy> = {
       winMarginLabel: 'Vantagem de vitória',
       pointsPerDealLabel: 'Pontos por mão',
       policyGapFootnote:
-        'Mesmo com as seis regras, um jogador de regras fixas ainda perde cerca de 15 pontos percentuais para a IA Neural. Contar cartas, trunfos e sinais do parceiro ao longo das dez vazas faz uma grande diferença.',
+        'Mesmo com as sete regras, um jogador de regras fixas ainda perde cerca de 14 pontos percentuais para a IA Neural. Contar cartas, trunfos e sinais do parceiro ao longo das dez vazas faz uma grande diferença.',
       extraToolsHeading: 'Inspetor da IA inicial arquivada',
       extraToolsSubtitle:
         'Permite ver a rede da experiência anterior quando houver bots da IA inicial na mesa. Fica desligado por defeito para não mostrar cartas escondidas.',

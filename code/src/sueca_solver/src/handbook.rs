@@ -213,6 +213,21 @@ impl<'a> Turn<'a> {
             })
     }
 
+    fn secure_against_later_seats(&self, winner: u8) -> bool {
+        let state = &self.game.state;
+        let mut seat = state.current_player;
+        for _ in self.game.current_trick_len + 1..4 {
+            seat = next_player_after(seat);
+            if cards(self.unseen).any(|card| {
+                !self.known_void(seat, suit(card))
+                    && GameState::beats_card(card, winner, state.trump, state.led_suit)
+            }) {
+                return false;
+            }
+        }
+        true
+    }
+
     fn beats_winner(&self, card: u8) -> bool {
         let state = &self.game.state;
         GameState::beats_card(
@@ -366,6 +381,8 @@ pub struct SurgicalConfig {
     pub h4_follow: bool,
     pub safe_3rd_follow_feed: bool,
     pub smart_discard: bool,
+    pub pull_last_trumps_with_masters: bool,
+    pub ruff_high_when_clinches_61: bool,
 }
 
 /// A surgical rule that changed the card selected by FeedAndLead.
@@ -378,6 +395,8 @@ pub enum SurgicalRule {
     SmartFeed3rd,
     Safe3rdFollowFeed,
     SmartDiscard,
+    PullLastTrumps,
+    Clinch61Ruff,
 }
 
 impl SurgicalRule {
@@ -390,6 +409,8 @@ impl SurgicalRule {
             Self::SmartFeed3rd => "smart_feed_3rd",
             Self::Safe3rdFollowFeed => "safe_3rd_follow_feed",
             Self::SmartDiscard => "smart_discard",
+            Self::PullLastTrumps => "pull_last_trumps",
+            Self::Clinch61Ruff => "clinch_61_ruff",
         }
     }
 }
@@ -410,6 +431,8 @@ impl SurgicalConfig {
         h4_follow: false,
         safe_3rd_follow_feed: false,
         smart_discard: false,
+        pull_last_trumps_with_masters: false,
+        ruff_high_when_clinches_61: false,
     };
 
     pub const CLEAN2: Self = Self {
@@ -429,10 +452,13 @@ impl SurgicalConfig {
         ..Self::CLEAN3
     };
 
-    /// Confirmed live playbook bundle: CLEAN2 + safe 3rd-seat follow + smart off-suit discard.
+    /// Confirmed live playbook bundle: CLEAN2 + safe 3rd-seat follow + smart discard
+    /// + pull last 1-2 trumps with masters + boss trump ruff to clinch 61.
     pub const HANDBOOK_PLAY: Self = Self {
         safe_3rd_follow_feed: true,
         smart_discard: true,
+        pull_last_trumps_with_masters: true,
+        ruff_high_when_clinches_61: true,
         ..Self::CLEAN2
     };
 
@@ -483,6 +509,18 @@ impl SurgicalConfig {
                     lowest(turn.trumps).expect("four-trump lead requires a trump")
                 };
                 return Some((card, SurgicalRule::Trump4Plus));
+            }
+            if self.pull_last_trumps_with_masters
+                && (1..=2).contains(&turn.out_trumps)
+                && cards(turn.non_trumps)
+                    .any(|card| rank(card) >= SEVEN_RANK && is_boss_in_suit(card, turn.unseen))
+            {
+                if let Some(boss_trump) = cards(turn.trumps)
+                    .max()
+                    .filter(|&card| is_boss_in_suit(card, turn.unseen))
+                {
+                    return Some((boss_trump, SurgicalRule::PullLastTrumps));
+                }
             }
             if self.singleton_void && suit(base) != trump && points(base) == 0 {
                 if let Some(card) = turn.singleton_void_lead() {
@@ -555,6 +593,25 @@ impl SurgicalConfig {
                 return best_feed(turn.non_trumps, false)
                     .or_else(|| lowest(turn.non_trumps))
                     .map(|card| (card, SurgicalRule::SmartFeed3rd));
+            }
+        }
+
+        if self.ruff_high_when_clinches_61
+            && !turn.can_follow()
+            && !turn.partner_winning()
+            && suit(base) == trump
+            && turn.beats_winner(base)
+            && turn.own_score <= 60
+        {
+            if let Some(high) = cards(turn.trumps)
+                .max_by_key(|&card| (points(card), rank(card), Reverse(card)))
+            {
+                if rank(high) > rank(base)
+                    && turn.own_score + game.trick_points + points(high) > 60
+                    && turn.secure_against_later_seats(high)
+                {
+                    return Some((high, SurgicalRule::Clinch61Ruff));
+                }
             }
         }
 

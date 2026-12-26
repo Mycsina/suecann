@@ -118,8 +118,8 @@ const BOT_OPTIONS_BY_LOCALE: Record<Locale, BotOption[]> = {
       id: 1,
       name: 'Handbook bot',
       shortName: 'Handbook bot',
-      tagline: 'Follows the six written rules in the strategy handbook.',
-      badge: '6 rules',
+      tagline: 'Follows the seven written rules in the strategy handbook.',
+      badge: '7 rules',
     },
     {
       id: 2,
@@ -156,8 +156,8 @@ const BOT_OPTIONS_BY_LOCALE: Record<Locale, BotOption[]> = {
       id: 1,
       name: 'Bot do manual',
       shortName: 'Bot manual',
-      tagline: 'Segue as seis regras escritas no manual de estratégia.',
-      badge: '6 regras',
+      tagline: 'Segue as sete regras escritas no manual de estratégia.',
+      badge: '7 regras',
     },
     {
       id: 2,
