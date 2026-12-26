@@ -4,6 +4,10 @@ on:
   push:
     branches: ["master"]
 
+concurrency:
+  group: deploy-sueca
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: self-hosted
@@ -13,7 +17,7 @@ jobs:
       - name: Build and deploy
         run: |
           docker compose -f deploy/docker-compose.yml build --no-cache
-          docker compose -f deploy/docker-compose.yml up -d --force-recreate
+          docker compose -f deploy/docker-compose.yml up -d --force-recreate --wait --wait-timeout 60
 
       - name: Cleanup old images
-        run: docker system prune -f
+        run: docker image prune -f

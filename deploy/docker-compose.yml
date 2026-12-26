@@ -6,13 +6,56 @@ services:
     container_name: sueca-wann
     networks:
       - traefik-network
+      - sueca-internal
+    depends_on:
+      sueca-playlog:
+        condition: service_started
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/index.html >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
     labels:
       - "traefik.enable=true"
+      - "traefik.docker.network=traefik-network"
       - "traefik.http.routers.sueca.rule=Host(`sueca.mycsina.xyz`)"
       - "traefik.http.routers.sueca.entrypoints=websecure"
       - "traefik.http.routers.sueca.tls.certresolver=letsencrypt"
     restart: unless-stopped
 
+  sueca-playlog:
+    build:
+      context: ..
+      dockerfile: deploy/playlog-collector/Dockerfile
+    container_name: sueca-playlog
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    pids_limit: 64
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=16m"]
+    environment: ["ALLOWED_ORIGIN=https://sueca.mycsina.xyz"]
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:3001/api/playlog/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    volumes:
+      - sueca-playlog-data:/data
+    networks:
+      - sueca-internal
+    restart: unless-stopped
+
+volumes:
+  sueca-playlog-data:
+
 networks:
   traefik-network:
     external: true
+  sueca-internal:
+    internal: true

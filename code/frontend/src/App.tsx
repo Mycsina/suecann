@@ -21,12 +21,15 @@ import {
   exportPlayLogJson,
   loadLoggingEnabled,
   loadPlayLog,
+  loadRemoteSharingEnabled,
   saveLoggingEnabled,
+  saveRemoteSharingEnabled,
+  submitPlayLogDeal,
   type PlayLogMove,
 } from './data/playLog';
 import { TableArena } from './components/TableArena';
 import { CoachPanel } from './components/CoachPanel';
-import { HandbookDrawer } from './components/HandbookDrawer';
+import { HandbookDrawer, type LocalStorageNotice, type RemoteShareStatus } from './components/HandbookDrawer';
 import { DealDebriefModal } from './components/DealDebriefModal';
 import { SettingsModal } from './components/SettingsModal';
 import NetworkInspectorPanel, { type NetworkEval } from './components/NetworkInspectorPanel';
@@ -84,7 +87,10 @@ export function App() {
   } | null>(null);
   const [moveHistory, setMoveHistory] = useState<MoveReviewEntry[]>([]);
   const [loggingEnabled, setLoggingEnabled] = useState(loadLoggingEnabled);
+  const [remoteSharingEnabled, setRemoteSharingEnabled] = useState(loadRemoteSharingEnabled);
   const [playLog, setPlayLog] = useState(loadPlayLog);
+  const [localStorageWarning, setLocalStorageWarning] = useState<LocalStorageNotice>(null);
+  const [remoteShareStatus, setRemoteShareStatus] = useState<RemoteShareStatus>('idle');
 
   const [sideTab, setSideTab] = useState<SideTab>('coach');
   const [mobileTab, setMobileTab] = useState<MobileTab>('play');
@@ -104,6 +110,8 @@ export function App() {
   const dealScoredGenRef = useRef<number>(-1);
   const dealSeedRef = useRef(dealSeed);
   const loggingEnabledRef = useRef(loggingEnabled);
+  const remoteSharingEnabledRef = useRef(remoteSharingEnabled);
+  const lastSubmittedDealGenRef = useRef(-1);
   const moveHistoryRef = useRef<PlayLogMove[]>([]);
 
   const copy = COPY[locale];
@@ -181,9 +189,22 @@ export function App() {
         if (parsed.game_points_13 > 0) {
           setMatchScoreThem((prev) => prev + parsed.game_points_13);
         }
-        if (loggingEnabledRef.current) {
+        if (loggingEnabledRef.current || remoteSharingEnabledRef.current) {
           const record = createPlayLogDealRecord(parsed, dealSeedRef.current, moveHistoryRef.current);
-          setPlayLog(appendPlayLog(record));
+          if (loggingEnabledRef.current) {
+            const { records, persisted } = appendPlayLog(record);
+            setPlayLog(records);
+            setLocalStorageWarning(persisted ? null : 'saveFailed');
+          }
+          if (remoteSharingEnabledRef.current) {
+            lastSubmittedDealGenRef.current = gen;
+            setRemoteShareStatus('idle');
+            void submitPlayLogDeal(record).then((result) => {
+              if (lastSubmittedDealGenRef.current === gen) {
+                setRemoteShareStatus(result === 'ok' ? 'shared' : result);
+              }
+            });
+          }
         }
       }
       return parsed;
@@ -513,6 +534,12 @@ export function App() {
     saveLoggingEnabled(enabled);
   };
 
+  const handleToggleRemoteSharing = (enabled: boolean) => {
+    remoteSharingEnabledRef.current = enabled;
+    setRemoteSharingEnabled(enabled);
+    saveRemoteSharingEnabled(enabled);
+  };
+
   const handleExportPlayLog = () => {
     const file = new Blob([exportPlayLogJson(playLog)], { type: 'application/json' });
     const url = URL.createObjectURL(file);
@@ -526,8 +553,9 @@ export function App() {
   };
 
   const handleClearPlayLog = () => {
-    clearPlayLog();
-    setPlayLog([]);
+    const cleared = clearPlayLog();
+    if (cleared) setPlayLog([]);
+    setLocalStorageWarning(cleared ? null : 'clearFailed');
   };
 
   const handleOpenCoachReview = useCallback(() => {
@@ -758,6 +786,10 @@ export function App() {
                 playLog={playLog}
                 loggingEnabled={loggingEnabled}
                 onToggleLogging={handleToggleLogging}
+                remoteSharingEnabled={remoteSharingEnabled}
+                onToggleRemoteSharing={handleToggleRemoteSharing}
+                remoteShareStatus={remoteShareStatus}
+                localStorageNotice={localStorageWarning}
                 onExportPlayLog={handleExportPlayLog}
                 onClearPlayLog={handleClearPlayLog}
                 researchInspectorEnabled={researchInspectorEnabled}

@@ -134,7 +134,10 @@ export interface UiCopy {
   playLog: {
     title: string;
     saveDeals: string;
+    shareDeals: string;
     privacy: string;
+    sharingStatus: { shared: string; failed: string; rejected: string };
+    storageNotice: { saveFailed: string; clearFailed: string };
     dealsLogged: string;
     neuralPartner: string;
     neuralPartnerWinRate: string;
@@ -382,8 +385,18 @@ export const COPY: Record<Locale, UiCopy> = {
     },
     playLog: {
       title: 'Your play log',
-      saveDeals: 'Save anonymized deals locally',
-      privacy: 'This browser keeps your last 200 saved deals. Export the log to save a copy elsewhere.',
+      saveDeals: 'Save deals in this browser',
+      shareDeals: 'Share completed deals anonymously with Sueca Lab',
+      privacy: 'Your play log keeps up to 2,000 deals in this browser. If you turn on sharing, Sueca Lab receives the deal number, moves and scores for completed deals, with no personal data. Clearing your play log does not delete deals you already shared.',
+      sharingStatus: {
+        shared: 'Latest deal shared.',
+        failed: 'The latest deal could not be shared.',
+        rejected: 'Sueca Lab did not accept the latest deal.',
+      },
+      storageNotice: {
+        saveFailed: 'Recent deals could not be saved in this browser.',
+        clearFailed: 'Your play log could not be cleared from this browser.',
+      },
       dealsLogged: 'Deals logged',
       neuralPartner: 'With Neural AI partner',
       neuralPartnerWinRate: 'Win rate with Neural AI partner',
@@ -392,7 +405,7 @@ export const COPY: Record<Locale, UiCopy> = {
       mostSkippedRule: 'Rule you skipped most often',
       unavailable: 'No data',
       empty: 'No completed deals saved yet.',
-      exportLog: 'Export JSON log',
+      exportLog: 'Download play log',
       clearLog: 'Clear log',
       exported: 'Exported',
     },
@@ -644,8 +657,18 @@ export const COPY: Record<Locale, UiCopy> = {
     },
     playLog: {
       title: 'O teu registo de jogo',
-      saveDeals: 'Guardar mãos anonimizadas localmente',
-      privacy: 'As últimas 200 mãos guardadas ficam neste navegador. Exporta o registo para guardares uma cópia noutro local.',
+      saveDeals: 'Guardar mãos neste navegador',
+      shareDeals: 'Partilhar mãos concluídas de forma anónima com o Sueca Lab',
+      privacy: 'O teu registo guarda até 2000 mãos neste navegador. Se ativares a partilha, o Sueca Lab recebe o número de cada mão concluída, as jogadas e as pontuações, sem dados pessoais. Limpar o teu registo não apaga as mãos que já partilhaste.',
+      sharingStatus: {
+        shared: 'Última mão partilhada.',
+        failed: 'Não foi possível partilhar a última mão.',
+        rejected: 'O Sueca Lab não aceitou a última mão.',
+      },
+      storageNotice: {
+        saveFailed: 'Não foi possível guardar as mãos recentes neste navegador.',
+        clearFailed: 'Não foi possível limpar o teu registo neste navegador.',
+      },
       dealsLogged: 'Mãos registadas',
       neuralPartner: 'Mãos com a IA Neural como parceira',
       neuralPartnerWinRate: 'Taxa de vitórias com a IA Neural como parceira',
@@ -654,7 +677,7 @@ export const COPY: Record<Locale, UiCopy> = {
       mostSkippedRule: 'Regra que menos seguiste',
       unavailable: 'Sem dados',
       empty: 'Ainda não há mãos concluídas no registo.',
-      exportLog: 'Exportar registo JSON',
+      exportLog: 'Descarregar registo',
       clearLog: 'Limpar registo',
       exported: 'Exportado',
     },

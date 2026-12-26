@@ -37,9 +37,13 @@ export interface PlayLogDealRecord {
   humanDecisions: HumanDecision[];
 }
 
+export type SubmitPlayLogResult = 'ok' | 'rejected' | 'failed';
+
 const LOG_KEY = 'sueca-lab-playlog-v1';
 const LOGGING_KEY = 'sueca-lab-logging-enabled';
-const DEAL_LIMIT = 200;
+const REMOTE_SHARING_KEY = 'sueca-lab-remote-sharing-enabled';
+const DEAL_LIMIT = 2_000;
+const QUOTA_TRIM_RETRIES = 3;
 
 let unsavedLog: PlayLogDealRecord[] | undefined;
 
@@ -110,12 +114,24 @@ function isIntegerIn(value: unknown, min: number, max: number): value is number 
   return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
 }
 
-function isGap(value: unknown): boolean {
-  return value === null || (typeof value === 'number' && Number.isFinite(value) && value >= 0);
+function isGap(value: unknown, max: number): boolean {
+  return value === null || (typeof value === 'number' && value >= 0 && value <= max);
 }
 
 function isRuleId(value: unknown): boolean {
-  return typeof value === 'string' && /^[a-z][a-z0-9_]*$/.test(value);
+  return typeof value === 'string' && /^[a-z][a-z0-9_]{1,40}$/.test(value);
+}
+
+function isIsoTimestamp(value: unknown): boolean {
+  if (typeof value !== 'string' || value.length > 40) return false;
+  const timestamp = new Date(value);
+  return Number.isFinite(timestamp.getTime()) && timestamp.toISOString() === value;
+}
+
+function gamePointsForTeam(points: number): number {
+  if (points === 120) return 4;
+  if (points >= 91) return 2;
+  return points >= 61 ? 1 : 0;
 }
 
 function isHumanDecision(value: unknown): value is HumanDecision {
@@ -127,34 +143,34 @@ function isHumanDecision(value: unknown): value is HumanDecision {
     && (value.aiPick === null || isIntegerIn(value.aiPick, 0, 39))
     && (value.rulePick === null || isIntegerIn(value.rulePick, 0, 39))
     && (value.ruleId === null || isRuleId(value.ruleId))
-    && isGap(value.regretPts)
-    && isGap(value.regretWinPp);
+    && isGap(value.regretPts, 121)
+    && isGap(value.regretWinPp, 100.1);
 }
 
 function isDealRecord(value: unknown): value is PlayLogDealRecord {
   return isObject(value)
     && Object.keys(value).length === 17
     && value.version === 1
-    && typeof value.recordedAtIso === 'string'
-    && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value.recordedAtIso)
-    && Number.isFinite(Date.parse(value.recordedAtIso))
-    && isIntegerIn(value.dealNumber, 0, Number.MAX_VALUE)
+    && isIsoTimestamp(value.recordedAtIso)
+    && isIntegerIn(value.dealNumber, 0, Number.MAX_SAFE_INTEGER)
     && isIntegerIn(value.trump, 0, 3)
     && isIntegerIn(value.partnerBot, 0, 4)
     && isIntegerIn(value.leftBot, 0, 4)
     && isIntegerIn(value.rightBot, 0, 4)
     && isIntegerIn(value.usPoints, 0, 120)
     && isIntegerIn(value.themPoints, 0, 120)
-    && (value.outcome === 'win' || value.outcome === 'loss' || value.outcome === 'draw')
-    && typeof value.gamePointsDelta === 'number'
-    && [-4, -2, -1, 0, 1, 2, 4].includes(value.gamePointsDelta)
+    && value.usPoints + value.themPoints === 120
+    && value.outcome === (value.usPoints > value.themPoints ? 'win' : value.usPoints < value.themPoints ? 'loss' : 'draw')
+    && value.gamePointsDelta === gamePointsForTeam(value.usPoints) - gamePointsForTeam(value.themPoints)
     && isIntegerIn(value.humanFreeMoves, 0, 10)
     && isIntegerIn(value.humanMatchedAi, 0, value.humanFreeMoves)
-    && isGap(value.avgEarlyRegretPts)
-    && isGap(value.avgLateRegretPp)
+    && isGap(value.avgEarlyRegretPts, 121)
+    && isGap(value.avgLateRegretPp, 100.1)
     && Array.isArray(value.rulesTriggered)
+    && value.rulesTriggered.length <= 10
     && value.rulesTriggered.every(isRuleId)
     && Array.isArray(value.humanDecisions)
+    && value.humanFreeMoves <= value.humanDecisions.length
     && value.humanDecisions.length <= 10
     && value.humanDecisions.every(isHumanDecision);
 }
@@ -169,23 +185,59 @@ export function loadPlayLog(): PlayLogDealRecord[] {
   }
 }
 
-export function appendPlayLog(record: PlayLogDealRecord): PlayLogDealRecord[] {
-  const records = [...loadPlayLog(), record].slice(-DEAL_LIMIT);
-  try {
-    window.localStorage.setItem(LOG_KEY, JSON.stringify(records));
-    unsavedLog = undefined;
-  } catch {
-    unsavedLog = records;
-  }
-  return records;
+export function isQuotaExceededError(error: unknown): boolean {
+  return isObject(error) && (
+    error.name === 'QuotaExceededError' || error.name === 'NS_ERROR_DOM_QUOTA_REACHED'
+    || error.code === 22 || error.code === 1014
+  );
 }
 
-export function clearPlayLog(): void {
+export function appendPlayLog(record: PlayLogDealRecord): { records: PlayLogDealRecord[]; persisted: boolean } {
+  const records = [...loadPlayLog(), record].slice(-DEAL_LIMIT);
+  let retained = records;
+  for (let attempt = 0; attempt <= QUOTA_TRIM_RETRIES; attempt += 1) {
+    try {
+      window.localStorage.setItem(LOG_KEY, JSON.stringify(retained));
+      unsavedLog = undefined;
+      return { records: retained, persisted: true };
+    } catch (error) {
+      if (!isQuotaExceededError(error)
+        || retained.length <= 1 || attempt === QUOTA_TRIM_RETRIES) break;
+      retained = retained.slice(Math.ceil(retained.length / 5));
+    }
+  }
+  unsavedLog = records;
+  return { records, persisted: false };
+}
+
+export async function submitPlayLogDeal(record: PlayLogDealRecord): Promise<SubmitPlayLogResult> {
+  try {
+    const recordedAt = new Date(record.recordedAtIso);
+    recordedAt.setUTCSeconds(0, 0);
+    const payload = { ...record, recordedAtIso: recordedAt.toISOString() };
+    const response = await fetch('/api/playlog', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      mode: 'same-origin',
+      keepalive: true,
+      body: JSON.stringify(payload),
+    });
+    if (response.ok) return 'ok';
+    return [400, 403, 413, 415].includes(response.status) ? 'rejected' : 'failed';
+  } catch {
+    return 'failed';
+  }
+}
+
+export function clearPlayLog(): boolean {
   try {
     window.localStorage.removeItem(LOG_KEY);
     unsavedLog = undefined;
+    return true;
   } catch {
-    unsavedLog = [];
+    return false;
   }
 }
 
@@ -200,6 +252,22 @@ export function loadLoggingEnabled(): boolean {
 export function saveLoggingEnabled(enabled: boolean): void {
   try {
     window.localStorage.setItem(LOGGING_KEY, String(enabled));
+  } catch {
+    // The setting still applies for the current page.
+  }
+}
+
+export function loadRemoteSharingEnabled(): boolean {
+  try {
+    return window.localStorage.getItem(REMOTE_SHARING_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function saveRemoteSharingEnabled(enabled: boolean): void {
+  try {
+    window.localStorage.setItem(REMOTE_SHARING_KEY, String(enabled));
   } catch {
     // The setting still applies for the current page.
   }

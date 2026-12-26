@@ -3,6 +3,9 @@ import { getHandbookContent, type VerdictKey } from '../data/handbookData';
 import { summarizePlayLog, type PlayLogDealRecord } from '../data/playLog';
 import { COPY, type Locale } from '../i18n';
 
+export type RemoteShareStatus = 'idle' | 'shared' | 'failed' | 'rejected';
+export type LocalStorageNotice = 'saveFailed' | 'clearFailed' | null;
+
 interface HandbookDrawerProps {
   locale: Locale;
   mode: 'handbook' | 'research';
@@ -13,6 +16,10 @@ interface HandbookDrawerProps {
   playLog: PlayLogDealRecord[];
   loggingEnabled: boolean;
   onToggleLogging: (enabled: boolean) => void;
+  remoteSharingEnabled: boolean;
+  onToggleRemoteSharing: (enabled: boolean) => void;
+  remoteShareStatus: RemoteShareStatus;
+  localStorageNotice: LocalStorageNotice;
   onExportPlayLog: () => void;
   onClearPlayLog: () => void;
 }
@@ -163,6 +170,10 @@ export const HandbookDrawer: React.FC<HandbookDrawerProps> = ({
   playLog,
   loggingEnabled,
   onToggleLogging,
+  remoteSharingEnabled,
+  onToggleRemoteSharing,
+  remoteShareStatus,
+  localStorageNotice,
   onExportPlayLog,
   onClearPlayLog,
 }) => {
@@ -322,7 +333,20 @@ export const HandbookDrawer: React.FC<HandbookDrawerProps> = ({
           />
           {logCopy.saveDeals}
         </label>
+        <label className="play-log-toggle">
+          <input
+            type="checkbox"
+            checked={remoteSharingEnabled}
+            onChange={(event) => onToggleRemoteSharing(event.target.checked)}
+            aria-describedby="play-log-privacy"
+          />
+          {logCopy.shareDeals}
+        </label>
         <p id="play-log-privacy" className="panel-footnote">{logCopy.privacy}</p>
+        <div className="panel-footnote" role="status">
+          {remoteShareStatus !== 'idle' && <div>{logCopy.sharingStatus[remoteShareStatus]}</div>}
+          {localStorageNotice && <div>{logCopy.storageNotice[localStorageNotice]}</div>}
+        </div>
 
         {playLog.length === 0 ? (
           <p className="panel-empty">{logCopy.empty}</p>
